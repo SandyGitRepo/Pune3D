@@ -1,0 +1,336 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pune 3D — Auto-Rickshaw Comparison (New Curved vs Old Boxy)</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<style>
+  :root { --bg: #d9cbb6; --panel: rgba(10, 20, 26, 0.84); --line: rgba(0, 229, 195, 0.34); --cyan: #7dffd0; --accent: #ec8340; --ink: #eaf7f4; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--ink); font: 13px/1.4 system-ui, -apple-system, sans-serif; }
+  canvas { display: block; width: 100%; height: 100%; }
+  .hud {
+    position: fixed; left: 12px; top: 12px; z-index: 3;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+    padding: 10px 13px; backdrop-filter: blur(12px); max-width: 390px;
+  }
+  .hud h1 { margin: 0 0 2px; font-size: 14.5px; color: var(--cyan); }
+  .hud p { margin: 0 0 7px; font-size: 11.2px; color: rgba(220,240,235,0.78); }
+  .row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 5px; }
+  button {
+    font: inherit; font-size: 11.5px; padding: 5px 10px; border-radius: 999px;
+    border: 1px solid rgba(0,229,195,0.25); background: rgba(255,255,255,0.08);
+    color: var(--ink); cursor: pointer;
+  }
+  button[aria-pressed="true"] { background: rgba(236,131,64,0.34); border-color: var(--accent); color: #fff; }
+  .stats {
+    position: fixed; right: 12px; top: 12px; z-index: 4;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+    padding: 7px 11px; font-size: 11.2px; font-variant-numeric: tabular-nums; color: var(--cyan);
+    backdrop-filter: blur(12px); pointer-events: none; text-align: right; max-width: calc(100vw - 24px);
+  }
+  .tags {
+    position: fixed; left: 50%; transform: translateX(-50%); bottom: 12px; z-index: 2;
+    background: var(--panel); border: 1px solid rgba(0,229,195,0.2); border-radius: 999px;
+    padding: 6px 14px; font-size: 11.5px; white-space: nowrap; max-width: calc(100% - 24px); overflow-x: auto;
+  }
+  .tags .old { color: #f5b997; }
+  .tags .new { color: #7dffd0; font-weight: 600; }
+  @media (max-width: 720px) {
+    .hud { left: 10px; right: 10px; top: 10px; max-width: none; padding: 8px 11px; }
+    .hud h1 { font-size: 12.8px; padding-right: 116px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .hud p { display: none; }
+    .row { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+    .row::-webkit-scrollbar { display: none; }
+    button { flex: 0 0 auto; font-size: 10.5px; padding: 4px 9px; }
+    .stats { top: 10px; right: 10px; padding: 4px 8px; font-size: 10px; border-radius: 999px; }
+    .tags { font-size: 10px; bottom: 8px; padding: 5px 10px; }
+  }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "./trees/vendor/three.module.js",
+    "three/addons/controls/OrbitControls.js": "./trees/vendor/OrbitControls.js",
+    "three/addons/loaders/GLTFLoader.js": "./trees/vendor/GLTFLoader.js?v=45.20",
+    "three/addons/loaders/RGBELoader.js": "./trees/vendor/RGBELoader.js",
+    "three/addons/utils/BufferGeometryUtils.js": "./trees/vendor/BufferGeometryUtils.js"
+  }
+}
+</script>
+</head>
+<body>
+<div class="hud">
+  <h1>Auto-Rickshaw — Old vs New (Blender 4.5)</h1>
+  <p>HDRI: <b>urban_street_04</b> (CC0, Poly Haven) · Clearcoat paint · See-through glass · Per-tyre contact shadows</p>
+  <div class="row" id="camBtns">
+    <button data-cam="hero" aria-pressed="true">3/4 Hero</button>
+    <button data-cam="front" aria-pressed="false">Front</button>
+    <button data-cam="side" aria-pressed="false">Side</button>
+    <button data-cam="rear" aria-pressed="false">Rear</button>
+    <button data-cam="new" aria-pressed="false">New Close-up</button>
+  </div>
+  <div class="row" id="todBtns">
+    <button data-tod="day" aria-pressed="true">Sunlit</button>
+    <button data-tod="night" aria-pressed="false">Night Lights</button>
+    <button data-lod="near" aria-pressed="true" id="lodBtn">LOD: Near</button>
+  </div>
+</div>
+<div class="stats" id="stats">Loading HDRI &amp; GLB…</div>
+<div class="tags"><span class="old">LEFT: Old stacked boxes</span> &nbsp;|&nbsp; <span class="new">RIGHT: New curved panel GLB (driver · meter · MH 12)</span></div>
+
+<script>
+addEventListener("error", (ev) => { const el = document.getElementById("stats"); if (el) el.textContent = "Error: " + (ev.message || ev.error); });
+addEventListener("unhandledrejection", (ev) => { const el = document.getElementById("stats"); if (el) el.textContent = "Error: " + (ev.reason?.message || ev.reason); });
+</script>
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { RGBELoader } from "three/addons/loaders/RGBELoader.js";
+import { buildAuto } from "./vehicles/models.js?v=45.19";
+
+const statsEl = document.getElementById("stats");
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.0;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xcfd6dc);
+scene.fog = new THREE.Fog(0xd8d3c9, 32, 110);
+
+const camera = new THREE.PerspectiveCamera(38, innerWidth / innerHeight, 0.1, 160);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.dampingFactor = 0.06; controls.maxPolarAngle = Math.PI * 0.49;
+
+// Load CC0 outdoor HDRI (urban_street_04) as scene.environment
+const pmrem = new THREE.PMREMGenerator(renderer);
+pmrem.compileEquirectangularShader();
+new RGBELoader().load("./vehicles/env/urban_street_04_1k.hdr", (hdr) => {
+  const envRT = pmrem.fromEquirectangular(hdr);
+  scene.environment = envRT.texture;
+  scene.background = envRT.texture;
+  scene.backgroundBlurriness = 0.25;
+  hdr.dispose();
+  pmrem.dispose();
+}, undefined, (e) => console.warn("HDRI load fallback:", e));
+
+// Lightened warm Pune concrete/asphalt floor
+const fc = document.createElement("canvas"); fc.width = fc.height = 256;
+const fctx = fc.getContext("2d");
+fctx.fillStyle = "#b9b0a1"; fctx.fillRect(0, 0, 256, 256);
+for (let i = 0; i < 6000; i++) {
+  const v = 152 + Math.floor(Math.random() * 58);
+  fctx.fillStyle = `rgb(${v},${v - 6},${v - 16})`;
+  fctx.fillRect(Math.random() * 256, Math.random() * 256, 2, 2);
+}
+const floorTex = new THREE.CanvasTexture(fc);
+floorTex.wrapS = floorTex.wrapT = THREE.RepeatWrapping; floorTex.repeat.set(16, 16);
+floorTex.colorSpace = THREE.SRGBColorSpace;
+const floor = new THREE.Mesh(
+  new THREE.PlaneGeometry(80, 80).rotateX(-Math.PI / 2),
+  new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.90, metalness: 0.0 })
+);
+floor.receiveShadow = true;
+scene.add(floor);
+
+// Soft per-tyre contact shadow helper
+function makeTyreShadowTex() {
+  const c = document.createElement("canvas"); c.width = c.height = 64;
+  const ctx = c.getContext("2d");
+  const g = ctx.createRadialGradient(32, 32, 4, 32, 32, 30);
+  g.addColorStop(0.0, "rgba(18,14,10,0.78)");
+  g.addColorStop(0.45, "rgba(18,14,10,0.38)");
+  g.addColorStop(1.0, "rgba(18,14,10,0)");
+  ctx.fillStyle = g; ctx.fillRect(0, 0, 64, 64);
+  return new THREE.CanvasTexture(c);
+}
+const tyreShadowTex = makeTyreShadowTex();
+function addTyreContactShadow(parent, x, z, rx = 0.28, rz = 0.20) {
+  const m = new THREE.Mesh(
+    new THREE.PlaneGeometry(rx * 2, rz * 2).rotateX(-Math.PI / 2),
+    new THREE.MeshBasicMaterial({ map: tyreShadowTex, transparent: true, depthWrite: false, opacity: 0.85 })
+  );
+  m.position.set(x, 0.008, z);
+  parent.add(m);
+}
+
+// Lights
+const hemi = new THREE.HemisphereLight(0xf6efe3, 0x8a7d6c, 0.65); scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff1d6, 2.2);
+sun.position.set(8, 11, 7); sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { near: 1, far: 40, left: -8, right: 8, top: 8, bottom: -8 });
+sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.025;
+scene.add(sun);
+
+// LEFT: Old boxy auto-rickshaw
+const oldAuto = buildAuto(THREE);
+oldAuto.root.position.set(0, 0, -1.35);
+scene.add(oldAuto.root);
+
+// RIGHT: New curved-panel GLB wrapper matching { root, wheels, steerPivots, lights }
+const gltfLoader = new GLTFLoader();
+let newAuto = null, currentLod = "near", isNight = false;
+
+function upgradeMaterials(root, useClearcoat) {
+  const lightMats = { head: null, amber: null, tail: null };
+  let tris = 0, meshes = 0;
+  root.traverse((o) => {
+    if (!o.isMesh) return;
+    meshes++;
+    const idx = o.geometry.index;
+    tris += idx ? idx.count / 3 : o.geometry.attributes.position.count / 3;
+    o.castShadow = true;
+    o.receiveShadow = true;
+    const mat = o.material;
+    if (!mat) return;
+    const mn = (mat.name || "").toLowerCase();
+    if (mn.includes("bodypaint") || mn.includes("stripeyellow")) {
+      // Clearcoat paint on nearby vehicle only!
+      o.material = new THREE.MeshPhysicalMaterial({
+        color: mat.color.clone(),
+        map: mat.map || null,
+        roughness: mn.includes("bodypaint") ? 0.30 : 0.24,
+        metalness: mn.includes("bodypaint") ? 0.35 : 0.20,
+        clearcoat: useClearcoat ? 0.92 : 0.0,
+        clearcoatRoughness: 0.11,
+        envMapIntensity: 1.15,
+      });
+    } else if (mn.includes("glass")) {
+      o.material = new THREE.MeshPhysicalMaterial({
+        color: 0x1c2c38,
+        transparent: true,
+        opacity: 0.28,
+        roughness: 0.05,
+        metalness: 0.10,
+        clearcoat: 1.0,
+        clearcoatRoughness: 0.04,
+        depthWrite: false,
+        envMapIntensity: 1.5,
+      });
+      o.castShadow = false;
+    } else if (mn.includes("headlight")) {
+      o.material.emissiveIntensity = isNight ? 3.2 : 0.5;
+      lightMats.head = o.material;
+    } else if (mn.includes("taillight")) {
+      o.material.emissiveIntensity = isNight ? 2.6 : 0.5;
+      lightMats.tail = o.material;
+    } else if (mn.includes("amber")) {
+      o.material.emissiveIntensity = isNight ? 2.4 : 0.4;
+      lightMats.amber = o.material;
+    } else if (mn.includes("faremeter")) {
+      o.material.emissiveIntensity = isNight ? 1.5 : 0.5;
+    }
+  });
+  return { lightMats, tris: Math.round(tris), meshes };
+}
+
+function loadNewAuto(lod) {
+  currentLod = lod;
+  if (newAuto) { scene.remove(newAuto.root); newAuto = null; }
+  gltfLoader.load(`./vehicles/glb/auto_${lod}.glb?v=${Date.now()}`, (gltf) => {
+    const model = gltf.scene;
+    const root = new THREE.Group();
+    root.add(model);
+    const { lightMats, tris, meshes } = upgradeMaterials(model, lod === "near");
+
+    // Bind exact interface: { root, wheels, steerPivots, lights }
+    const wheels = [], steerPivots = [];
+    model.traverse((o) => {
+      if (o.name === "Steer_FL") steerPivots.push(o);
+      if (o.name === "Wheel_FL" || o.name === "Wheel_RL" || o.name === "Wheel_RR") wheels.push(o);
+    });
+    // Per-tyre soft contact shadows (FL, RL, RR)
+    addTyreContactShadow(root, 0.98, 0.0, 0.27, 0.19);
+    addTyreContactShadow(root, -0.88, -0.54, 0.27, 0.19);
+    addTyreContactShadow(root, -0.88, 0.54, 0.27, 0.19);
+
+    root.position.set(0, 0, 1.35);
+    scene.add(root);
+    newAuto = { root, wheels, steerPivots, lights: lightMats, tris, meshes };
+    statsEl.dataset.meta = `${lod.toUpperCase()}: ${tris} tris · ${meshes} meshes`;
+  }, undefined, (e) => {
+    statsEl.textContent = "GLB load error: " + e.message;
+  });
+}
+loadNewAuto("near");
+
+function applyCam(mode) {
+  const aspect = Math.max(0.4, camera.aspect);
+  const pull = aspect < 0.9 ? 1.55 : 1.0;
+  if (mode === "front") { camera.position.set(6.2 * pull, 1.35, 0.0); controls.target.set(0, 0.85, 0); }
+  else if (mode === "side") { camera.position.set(0.0, 1.25, 6.2 * pull); controls.target.set(0, 0.82, 0.0); }
+  else if (mode === "rear") { camera.position.set(-6.2 * pull, 1.35, 0.0); controls.target.set(0, 0.85, 0); }
+  else if (mode === "new") { camera.position.set(3.2 * pull, 1.35, 3.6 * pull); controls.target.set(0, 0.82, 1.35); }
+  else { camera.position.set(4.8 * pull, 2.35, 4.6 * pull); controls.target.set(0, 0.82, 0); }
+  controls.update();
+}
+applyCam("hero");
+
+function applyTod(mode) {
+  isNight = mode === "night";
+  if (isNight) {
+    renderer.toneMappingExposure = 0.28;
+    sun.intensity = 0.35; hemi.intensity = 0.22;
+    scene.fog.color.setHex(0x0c1320);
+  } else {
+    renderer.toneMappingExposure = 1.0;
+    sun.intensity = 2.2; hemi.intensity = 0.65;
+    scene.fog.color.setHex(0xd8d3c9);
+  }
+  if (oldAuto.lights) {
+    oldAuto.lights.head.emissiveIntensity = isNight ? 3.2 : 0.4;
+    oldAuto.lights.amber.emissiveIntensity = isNight ? 2.4 : 0.4;
+    oldAuto.lights.tail.emissiveIntensity = isNight ? 2.6 : 0.4;
+  }
+  if (newAuto?.lights) {
+    if (newAuto.lights.head) newAuto.lights.head.emissiveIntensity = isNight ? 3.2 : 0.5;
+    if (newAuto.lights.amber) newAuto.lights.amber.emissiveIntensity = isNight ? 2.4 : 0.4;
+    if (newAuto.lights.tail) newAuto.lights.tail.emissiveIntensity = isNight ? 2.6 : 0.5;
+  }
+}
+
+const press = (sel, attr, val) => { for (const b of document.querySelectorAll(sel)) b.setAttribute("aria-pressed", String(b.getAttribute(attr) === String(val))); };
+document.getElementById("camBtns").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; applyCam(b.dataset.cam); press("#camBtns button", "data-cam", b.dataset.cam); });
+document.getElementById("todBtns").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.tod) { applyTod(b.dataset.tod); press("#todBtns button[data-tod]", "data-tod", b.dataset.tod); }
+  if (b.id === "lodBtn") {
+    const nxt = currentLod === "near" ? "far" : "near";
+    b.textContent = "LOD: " + (nxt === "near" ? "Near" : "Far");
+    b.setAttribute("aria-pressed", String(nxt === "near"));
+    loadNewAuto(nxt);
+  }
+});
+addEventListener("resize", () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+
+let frames = 0, lastT = performance.now(), prev = performance.now(), t = 0;
+function loop(now) {
+  const dt = Math.min(0.05, (now - prev) / 1000); prev = now; t += dt; frames++;
+  if (now - lastT >= 500) {
+    const fps = Math.round((frames * 1000) / (now - lastT));
+    const dc = renderer.info.render.calls;
+    statsEl.textContent = `${fps} fps · ${dc} draws${statsEl.dataset.meta ? " · " + statsEl.dataset.meta : ""}`;
+    frames = 0; lastT = now;
+  }
+  for (const sp of oldAuto.steerPivots) sp.rotation.y = Math.sin(t * 0.9) * 0.16;
+  for (const w of oldAuto.wheels) w.rotation.z -= dt * 2.2;
+  if (newAuto) {
+    for (const sp of newAuto.steerPivots) sp.rotation.y = Math.sin(t * 0.9) * 0.16;
+    for (const w of newAuto.wheels) w.rotation.z -= dt * 2.2;
+  }
+  controls.update();
+  renderer.render(scene, camera);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

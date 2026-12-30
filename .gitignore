@@ -1,0 +1,27 @@
+# Large source assets & archives
+blender/
+*.zip
+*.blend
+*.blend1
+
+# Old versions, backups & scratch folders
+v41-original/
+v41-improved/
+v42-original/
+v42-improved/
+v43/
+v44/
+backups/
+compare/
+team/
+.claude/
+
+# Preview renders (not needed in prod)
+**/renders/
+
+# OS & temp files
+*.bak
+*.tmp
+Thumbs.db
+.DS_Store
+desktop.ini

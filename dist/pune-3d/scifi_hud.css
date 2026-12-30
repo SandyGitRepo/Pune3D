@@ -1,0 +1,639 @@
+/* Sci-fi compact circular HUD for Pune 3D (maximizes viewport, zero clutter).
+   Matches the neon mint/cyan radar aesthetic (#00e5c3 / #7dffd0) with saffron active accent (#ec8340). */
+
+:root {
+  --sf-bg: rgba(8, 17, 22, 0.72);
+  --sf-bg-strong: rgba(8, 17, 22, 0.88);
+  --sf-line: rgba(0, 229, 195, 0.34);
+  --sf-line-soft: rgba(0, 229, 195, 0.16);
+  --sf-glow: 0 0 14px rgba(0, 229, 195, 0.22), inset 0 0 10px rgba(0, 229, 195, 0.08);
+  --sf-cyan: #7dffd0;
+  --sf-accent: #ec8340;
+  --sf-ink: #eaf7f4;
+  --sf-muted: rgba(200, 232, 226, 0.68);
+}
+
+/* Slimmer top-left brand badge */
+.hud-top {
+  top: calc(env(safe-area-inset-top, 0px) + 10px) !important;
+  padding-left: max(12px, env(safe-area-inset-left, 0px)) !important;
+  padding-right: max(12px, env(safe-area-inset-right, 0px)) !important;
+  pointer-events: none;
+}
+.brand.panel {
+  background: var(--sf-bg) !important;
+  border: 1px solid var(--sf-line-soft) !important;
+  box-shadow: var(--sf-glow);
+  color: var(--sf-ink) !important;
+  padding: 6px 12px !important;
+  border-radius: 12px !important;
+}
+.brand .mr { font-size: 1.15rem !important; color: var(--sf-ink); line-height: 1.1; }
+.brand .en { font-size: 0.7rem !important; color: var(--sf-cyan); letter-spacing: 0.03em; }
+.brand .coord { font-size: 0.62rem !important; color: var(--sf-muted) !important; }
+
+/* Hide the old chunky top-right strip; real nodes live inside the sci-fi Settings orb popover */
+.top-right {
+  display: flex !important;
+  gap: 8px !important;
+  align-items: center !important;
+  flex-wrap: nowrap !important;
+}
+
+/* Circular glowing sci-fi buttons */
+.sf-orb {
+  position: relative;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid var(--sf-line);
+  background: var(--sf-bg);
+  color: var(--sf-cyan);
+  display: inline-grid;
+  place-items: center;
+  cursor: pointer;
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: var(--sf-glow);
+  transition: transform 0.18s ease, border-color 0.18s ease, background 0.18s ease, box-shadow 0.18s ease;
+  padding: 0;
+  font: inherit;
+}
+.sf-orb::before {
+  content: "";
+  position: absolute;
+  inset: -4px;
+  border-radius: 50%;
+  border: 1px dashed rgba(0, 229, 195, 0.25);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.2s ease, transform 0.35s ease;
+}
+.sf-orb:hover,
+.sf-orb:focus-visible {
+  transform: translateY(-1px) scale(1.06);
+  border-color: var(--sf-cyan);
+  outline: none;
+}
+.sf-orb:hover::before,
+.sf-orb[aria-expanded="true"]::before {
+  opacity: 1;
+  transform: rotate(35deg);
+}
+.sf-orb[aria-pressed="true"],
+.sf-orb[aria-expanded="true"] {
+  background: rgba(236, 131, 64, 0.22);
+  border-color: var(--sf-accent);
+  color: #fff3e6;
+  box-shadow: 0 0 18px rgba(236, 131, 64, 0.38), inset 0 0 10px rgba(236, 131, 64, 0.18);
+}
+.sf-orb svg { width: 20px; height: 20px; }
+.sf-orb-sm { width: 38px; height: 38px; }
+.sf-orb-sm svg { width: 17px; height: 17px; }
+.sf-orb-label {
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--sf-cyan);
+  text-shadow: 0 0 8px rgba(0, 229, 195, 0.5);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+/* Re-style Places & Play buttons in top-right as circular sci-fi orbs */
+#placesBtn,
+#playBtn {
+  width: 44px !important;
+  height: 44px !important;
+  padding: 0 !important;
+  border-radius: 50% !important;
+  justify-content: center !important;
+  background: var(--sf-bg) !important;
+  border: 1px solid var(--sf-line) !important;
+  color: var(--sf-cyan) !important;
+  box-shadow: var(--sf-glow);
+}
+#playBtn {
+  border-color: rgba(236, 131, 64, 0.55) !important;
+  color: #ffbe8e !important;
+  box-shadow: 0 0 14px rgba(236, 131, 64, 0.28), inset 0 0 10px rgba(236, 131, 64, 0.12);
+}
+#placesBtn[aria-expanded="true"],
+#playBtn:hover {
+  background: rgba(236, 131, 64, 0.24) !important;
+  border-color: var(--sf-accent) !important;
+  color: #fff !important;
+}
+#placesBtn span,
+#playBtn span { display: none !important; }
+
+/* Move original floating Quality / Monsoon / Marathi / Sound / ToD cleanly into the Settings orb drawer */
+.sf-controls-drawer {
+  position: fixed;
+  top: calc(env(safe-area-inset-top, 0px) + 64px);
+  right: max(12px, env(safe-area-inset-right, 0px));
+  z-index: 7;
+  width: min(260px, calc(100% - 24px));
+  background: var(--sf-bg-strong);
+  border: 1px solid var(--sf-line);
+  border-radius: 18px;
+  padding: 12px;
+  display: grid;
+  gap: 10px;
+  color: var(--sf-ink);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45), var(--sf-glow);
+}
+.sf-drawer-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.7rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--sf-cyan);
+  border-bottom: 1px solid var(--sf-line-soft);
+  padding-bottom: 6px;
+}
+.sf-drawer-close {
+  border: 0;
+  background: transparent;
+  color: var(--sf-muted);
+  cursor: pointer;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  font-size: 0.9rem;
+}
+.sf-drawer-close:hover { color: #fff; background: rgba(255, 255, 255, 0.1); }
+.sf-controls-drawer #tod {
+  display: grid !important;
+  grid-template-columns: repeat(4, 1fr);
+  width: 100%;
+  background: rgba(255, 255, 255, 0.05) !important;
+  border: 1px solid var(--sf-line-soft) !important;
+  border-radius: 999px;
+  padding: 3px;
+}
+.sf-controls-drawer #tod button {
+  color: var(--sf-ink) !important;
+  padding: 6px 4px !important;
+  font-size: 0.72rem !important;
+  display: inline-flex !important;
+  justify-content: center;
+}
+.sf-controls-drawer #tod button[aria-pressed="true"] {
+  background: var(--sf-accent) !important;
+  color: #140d07 !important;
+}
+.sf-controls-drawer #tod button .lg { display: none; }
+.sf-controls-drawer #tod button .sh { display: inline; }
+.sf-drawer-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+.sf-controls-drawer #sound,
+.sf-controls-drawer #wadaMonsoon,
+.sf-controls-drawer #wadaMrVoice,
+.sf-controls-drawer #wadaQuality,
+.sf-controls-drawer #wadaWind,
+.sf-controls-drawer #wadaTraffic,
+.sf-controls-drawer #wadaFollowCar {
+  position: static !important;
+  top: auto !important;
+  right: auto !important;
+  left: auto !important;
+  width: 100% !important;
+  justify-content: center !important;
+  border-radius: 12px !important;
+  border: 1px solid var(--sf-line-soft) !important;
+  background: rgba(255, 255, 255, 0.05) !important;
+  color: var(--sf-ink) !important;
+  font-size: 0.74rem !important;
+  padding: 7px 8px !important;
+  margin: 0 !important;
+  box-shadow: none !important;
+}
+.sf-controls-drawer #wadaQuality { grid-column: span 2; }
+.sf-controls-drawer #wadaWind { grid-column: span 2; }
+.sf-controls-drawer #wadaMrVoice { grid-column: span 2; }
+.sf-controls-drawer #sound span { display: inline !important; }
+.sf-controls-drawer #sound[aria-pressed="true"],
+.sf-controls-drawer #wadaMonsoon[aria-pressed="true"],
+.sf-controls-drawer #wadaMrVoice[aria-pressed="true"] {
+  background: rgba(0, 229, 195, 0.18) !important;
+  border-color: var(--sf-cyan) !important;
+  color: #eafff8 !important;
+}
+
+/* Sci-fi holographic Places / Maps dropdown drawer */
+.placesPanel.panel {
+  top: calc(env(safe-area-inset-top, 0px) + 64px) !important;
+  right: max(12px, env(safe-area-inset-right, 0px)) !important;
+  width: min(360px, calc(100% - 24px)) !important;
+  background: var(--sf-bg-strong) !important;
+  border: 1px solid var(--sf-line) !important;
+  border-radius: 18px !important;
+  color: var(--sf-ink) !important;
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.5), var(--sf-glow) !important;
+  z-index: 8 !important;
+}
+.placesHead {
+  border-bottom: 1px solid var(--sf-line-soft);
+  margin-bottom: 8px;
+  color: var(--sf-cyan);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  font-size: 0.74rem !important;
+}
+.sf-search {
+  width: 100%;
+  box-sizing: border-box;
+  margin-bottom: 8px;
+  padding: 7px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--sf-line-soft);
+  background: rgba(255, 255, 255, 0.05);
+  color: var(--sf-ink);
+  font: inherit;
+  font-size: 0.78rem;
+  outline: none;
+}
+.sf-search:focus { border-color: var(--sf-cyan); }
+.sf-search::placeholder { color: var(--sf-muted); }
+.placeItem {
+  background: rgba(255, 255, 255, 0.04) !important;
+  border: 1px solid transparent !important;
+  color: var(--sf-ink) !important;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.placeItem:hover {
+  background: rgba(0, 229, 195, 0.1) !important;
+  border-color: var(--sf-line-soft) !important;
+}
+.placeItem[aria-current="true"] {
+  outline: none !important;
+  border-color: var(--sf-accent) !important;
+  background: rgba(236, 131, 64, 0.16) !important;
+}
+.placeItem .pb { color: var(--sf-muted) !important; }
+
+/* ---- BOTTOM: tiny floating circular dock instead of full-width double button wall ---- */
+#hudBottom.hud-bottom {
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 10px) !important;
+  left: 0 !important;
+  right: 0 !important;
+  flex-direction: row !important;
+  justify-content: center !important;
+  align-items: center !important;
+  pointer-events: none !important;
+  padding: 0 12px !important;
+  gap: 0 !important;
+}
+#hudBottom .hint,
+#hudBottom .credit { display: none !important; }
+
+/* Tiny corner attribution so OSM credit remains visible without taking a bottom bar */
+.sf-credit {
+  position: fixed;
+  right: max(10px, env(safe-area-inset-right, 0px));
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 6px);
+  font-size: 9.5px;
+  color: rgba(235, 245, 242, 0.58);
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+  pointer-events: auto;
+  z-index: 1;
+}
+.sf-credit a { color: inherit; }
+
+/* Floating compact pill dock centered at bottom */
+.sf-dock {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+  border-radius: 999px;
+  background: var(--sf-bg);
+  border: 1px solid var(--sf-line-soft);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: var(--sf-glow);
+}
+
+/* Current viewpoint circular dropdown button + compact name badge */
+.sf-views-wrap {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding-right: 6px;
+}
+.sf-views-pill {
+  border: 0;
+  background: transparent;
+  color: var(--sf-ink);
+  font: inherit;
+  font-size: 0.76rem;
+  font-weight: 500;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 4px 0 0;
+  max-width: 150px;
+}
+.sf-views-pill span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The original #views container becomes a glowing sci-fi circular selector dropdown popping UP from the dock */
+#views.views.panel {
+  position: fixed !important;
+  left: 50% !important;
+  transform: translateX(-50%) !important;
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 70px) !important;
+  display: none !important;
+  flex-wrap: wrap !important;
+  justify-content: center !important;
+  gap: 7px !important;
+  width: min(500px, calc(100% - 24px)) !important;
+  max-height: 46vh !important;
+  overflow-y: auto !important;
+  padding: 14px !important;
+  border-radius: 26px !important;
+  background: var(--sf-bg-strong) !important;
+  border: 1px solid var(--sf-line) !important;
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.55), var(--sf-glow) !important;
+  z-index: 8 !important;
+}
+body.sf-views-open #views.views.panel {
+  display: flex !important;
+  animation: sfPop 0.18s ease-out;
+}
+@keyframes sfPop {
+  from { opacity: 0; transform: translateX(-50%) translateY(10px) scale(0.96); }
+  to { opacity: 1; transform: translateX(-50%) translateY(0) scale(1); }
+}
+#views.views.panel button {
+  background: rgba(255, 255, 255, 0.05) !important;
+  border: 1px solid var(--sf-line-soft) !important;
+  color: var(--sf-ink) !important;
+  border-radius: 999px !important;
+  padding: 8px 13px !important;
+  font-size: 0.76rem !important;
+  transition: border-color 0.15s ease, background 0.15s ease, transform 0.15s ease;
+}
+#views.views.panel button:hover {
+  border-color: var(--sf-cyan) !important;
+  background: rgba(0, 229, 195, 0.12) !important;
+  transform: translateY(-1px);
+}
+#views.views.panel button[aria-pressed="true"] {
+  background: rgba(236, 131, 64, 0.24) !important;
+  border-color: var(--sf-accent) !important;
+  color: #fff !important;
+  box-shadow: 0 0 12px rgba(236, 131, 64, 0.35);
+}
+#views.views.panel button.tourBtn {
+  background: rgba(0, 229, 195, 0.18) !important;
+  border-color: var(--sf-cyan) !important;
+  color: #eafff8 !important;
+}
+
+/* Hide original bottom .row visually once its real controls are mounted in the sci-fi dock */
+#hudBottom .row {
+  display: inline-flex !important;
+  align-items: center !important;
+  gap: 6px !important;
+  flex-wrap: nowrap !important;
+  pointer-events: auto;
+}
+#hudBottom #mode.seg.panel {
+  background: transparent !important;
+  border: 0 !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  padding: 0 !important;
+  gap: 5px !important;
+}
+#hudBottom #mode button {
+  height: 36px;
+  padding: 0 11px !important;
+  border-radius: 999px !important;
+  border: 1px solid var(--sf-line-soft) !important;
+  background: rgba(255, 255, 255, 0.05) !important;
+  color: var(--sf-ink) !important;
+  font-size: 0.72rem !important;
+}
+#hudBottom #mode button[aria-pressed="true"] {
+  background: rgba(236, 131, 64, 0.26) !important;
+  border-color: var(--sf-accent) !important;
+  color: #fff !important;
+}
+#hudBottom #hand {
+  width: 36px !important;
+  height: 36px !important;
+  padding: 0 !important;
+  border-radius: 50% !important;
+  justify-content: center !important;
+  background: rgba(255, 255, 255, 0.05) !important;
+  border: 1px solid var(--sf-line-soft) !important;
+  color: var(--sf-cyan) !important;
+}
+#hudBottom #hand span { display: none !important; }
+#hudBottom #hand[aria-pressed="true"] {
+  background: rgba(0, 229, 195, 0.22) !important;
+  border-color: var(--sf-cyan) !important;
+  color: #fff !important;
+}
+
+/* Radar sits higher cleanly out of the way on desktop, stays compact on phones */
+.radar {
+  bottom: calc(env(safe-area-inset-bottom, 0px) + 64px) !important;
+  width: 148px !important;
+  height: 148px !important;
+}
+
+/* Hide legacy floating toast overlap slightly below top bar */
+.toast { top: calc(env(safe-area-inset-top, 0px) + 68px) !important; }
+
+.sf-orb, .sf-views-pill, #views.views.panel button, .placeItem {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Phones (portrait <= 560px) */
+@media (max-width: 560px) {
+  .hud-top {
+    top: calc(env(safe-area-inset-top, 0px) + 8px) !important;
+    padding-left: max(10px, env(safe-area-inset-left, 0px)) !important;
+    padding-right: max(10px, env(safe-area-inset-right, 0px)) !important;
+    gap: 6px !important;
+  }
+  .brand.panel {
+    padding: 5px 9px !important;
+    max-width: calc(100% - 134px);
+  }
+  .brand .mr {
+    font-size: 0.92rem !important;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .top-right { gap: 6px !important; }
+  .sf-orb, #placesBtn, #playBtn { width: 38px !important; height: 38px !important; }
+  .sf-orb svg, #placesBtn svg, #playBtn svg { width: 17px; height: 17px; }
+
+  .radar {
+    top: calc(env(safe-area-inset-top, 0px) + 56px) !important;
+    right: max(10px, env(safe-area-inset-right, 0px)) !important;
+    bottom: auto !important;
+    width: 88px !important;
+    height: 88px !important;
+  }
+  .radar .tag { bottom: -14px !important; font-size: 0.5rem !important; }
+
+  /* Pop-up drawers fit comfortably within dynamic viewport height */
+  .sf-controls-drawer {
+    top: calc(env(safe-area-inset-top, 0px) + 54px) !important;
+    left: max(10px, env(safe-area-inset-left, 0px)) !important;
+    right: max(10px, env(safe-area-inset-right, 0px)) !important;
+    width: auto !important;
+    max-width: 340px;
+    margin-left: auto;
+    max-height: calc(100dvh - 126px);
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+  .placesPanel.panel {
+    top: calc(env(safe-area-inset-top, 0px) + 54px) !important;
+    left: max(10px, env(safe-area-inset-left, 0px)) !important;
+    right: max(10px, env(safe-area-inset-right, 0px)) !important;
+    width: auto !important;
+    max-height: calc(100dvh - 126px) !important;
+    -webkit-overflow-scrolling: touch;
+  }
+  /* 16px prevents iOS Safari auto-zoom on focus */
+  .sf-search { font-size: 16px !important; padding: 8px 12px !important; }
+
+  /* Bottom dock + Viewpoints pop-up */
+  #hudBottom.hud-bottom {
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 8px) !important;
+    padding: 0 max(8px, env(safe-area-inset-left, 0px)) !important;
+  }
+  .sf-dock { gap: 6px; padding: 4px 6px; max-width: calc(100vw - 16px); }
+  .sf-views-wrap { gap: 5px; padding-right: 2px; min-width: 0; }
+  .sf-orb-sm { width: 36px !important; height: 36px !important; }
+  .sf-views-pill { max-width: 96px; font-size: 0.72rem; }
+  #hudBottom #mode button { height: 36px; padding: 0 9px !important; font-size: 0.72rem !important; }
+  #hudBottom #hand { width: 36px !important; height: 36px !important; }
+  #views.views.panel {
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 60px) !important;
+    width: calc(100% - 20px) !important;
+    max-height: 44dvh !important;
+    padding: 11px !important;
+    border-radius: 22px !important;
+    gap: 6px !important;
+    -webkit-overflow-scrolling: touch;
+  }
+  #views.views.panel button { padding: 8px 11px !important; font-size: 0.74rem !important; }
+
+  /* Sci-fi mobile walk D-pad pinned cleanly above the compact dock */
+  .pad.panel {
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 62px) !important;
+    right: max(10px, env(safe-area-inset-right, 0px)) !important;
+    background: var(--sf-bg) !important;
+    border: 1px solid var(--sf-line-soft) !important;
+    box-shadow: var(--sf-glow);
+    border-radius: 20px !important;
+    grid-template-columns: repeat(3, 44px) !important;
+    grid-template-rows: repeat(2, 44px) !important;
+    gap: 5px !important;
+    padding: 6px !important;
+  }
+  .pad button {
+    background: rgba(255, 255, 255, 0.06) !important;
+    color: var(--sf-cyan) !important;
+    border: 1px solid var(--sf-line-soft) !important;
+    border-radius: 50% !important;
+    font-size: 1rem !important;
+  }
+  .pad button.on {
+    background: rgba(236, 131, 64, 0.3) !important;
+    border-color: var(--sf-accent) !important;
+    color: #fff !important;
+  }
+
+  /* Keep tour, toast & hunt cards cleanly clear of radar and compact dock */
+  .tour.panel {
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 62px) !important;
+    top: auto !important;
+    z-index: 4;
+  }
+  .hunt.panel {
+    top: calc(env(safe-area-inset-top, 0px) + 56px) !important;
+    right: calc(max(10px, env(safe-area-inset-right, 0px)) + 100px) !important;
+  }
+  .toast.panel {
+    top: calc(env(safe-area-inset-top, 0px) + 56px) !important;
+    right: calc(max(10px, env(safe-area-inset-right, 0px)) + 100px) !important;
+  }
+  .sf-credit { font-size: 8px; right: 8px; bottom: 2px; opacity: 0.45; }
+}
+
+/* Very narrow phones (<= 400px) */
+@media (max-width: 400px) {
+  .brand .mr { font-size: 0.84rem !important; }
+  .sf-views-pill { max-width: 78px; font-size: 0.68rem; }
+  .sf-dock { gap: 4px; padding: 4px 5px; }
+  #hudBottom #mode button { padding: 0 8px !important; font-size: 0.68rem !important; }
+  .radar { width: 80px !important; height: 80px !important; }
+  .hunt.panel, .toast.panel { right: calc(max(10px, env(safe-area-inset-right, 0px)) + 92px) !important; }
+}
+
+/* Phones in landscape (short height <= 500px) */
+@media (max-height: 500px) and (min-width: 561px) {
+  .hud-top { top: calc(env(safe-area-inset-top, 0px) + 6px) !important; }
+  .brand.panel { padding: 4px 10px !important; }
+  .brand .mr { font-size: 0.92rem !important; }
+  .sf-orb, #placesBtn, #playBtn { width: 36px !important; height: 36px !important; }
+  .radar {
+    width: 82px !important;
+    height: 82px !important;
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 52px) !important;
+  }
+  #hudBottom.hud-bottom { bottom: calc(env(safe-area-inset-bottom, 0px) + 6px) !important; }
+  #views.views.panel {
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 56px) !important;
+    max-height: 58dvh !important;
+    padding: 10px !important;
+  }
+  .sf-controls-drawer, .placesPanel.panel {
+    top: calc(env(safe-area-inset-top, 0px) + 48px) !important;
+    max-height: calc(100dvh - 104px) !important;
+    overflow-y: auto;
+  }
+  .pad.panel {
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 8px) !important;
+    right: max(10px, env(safe-area-inset-right, 0px)) !important;
+    background: var(--sf-bg) !important;
+    border: 1px solid var(--sf-line-soft) !important;
+    border-radius: 18px !important;
+    grid-template-columns: repeat(3, 40px) !important;
+    grid-template-rows: repeat(2, 40px) !important;
+    gap: 4px !important;
+    padding: 5px !important;
+  }
+  .pad button {
+    border-radius: 50% !important;
+    background: rgba(255, 255, 255, 0.06) !important;
+    color: var(--sf-cyan) !important;
+    border: 1px solid var(--sf-line-soft) !important;
+  }
+}

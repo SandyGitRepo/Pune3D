@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pune 3D — All 6 Pune Tree Species (Side by Side)</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<style>
+  :root { --bg: #0f161a; --panel: rgba(10, 20, 26, 0.80); --line: rgba(0, 229, 195, 0.3); --cyan: #7dffd0; --accent: #ec8340; --ink: #eaf7f4; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--ink); font: 13px/1.4 system-ui, -apple-system, sans-serif; }
+  canvas { display: block; width: 100%; height: 100%; }
+  .hud {
+    position: fixed; left: 14px; top: 14px; z-index: 2;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 16px;
+    padding: 12px 14px; backdrop-filter: blur(12px); max-width: 340px;
+  }
+  .hud h1 { margin: 0 0 2px; font-size: 15px; color: var(--cyan); }
+  .hud p { margin: 0 0 10px; font-size: 11.5px; color: rgba(220,240,235,0.72); }
+  .row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+  .lbl { font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--cyan); margin: 4px 0; }
+  button {
+    font: inherit; font-size: 11.5px; padding: 5px 10px; border-radius: 999px;
+    border: 1px solid rgba(0,229,195,0.22); background: rgba(255,255,255,0.06);
+    color: var(--ink); cursor: pointer;
+  }
+  button[aria-pressed="true"] { background: rgba(236,131,64,0.28); border-color: var(--accent); color: #fff; }
+  .stats {
+    position: fixed; right: 14px; top: 14px; z-index: 2;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+    padding: 8px 12px; font-size: 11.5px; font-variant-numeric: tabular-nums; color: var(--cyan);
+  }
+  .labels {
+    position: fixed; left: 50%; transform: translateX(-50%); bottom: 12px; z-index: 2;
+    background: var(--panel); border: 1px solid rgba(0,229,195,0.18); border-radius: 999px;
+    padding: 6px 14px; font-size: 11.5px; color: rgba(230,245,240,0.85); white-space: nowrap; max-width: calc(100% - 24px); overflow-x: auto;
+  }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "./trees/vendor/three.module.js",
+    "three/addons/controls/OrbitControls.js": "./trees/vendor/OrbitControls.js"
+  }
+}
+</script>
+</head>
+<body>
+<div class="hud">
+  <h1>All 6 Pune Tree Species</h1>
+  <p>Left → Right: Neem · Peepal · Banyan · Rain Tree · Gulmohar · Coconut Palm</p>
+  <div class="lbl">Wind (keys 1–4)</div>
+  <div class="row" id="windBtns">
+    <button data-wind="calm" aria-pressed="false">1 · Calm</button>
+    <button data-wind="breeze" aria-pressed="true">2 · Breeze</button>
+    <button data-wind="windy" aria-pressed="false">3 · Windy</button>
+    <button data-wind="storm" aria-pressed="false">4 · Storm</button>
+  </div>
+  <div class="lbl">Focus / Sun</div>
+  <div class="row" id="camBtns">
+    <button data-cam="all" aria-pressed="true">All 6</button>
+    <button data-cam="banyan" aria-pressed="false">Banyan</button>
+    <button data-cam="peepal" aria-pressed="false">Peepal</button>
+    <button data-cam="gulmohar" aria-pressed="false">Gulmohar</button>
+    <button data-cam="palm" aria-pressed="false">Palm</button>
+  </div>
+  <div class="row" id="sunBtns">
+    <button data-sun="side" aria-pressed="true">Golden side</button>
+    <button data-sun="back" aria-pressed="false">Against sun</button>
+    <button data-sun="high" aria-pressed="false">Midday</button>
+  </div>
+  <div class="row" id="varBtns">
+    <button data-var="0" aria-pressed="true">Variant 1</button>
+    <button data-var="1" aria-pressed="false">Variant 2</button>
+    <button data-var="2" aria-pressed="false">Variant 3</button>
+  </div>
+</div>
+<div class="stats" id="stats">Loading…</div>
+<div class="labels">Neem (लिंब) · Peepal (पिंपळ) · Banyan (वड) · Rain Tree · Gulmohar (गुलमोहर) · Coconut Palm (नारळ)</div>
+
+<script>
+addEventListener("error", (ev) => { const el = document.getElementById("stats"); if (el) el.textContent = "Error: " + (ev.message || ev.error); });
+addEventListener("unhandledrejection", (ev) => { const el = document.getElementById("stats"); if (el) el.textContent = "Error: " + (ev.reason?.message || ev.reason); });
+</script>
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { createWindController } from "./trees/wind.js?v=45.12";
+import { SPECIES_LIST, buildTreeBySpecies } from "./trees/species.js?v=45.12";
+import { createFallingLeaves } from "./trees/falling_leaves.js?v=45.12";
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xcbdbe6);
+scene.fog = new THREE.Fog(0xd8ccb8, 70, 220);
+
+const camera = new THREE.PerspectiveCamera(46, innerWidth / innerHeight, 0.2, 360);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.dampingFactor = 0.06; controls.maxPolarAngle = Math.PI * 0.49;
+
+const skyMat = new THREE.ShaderMaterial({
+  side: THREE.BackSide, depthWrite: false,
+  uniforms: { uSun: { value: new THREE.Vector3(0.7, 0.42, 0.5).normalize() } },
+  vertexShader: `varying vec3 vD; void main(){ vD=normalize(position); gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
+  fragmentShader: `varying vec3 vD; uniform vec3 uSun; void main(){
+    vec3 c = mix(vec3(0.93,0.82,0.69), vec3(0.29,0.48,0.70), pow(clamp(vD.y,0.0,1.0),0.52));
+    c += vec3(1.0,0.85,0.60) * pow(max(0.0, dot(normalize(vD), normalize(uSun))), 48.0) * 0.75;
+    gl_FragColor = vec4(c, 1.0); }`,
+});
+scene.add(new THREE.Mesh(new THREE.SphereGeometry(220, 32, 16), skyMat));
+
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(180, 120).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0x6f7d47, roughness: 0.96 }));
+ground.receiveShadow = true; scene.add(ground);
+
+scene.add(new THREE.HemisphereLight(0xcbe0f5, 0x6d5a3b, 0.85));
+const sun = new THREE.DirectionalLight(0xffe0ac, 2.4);
+sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { near: 1, far: 140, left: -55, right: 55, top: 28, bottom: -16 });
+sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.04;
+scene.add(sun, sun.target);
+
+const wind = createWindController(THREE);
+const statsEl = document.getElementById("stats");
+const XPOS = [-40, -24, -8, 10, 27, 42];
+let built = [], falling = null, fps = 60, frames = 0, lastT = performance.now(), prev = performance.now();
+
+function applySun(mode) {
+  const d = mode === "back" ? new THREE.Vector3(-0.1, 0.35, -0.92).normalize()
+    : mode === "high" ? new THREE.Vector3(0.25, 0.92, 0.3).normalize()
+    : new THREE.Vector3(0.75, 0.42, 0.5).normalize();
+  sun.position.copy(d).multiplyScalar(65);
+  sun.color.setHex(mode === "high" ? 0xfff8ec : mode === "back" ? 0xffc88a : 0xffe0ac);
+  wind.uniforms.uSunDir.value.copy(d); wind.uniforms.uSunColor.value.copy(sun.color); skyMat.uniforms.uSun.value.copy(d);
+}
+applySun("side");
+
+function applyCam(mode) {
+  if (mode === "banyan") { camera.position.set(-8, 4.6, 20); controls.target.set(-8, 5.5, 0); }
+  else if (mode === "peepal") { camera.position.set(-24, 5.2, 17); controls.target.set(-24, 5.8, 0); }
+  else if (mode === "gulmohar") { camera.position.set(27, 4.8, 15); controls.target.set(27, 4.8, 0); }
+  else if (mode === "palm") { camera.position.set(42, 6.2, 19); controls.target.set(42, 7.2, 0); }
+  else { camera.position.set(1, 10.5, 58); controls.target.set(1, 5.8, 0); }
+  controls.update();
+}
+applyCam("all");
+
+function loadAll(v) {
+  for (const t of built) { scene.remove(t.group); t.dispose(); }
+  if (falling) scene.remove(falling.mesh);
+  built = [];
+  const allSpots = [];
+  let singleTex = null, totalTris = 0;
+  SPECIES_LIST.forEach((sp, i) => {
+    const t = buildTreeBySpecies(THREE, wind, sp.key, v, "high");
+    t.group.position.set(XPOS[i], 0, 0);
+    scene.add(t.group); built.push(t);
+    totalTris += t.stats.woodTris + t.stats.leafTris;
+    if (sp.key === "neem") singleTex = t.singleLeafTex;
+    if (sp.key !== "palm") for (const p of t.leafSpots.slice(0, 18)) allSpots.push(p.clone().add(t.group.position));
+  });
+  falling = createFallingLeaves(THREE, wind, allSpots, singleTex, 90);
+  scene.add(falling.mesh);
+  statsEl.innerHTML = `${Math.round(fps)} fps · Wind: ${wind.preset.toUpperCase()}<br>6 species · ${totalTris.toLocaleString()} tris total`;
+}
+loadAll(0);
+
+const press = (sel, attr, val) => { for (const b of document.querySelectorAll(sel)) b.setAttribute("aria-pressed", String(b.getAttribute(attr) === String(val))); };
+document.getElementById("windBtns").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; wind.setPreset(b.dataset.wind); press("#windBtns button", "data-wind", b.dataset.wind); });
+document.getElementById("camBtns").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; applyCam(b.dataset.cam); press("#camBtns button", "data-cam", b.dataset.cam); });
+document.getElementById("sunBtns").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; applySun(b.dataset.sun); press("#sunBtns button", "data-sun", b.dataset.sun); });
+document.getElementById("varBtns").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; loadAll(+b.dataset.var); press("#varBtns button", "data-var", b.dataset.var); });
+addEventListener("keydown", (e) => {
+  const m = { "1": "calm", "2": "breeze", "3": "windy", "4": "storm" };
+  if (m[e.key]) { wind.setPreset(m[e.key]); press("#windBtns button", "data-wind", m[e.key]); }
+});
+addEventListener("resize", () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+
+function loop(now) {
+  const dt = Math.min(0.05, (now - prev) / 1000); prev = now; frames++;
+  if (now - lastT >= 500) {
+    fps = (frames * 1000) / (now - lastT); frames = 0; lastT = now;
+    const total = built.reduce((a, t) => a + t.stats.woodTris + t.stats.leafTris, 0);
+    statsEl.innerHTML = `${Math.round(fps)} fps · Wind: ${wind.preset.toUpperCase()}<br>6 species · ${total.toLocaleString()} tris total`;
+  }
+  wind.update(dt);
+  if (falling) falling.update(dt);
+  controls.update();
+  renderer.render(scene, camera);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

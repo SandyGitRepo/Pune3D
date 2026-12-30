@@ -1,0 +1,1070 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Shreemant Dagdusheth Halwai Ganpati Bappa — Pune 3D Darshan</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<style>
+  :root {
+    --bg: #140c08;
+    --panel: rgba(15, 10, 7, 0.78);
+    --panel-strong: rgba(18, 12, 8, 0.90);
+    --line: rgba(245, 194, 92, 0.34);
+    --line-soft: rgba(245, 194, 92, 0.18);
+    --gold: #ffd986;
+    --gold-deep: #d99b26;
+    --saffron: #ef8239;
+    --ink: #faf2e4;
+    --muted: rgba(244, 226, 196, 0.76);
+    --glow: 0 0 28px rgba(235, 158, 48, 0.16), 0 12px 36px rgba(0, 0, 0, 0.50);
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0; height: 100%; overflow: hidden;
+    background: var(--bg); color: var(--ink);
+    font: 13px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    overscroll-behavior: none;
+  }
+  canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+
+  .hud {
+    position: fixed;
+    left: max(12px, env(safe-area-inset-left));
+    top: max(12px, env(safe-area-inset-top));
+    z-index: 5;
+    width: min(440px, calc(100vw - 24px));
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 16px;
+    padding: 11px 14px 12px;
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    box-shadow: var(--glow);
+  }
+  .hud-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 3px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    flex: 1 1 auto;
+  }
+  .diya-dot {
+    width: 9px; height: 9px; flex: 0 0 auto; border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #fff6cf, #ffb642 60%, #e06a1c);
+    box-shadow: 0 0 10px rgba(255, 190, 72, 0.9), 0 0 20px rgba(239, 130, 57, 0.45);
+    animation: pulse 2.6s ease-in-out infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(0.84); opacity: 0.78; }
+  }
+  .hud h1 {
+    margin: 0;
+    font-size: 14.5px;
+    font-weight: 680;
+    letter-spacing: 0.01em;
+    color: var(--gold);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .hud .sub {
+    margin: 0 0 8px;
+    font-size: 11.2px;
+    color: var(--muted);
+    letter-spacing: 0.01em;
+  }
+  .hud .sub .mr { color: #ffe3a8; font-weight: 500; }
+
+  .stats-inline {
+    display: none;
+    flex: 0 0 auto;
+    white-space: nowrap;
+    font-size: 10px;
+    font-variant-numeric: tabular-nums;
+    color: var(--gold);
+    background: rgba(255, 200, 96, 0.10);
+    border: 1px solid var(--line-soft);
+    border-radius: 999px;
+    padding: 3px 8px;
+  }
+
+  .group-label {
+    font-size: 9.5px;
+    text-transform: uppercase;
+    letter-spacing: 0.11em;
+    color: rgba(255, 217, 134, 0.62);
+    margin: 7px 0 4px;
+  }
+  .row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 5px;
+  }
+  button, a.pill {
+    font: inherit;
+    font-size: 11.4px;
+    line-height: 1.2;
+    padding: 6px 10.5px;
+    border-radius: 999px;
+    border: 1px solid var(--line-soft);
+    background: rgba(255, 240, 214, 0.07);
+    color: var(--ink);
+    cursor: pointer;
+    text-decoration: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: background 150ms ease, border-color 150ms ease, box-shadow 150ms ease, color 150ms ease;
+    touch-action: manipulation;
+  }
+  button:hover, a.pill:hover {
+    background: rgba(255, 212, 128, 0.16);
+    border-color: rgba(255, 206, 108, 0.48);
+  }
+  button[aria-pressed="true"] {
+    background: linear-gradient(135deg, rgba(239, 130, 57, 0.48), rgba(217, 155, 38, 0.44));
+    border-color: #ffd173;
+    color: #fffaf0;
+    box-shadow: 0 0 14px rgba(242, 174, 62, 0.28);
+  }
+  button:focus-visible, a.pill:focus-visible {
+    outline: 2px solid var(--gold);
+    outline-offset: 2px;
+  }
+  a.back-link {
+    border-color: var(--line);
+    color: var(--gold);
+    background: rgba(255, 200, 96, 0.08);
+  }
+
+  .top-right {
+    position: fixed;
+    right: max(12px, env(safe-area-inset-right));
+    top: max(12px, env(safe-area-inset-top));
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .stats {
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    padding: 6px 12px;
+    font-size: 11px;
+    font-variant-numeric: tabular-nums;
+    color: var(--gold);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    box-shadow: var(--glow);
+    white-space: nowrap;
+    pointer-events: none;
+  }
+
+  .caption {
+    position: fixed;
+    left: 50%;
+    transform: translateX(-50%);
+    bottom: max(12px, env(safe-area-inset-bottom));
+    z-index: 4;
+    max-width: calc(100vw - 24px);
+    background: var(--panel);
+    border: 1px solid var(--line-soft);
+    border-radius: 999px;
+    padding: 6px 14px;
+    font-size: 11.4px;
+    color: var(--ink);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    box-shadow: var(--glow);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    text-align: center;
+  }
+  .caption b { color: var(--gold); font-weight: 620; }
+  .caption .hint { color: var(--muted); }
+
+  .loader {
+    position: fixed;
+    inset: 0;
+    z-index: 20;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    background: radial-gradient(circle at 50% 42%, #2b180d 0%, #140b06 62%, #090503 100%);
+    transition: opacity 420ms ease, visibility 420ms ease;
+    padding: 24px;
+    text-align: center;
+  }
+  .loader.done { opacity: 0; visibility: hidden; pointer-events: none; }
+  .halo-ring {
+    width: 68px; height: 68px; border-radius: 50%;
+    border: 2px solid rgba(255, 210, 112, 0.22);
+    border-top-color: #ffd473;
+    border-right-color: #ef8239;
+    box-shadow: 0 0 28px rgba(242, 166, 52, 0.32);
+    animation: spin 1.15s linear infinite;
+    display: grid; place-items: center;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loader-title { font-size: 16px; color: var(--gold); font-weight: 650; letter-spacing: 0.02em; }
+  .loader-mr { font-size: 13px; color: rgba(255, 232, 188, 0.85); }
+  .loader-status { font-size: 11.5px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  .bar-wrap {
+    width: min(240px, 72vw); height: 4px; border-radius: 999px;
+    background: rgba(255, 224, 166, 0.14); overflow: hidden;
+  }
+  .bar {
+    height: 100%; width: 8%; border-radius: inherit;
+    background: linear-gradient(90deg, #ef8239, #ffd97d);
+    transition: width 220ms ease;
+  }
+
+  @media (max-width: 720px) {
+    .hud {
+      left: max(8px, env(safe-area-inset-left));
+      right: max(8px, env(safe-area-inset-right));
+      top: max(8px, env(safe-area-inset-top));
+      width: auto;
+      padding: 9px 10px 9px;
+      border-radius: 14px;
+    }
+    .hud h1 { font-size: 12.8px; }
+    .hud .sub { display: none; }
+    .group-label { display: none; }
+    .stats-inline { display: inline-flex; }
+    .top-right { display: none; }
+    .row {
+      flex-wrap: nowrap;
+      overflow-x: auto;
+      scrollbar-width: none;
+      margin-top: 6px;
+      padding-bottom: 1px;
+    }
+    .row::-webkit-scrollbar { display: none; }
+    button, a.pill {
+      flex: 0 0 auto;
+      font-size: 11px;
+      padding: 6px 10px;
+      min-height: 30px;
+    }
+    .caption {
+      bottom: max(8px, env(safe-area-inset-bottom));
+      font-size: 10.4px;
+      padding: 5px 11px;
+    }
+    .caption .hint { display: none; }
+  }
+  @media (max-width: 400px) {
+    .hud h1 { font-size: 12px; }
+    .stats-inline { font-size: 9.5px; padding: 2px 7px; }
+  }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "./trees/vendor/three.module.js",
+    "three/addons/controls/OrbitControls.js": "./trees/vendor/OrbitControls.js",
+    "three/addons/loaders/GLTFLoader.js": "./trees/vendor/GLTFLoader.js?v=45.20",
+    "three/addons/loaders/RGBELoader.js": "./trees/vendor/RGBELoader.js",
+    "three/addons/utils/BufferGeometryUtils.js": "./trees/vendor/BufferGeometryUtils.js"
+  }
+}
+</script>
+</head>
+<body>
+
+<div class="loader" id="loader" role="status" aria-live="polite">
+  <div class="halo-ring" aria-hidden="true"></div>
+  <div class="loader-title">Shreemant Dagdusheth Halwai Ganpati</div>
+  <div class="loader-mr">श्रीमंत दगडूशेठ हलवाई गणपती मंदिर · पुणे</div>
+  <div class="bar-wrap"><div class="bar" id="loadBar"></div></div>
+  <div class="loader-status" id="loadStatus">Preparing golden sanctum &amp; HDRI…</div>
+</div>
+
+<div class="hud">
+  <div class="hud-head">
+    <div class="brand">
+      <span class="diya-dot" aria-hidden="true"></span>
+      <h1>Dagdusheth Halwai Ganpati Bappa</h1>
+    </div>
+    <span class="stats-inline" id="statsMobile">Loading…</span>
+  </div>
+  <p class="sub"><span class="mr">श्रीमंत दगडूशेठ हलवाई गणपती</span> · Precision Murti &amp; Rebuilt Mandir · CC0 Original</p>
+
+  <div class="group-label">Darshan Views</div>
+  <div class="row" id="camBtns" role="group" aria-label="Camera views">
+    <button data-cam="closeup" aria-pressed="true">Bappa Close-up</button>
+    <button data-cam="full" aria-pressed="false">Full Murti</button>
+    <button data-cam="front" aria-pressed="false">Mandir Front</button>
+    <button data-cam="hero" aria-pressed="false">Mandir 3/4</button>
+    <button data-cam="sanctum" aria-pressed="false">Sanctum View</button>
+  </div>
+
+  <div class="group-label">Lighting &amp; Orbit</div>
+  <div class="row" id="todBtns" role="group" aria-label="Lighting and controls">
+    <button data-tod="sanctum" aria-pressed="true">Golden Sanctum</button>
+    <button data-tod="day" aria-pressed="false">Daylight</button>
+    <button data-tod="night" aria-pressed="false">Night</button>
+    <button id="spinBtn" aria-pressed="false">Auto-Rotate</button>
+    <button id="resetBtn" title="Reset camera (R)">Reset</button>
+    <a class="pill back-link" href="./#dagdusheth&place=oldcity">← Old City</a>
+  </div>
+</div>
+
+<div class="top-right">
+  <div class="stats" id="statsDesktop">Loading…</div>
+</div>
+
+<div class="caption" id="caption">
+  <b>Bappa Close-up</b> · Face, sondpatta, crown, halo &amp; garlands <span class="hint">· Drag to orbit · Scroll/pinch to zoom · 1–5 views · L light</span>
+</div>
+
+<script>
+addEventListener("error", (ev) => {
+  const msg = "Error: " + (ev.message || ev.error || "Unknown error");
+  for (const id of ["statsDesktop", "statsMobile", "loadStatus"]) {
+    const el = document.getElementById(id);
+    if (el) el.textContent = msg;
+  }
+});
+addEventListener("unhandledrejection", (ev) => {
+  const msg = "Error: " + (ev.reason?.message || ev.reason || "Promise rejected");
+  for (const id of ["statsDesktop", "statsMobile", "loadStatus"]) {
+    const el = document.getElementById(id);
+    if (el) el.textContent = msg;
+  }
+});
+</script>
+
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { RGBELoader } from "three/addons/loaders/RGBELoader.js";
+
+const MURTI_URL = "./landmarks/dagdusheth_murti.glb?v=45.34";
+const MANDIR_URL = "./landmarks/dagdusheth.glb?v=45.35";
+const HDRI_URL = "./vehicles/env/urban_street_04_1k.hdr";
+
+// Exact mounting coordinates matching dagdusheth_loader.js
+const MURTI_MOUNT_POS = new THREE.Vector3(7.28, 0.46, 0);
+const MURTI_MOUNT_SCALE = 0.95;
+
+// Legacy low-poly idol placeholder meshes inside dagdusheth.glb that overlap the new Murti
+const LEGACY_IDOL_NODES = new Set(); // removed directly in Blender v3 dagdusheth.glb
+
+const statsDesktop = document.getElementById("statsDesktop");
+const statsMobile = document.getElementById("statsMobile");
+const captionEl = document.getElementById("caption");
+const loaderEl = document.getElementById("loader");
+const loadBar = document.getElementById("loadBar");
+const loadStatus = document.getElementById("loadStatus");
+const spinBtn = document.getElementById("spinBtn");
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x160d08);
+scene.fog = new THREE.FogExp2(0x160d08, 0.012);
+
+const camera = new THREE.PerspectiveCamera(38, innerWidth / innerHeight, 0.08, 260);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.06;
+controls.maxPolarAngle = Math.PI * 0.495;
+controls.minDistance = 1.1;
+controls.maxDistance = 120;
+controls.autoRotate = false;
+controls.autoRotateSpeed = 0.65;
+
+// Environment HDRI via PMREMGenerator (exact local asset pattern from auto_compare.html)
+let envTex = null;
+const pmrem = new THREE.PMREMGenerator(renderer);
+pmrem.compileEquirectangularShader();
+new RGBELoader().load(
+  HDRI_URL,
+  (hdr) => {
+    const envRT = pmrem.fromEquirectangular(hdr);
+    envTex = envRT.texture;
+    scene.environment = envTex;
+    if (currentTod === "day") {
+      scene.background = envTex;
+      scene.backgroundBlurriness = 0.25;
+    }
+    hdr.dispose();
+    pmrem.dispose();
+    applyLighting(currentTod);
+  },
+  undefined,
+  (err) => {
+    console.warn("HDRI load fallback:", err);
+    pmrem.dispose();
+  }
+);
+
+// Procedural warm carved sandstone ground plane
+function makeStoneFloorTex() {
+  const c = document.createElement("canvas");
+  c.width = c.height = 512;
+  const ctx = c.getContext("2d");
+  ctx.fillStyle = "#5a4939";
+  ctx.fillRect(0, 0, 512, 512);
+  // Subtle paving joints
+  ctx.strokeStyle = "rgba(28,18,12,0.28)";
+  ctx.lineWidth = 2;
+  for (let i = 0; i <= 512; i += 64) {
+    ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 512); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(512, i); ctx.stroke();
+  }
+  for (let i = 0; i < 11000; i++) {
+    const v = 70 + Math.floor(Math.random() * 58);
+    ctx.fillStyle = `rgba(${v + 18},${v + 2},${v - 14},0.22)`;
+    ctx.fillRect(Math.random() * 512, Math.random() * 512, 2, 2);
+  }
+  const tex = new THREE.CanvasTexture(c);
+  tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(20, 20);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+const floorMat = new THREE.MeshStandardMaterial({
+  map: makeStoneFloorTex(),
+  roughness: 0.90,
+  metalness: 0.04,
+  color: 0x8f7962,
+});
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(180, 180).rotateX(-Math.PI / 2), floorMat);
+floor.receiveShadow = true;
+scene.add(floor);
+
+// Soft golden radial contact shadow & sanctum pedestal stage (visible in close-up / full Murti views)
+function makeGlowDiscTex(inner, mid, outer) {
+  const c = document.createElement("canvas");
+  c.width = c.height = 256;
+  const ctx = c.getContext("2d");
+  const g = ctx.createRadialGradient(128, 128, 10, 128, 128, 126);
+  g.addColorStop(0.0, inner);
+  g.addColorStop(0.55, mid);
+  g.addColorStop(1.0, outer);
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 256, 256);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+const standaloneStage = new THREE.Group();
+standaloneStage.name = "Murti_Sanctum_Stage";
+scene.add(standaloneStage);
+
+// Stepped dark marble & brass pedestal beneath the standalone Murti
+const stageBaseMat = new THREE.MeshStandardMaterial({ color: 0x261a12, roughness: 0.42, metalness: 0.25 });
+const stageGoldMat = new THREE.MeshStandardMaterial({ color: 0xd9a43d, roughness: 0.30, metalness: 0.85, envMapIntensity: 1.25 });
+const stageStep1 = new THREE.Mesh(new THREE.CylinderGeometry(1.75, 1.92, 0.14, 48), stageBaseMat);
+stageStep1.position.y = -0.07;
+stageStep1.receiveShadow = true;
+standaloneStage.add(stageStep1);
+const stageTrim = new THREE.Mesh(new THREE.TorusGeometry(1.75, 0.018, 12, 64).rotateX(Math.PI / 2), stageGoldMat);
+stageTrim.position.y = 0.0;
+standaloneStage.add(stageTrim);
+
+// Soft floor glow aura under the Murti
+const floorAuraMat = new THREE.MeshBasicMaterial({
+  map: makeGlowDiscTex("rgba(255,198,92,0.34)", "rgba(220,132,38,0.12)", "rgba(0,0,0,0)"),
+  transparent: true,
+  depthWrite: false,
+  blending: THREE.AdditiveBlending,
+});
+const floorAura = new THREE.Mesh(new THREE.PlaneGeometry(7.2, 7.2).rotateX(-Math.PI / 2), floorAuraMat);
+floorAura.position.y = 0.006;
+standaloneStage.add(floorAura);
+
+// Warm halo backdrop glow softly behind Bappa in standalone modes
+const backdropGlowMat = new THREE.MeshBasicMaterial({
+  map: makeGlowDiscTex("rgba(255,186,74,0.38)", "rgba(186,92,28,0.14)", "rgba(0,0,0,0)"),
+  transparent: true,
+  depthWrite: false,
+  side: THREE.DoubleSide,
+  blending: THREE.AdditiveBlending,
+});
+const backdropGlow = new THREE.Mesh(new THREE.PlaneGeometry(6.8, 6.8), backdropGlowMat);
+backdropGlow.position.set(-1.35, 2.35, 0);
+backdropGlow.rotation.y = Math.PI / 2;
+standaloneStage.add(backdropGlow);
+
+// Subtle golden floating dust motes (diya/incense warmth)
+const moteCount = 110;
+const motePos = new Float32Array(moteCount * 3);
+const motePhase = new Float32Array(moteCount);
+for (let i = 0; i < moteCount; i++) {
+  const r = 1.1 + Math.random() * 6.5;
+  const a = Math.random() * Math.PI * 2;
+  motePos[i * 3] = Math.cos(a) * r;
+  motePos[i * 3 + 1] = 0.4 + Math.random() * 5.2;
+  motePos[i * 3 + 2] = Math.sin(a) * r;
+  motePhase[i] = Math.random() * Math.PI * 2;
+}
+const moteGeo = new THREE.BufferGeometry();
+moteGeo.setAttribute("position", new THREE.BufferAttribute(motePos, 3));
+const moteMat = new THREE.PointsMaterial({
+  map: makeGlowDiscTex("rgba(255,244,200,1)", "rgba(255,188,78,0.55)", "rgba(255,140,20,0)"),
+  size: 0.11,
+  transparent: true,
+  opacity: 0.58,
+  depthWrite: false,
+  blending: THREE.AdditiveBlending,
+  sizeAttenuation: true,
+});
+const motes = new THREE.Points(moteGeo, moteMat);
+motes.position.set(0, 0, 0);
+scene.add(motes);
+
+// Lighting rig
+const hemi = new THREE.HemisphereLight(0xffdfb0, 0x3b2416, 0.72);
+scene.add(hemi);
+
+const keyLight = new THREE.DirectionalLight(0xffe6b8, 2.35);
+keyLight.position.set(28, 36, 22);
+keyLight.castShadow = true;
+keyLight.shadow.mapSize.set(2048, 2048);
+Object.assign(keyLight.shadow.camera, { near: 2, far: 120, left: -24, right: 24, top: 36, bottom: -10 });
+keyLight.shadow.bias = -0.0004;
+keyLight.shadow.normalBias = 0.03;
+scene.add(keyLight);
+
+// Soft rim light to kiss the golden halo, crown & shikhara silhouette
+const rimLight = new THREE.DirectionalLight(0xffa44d, 1.05);
+rimLight.position.set(-18, 20, -14);
+scene.add(rimLight);
+
+// Cool subtle fill so silver simhasana & carvings stay crisp
+const fillLight = new THREE.DirectionalLight(0xaec4ea, 0.45);
+fillLight.position.set(14, 10, -24);
+scene.add(fillLight);
+
+// Dedicated intimate warm key for standalone Murti (only strong in standalone modes)
+const murtiKey = new THREE.PointLight(0xffcb74, 10.5, 16, 1.6);
+murtiKey.position.set(3.2, 3.6, 1.35);
+standaloneStage.add(murtiKey);
+
+const murtiRim = new THREE.PointLight(0xff9d4a, 6.2, 12, 1.7);
+murtiRim.position.set(-1.6, 3.8, -1.6);
+standaloneStage.add(murtiRim);
+
+// Warm golden sanctum point light mounted INSIDE the Mandir directly above Bappa
+const sanctumLight = new THREE.PointLight(0xffc970, 5.2, 18, 1.45);
+sanctumLight.position.set(8.2, 4.1, 0);
+
+// Loaded models & material handles
+const gltfLoader = new GLTFLoader();
+let murtiRoot = null;
+let mandirRoot = null;
+let murtiTris = 0;
+let mandirTris = 0;
+let loadedCount = 0;
+const emissiveTargets = {
+  warmLight: [],
+  signboard: [],
+  mural: [],
+  skin: [],
+  ruby: [],
+  metallic: [],
+};
+const legacyIdolParts = [];
+
+function countTris(root) {
+  let tris = 0;
+  root.traverse((o) => {
+    if (!o.isMesh || !o.geometry) return;
+    const idx = o.geometry.index;
+    tris += idx ? idx.count / 3 : (o.geometry.attributes.position?.count || 0) / 3;
+  });
+  return Math.round(tris);
+}
+
+function registerMaterials(root, isMurti) {
+  root.traverse((o) => {
+    if (!o.isMesh) return;
+    o.castShadow = true;
+    o.receiveShadow = true;
+    if (!isMurti && LEGACY_IDOL_NODES.has(o.name)) {
+      legacyIdolParts.push(o);
+    }
+    const mats = Array.isArray(o.material) ? o.material : [o.material];
+    const cloned = mats.map((m) => {
+      if (!m) return m;
+      const mn = (m.name || "").toLowerCase();
+      let mat = m;
+      if (mn.includes("warmlight")) {
+        mat = m.clone();
+        emissiveTargets.warmLight.push(mat);
+      } else if (mn.includes("signboard")) {
+        mat = m.clone();
+        emissiveTargets.signboard.push(mat);
+      } else if (mn.includes("mural")) {
+        mat = m.clone();
+        emissiveTargets.mural.push(mat);
+      } else if (mn.includes("skin") && isMurti) {
+        mat = m.clone();
+        emissiveTargets.skin.push(mat);
+      } else if (mn.includes("ruby") && isMurti) {
+        mat = m.clone();
+        emissiveTargets.ruby.push(mat);
+      } else if (mn.includes("gold") || mn.includes("silver")) {
+        mat = m.clone();
+        if (mat.envMapIntensity !== undefined) mat.envMapIntensity = isMurti ? 1.28 : 1.12;
+        emissiveTargets.metallic.push(mat);
+      }
+      return mat;
+    });
+    o.material = Array.isArray(o.material) ? cloned : cloned[0];
+  });
+}
+
+function onPartLoaded(label) {
+  loadedCount++;
+  const pct = loadedCount === 1 ? 56 : 100;
+  loadBar.style.width = pct + "%";
+  loadStatus.textContent = loadedCount === 1
+    ? `${label} ready · Loading second model…`
+    : "Opening darshan…";
+  if (loadedCount === 2) {
+    // Hide legacy placeholder idol inside Mandir once precision Murti is ready
+    for (const p of legacyIdolParts) p.visible = false;
+    setStatsMeta();
+    syncSceneMode(currentCam);
+    applyLighting(currentTod);
+    setTimeout(() => loaderEl.classList.add("done"), 180);
+  }
+}
+
+function setStatsMeta() {
+  statsDesktop.dataset.meta = `${Math.round((murtiTris + mandirTris) / 1000)}k tris`;
+}
+
+// Load precision Ganpati Bappa Murti
+gltfLoader.load(
+  MURTI_URL,
+  (gltf) => {
+    murtiRoot = gltf.scene;
+    murtiRoot.name = "Dagdusheth_Murti_V3";
+    registerMaterials(murtiRoot, true);
+    murtiTris = countTris(murtiRoot);
+    standaloneStage.add(murtiRoot);
+    onPartLoaded("Ganpati Murti");
+  },
+  (ev) => {
+    if (ev.total > 0 && loadedCount === 0) {
+      const p = Math.min(48, Math.round((ev.loaded / ev.total) * 44) + 6);
+      loadBar.style.width = p + "%";
+      loadStatus.textContent = `Loading Ganpati Murti… ${Math.round((ev.loaded / ev.total) * 100)}%`;
+    }
+  },
+  (err) => {
+    loadStatus.textContent = "Murti load failed: " + (err?.message || err);
+    console.error("dagdusheth_murti.glb load error:", err);
+  }
+);
+
+// Load rebuilt Shreemant Dagdusheth Mandir
+gltfLoader.load(
+  MANDIR_URL,
+  (gltf) => {
+    mandirRoot = gltf.scene;
+    mandirRoot.name = "Dagdusheth_Mandir_V2";
+    registerMaterials(mandirRoot, false);
+    mandirRoot.add(sanctumLight);
+    mandirTris = countTris(mandirRoot);
+    mandirRoot.visible = false;
+    scene.add(mandirRoot);
+    onPartLoaded("Mandir");
+  },
+  undefined,
+  (err) => {
+    loadStatus.textContent = "Mandir load failed: " + (err?.message || err);
+    console.error("dagdusheth.glb load error:", err);
+  }
+);
+
+// Camera view presets (facing +X on both Murti and Mandir)
+const VIEWS = {
+  closeup: {
+    mode: "murti",
+    pos: new THREE.Vector3(3.95, 2.42, 0.48),
+    target: new THREE.Vector3(0.18, 2.34, 0.0),
+    pullScale: 1.52,
+    minDist: 1.15,
+    maxDist: 14,
+    label: "Bappa Close-up",
+    desc: "Face, sondpatta, crown, halo & garlands",
+  },
+  full: {
+    mode: "murti",
+    pos: new THREE.Vector3(7.95, 2.55, 2.25),
+    target: new THREE.Vector3(0.0, 2.25, 0.0),
+    pullScale: 1.65,
+    minDist: 2.0,
+    maxDist: 20,
+    label: "Full Murti",
+    desc: "Silver simhasana, mushak, chhatra & golden halo",
+  },
+  front: {
+    mode: "mandir",
+    pos: new THREE.Vector3(60.0, 14.5, 2.2),
+    target: new THREE.Vector3(1.5, 13.2, -0.5),
+    pullScale: 1.75,
+    minDist: 6.0,
+    maxDist: 120,
+    label: "Mandir Front",
+    desc: "Full temple facade, Shiv-Parvati mural & Marathi signboard",
+  },
+  hero: {
+    mode: "mandir",
+    pos: new THREE.Vector3(48.0, 18.5, 36.0),
+    target: new THREE.Vector3(1.0, 12.6, -0.8),
+    pullScale: 1.65,
+    minDist: 8.0,
+    maxDist: 120,
+    label: "Mandir 3/4",
+    desc: "Golden shikhara, jaali domes & saffron dhvaja",
+  },
+  sanctum: {
+    mode: "mandir",
+    pos: new THREE.Vector3(15.4, 2.88, 0.35),
+    target: new THREE.Vector3(7.40, 2.62, 0.0),
+    pullScale: 1.38,
+    minDist: 2.2,
+    maxDist: 45,
+    label: "Sanctum View",
+    desc: "Through the golden arch right onto Bappa inside the Mandir",
+  },
+};
+
+let currentCam = "closeup";
+let currentTod = "sanctum";
+let tween = null;
+
+function computeViewPose(key) {
+  const v = VIEWS[key] || VIEWS.closeup;
+  const aspect = Math.max(0.42, camera.aspect);
+  const pull = aspect < 0.92 ? Math.min(v.pullScale, Math.max(1.0, 0.92 / aspect)) : 1.0;
+  const dir = v.pos.clone().sub(v.target).multiplyScalar(pull);
+  return { pos: v.target.clone().add(dir), target: v.target.clone() };
+}
+
+function syncSceneMode(key) {
+  const isMandir = VIEWS[key]?.mode === "mandir";
+  standaloneStage.visible = !isMandir;
+  if (mandirRoot) mandirRoot.visible = isMandir;
+
+  // Reparent the single loaded precision Murti cleanly between standalone stage and Mandir sanctum
+  if (murtiRoot) {
+    if (isMandir && mandirRoot) {
+      if (murtiRoot.parent !== mandirRoot) mandirRoot.add(murtiRoot);
+      murtiRoot.position.copy(MURTI_MOUNT_POS);
+      murtiRoot.scale.setScalar(MURTI_MOUNT_SCALE);
+    } else {
+      if (murtiRoot.parent !== standaloneStage) standaloneStage.add(murtiRoot);
+      murtiRoot.position.set(0, 0, 0);
+      murtiRoot.scale.setScalar(1.0);
+    }
+  }
+
+  // Position floating warm motes around active focal subject
+  if (key === "sanctum") {
+    motes.position.set(8.2, 0.3, 0);
+    motes.scale.setScalar(0.65);
+  } else if (isMandir) {
+    motes.position.set(6.0, 2.0, 0);
+    motes.scale.setScalar(2.0);
+  } else {
+    motes.position.set(0, 0, 0);
+    motes.scale.setScalar(1.0);
+  }
+
+  // Update shadow camera frustum for crisp shadows in both scales
+  if (isMandir) {
+    keyLight.position.set(32, 42, 26);
+    Object.assign(keyLight.shadow.camera, { near: 2, far: 130, left: -24, right: 24, top: 38, bottom: -10 });
+  } else {
+    keyLight.position.set(6.5, 9.0, 5.0);
+    Object.assign(keyLight.shadow.camera, { near: 1, far: 28, left: -4.5, right: 4.5, top: 6.5, bottom: -1.5 });
+  }
+  keyLight.shadow.camera.updateProjectionMatrix();
+
+  const v = VIEWS[key] || VIEWS.closeup;
+  controls.minDistance = v.minDist;
+  controls.maxDistance = v.maxDist;
+  captionEl.innerHTML = `<b>${v.label}</b> · ${v.desc} <span class="hint">· Drag to orbit · Scroll/pinch to zoom · 1–5 views · L light</span>`;
+}
+
+function goToView(key, instant = false) {
+  if (!VIEWS[key]) return;
+  const switchedMode = VIEWS[key].mode !== VIEWS[currentCam]?.mode;
+  currentCam = key;
+  syncSceneMode(key);
+  const { pos, target } = computeViewPose(key);
+  if (instant || switchedMode) {
+    tween = null;
+    camera.position.copy(pos);
+    controls.target.copy(target);
+    controls.update();
+  } else {
+    tween = {
+      t0: performance.now(),
+      dur: 560,
+      p0: camera.position.clone(),
+      p1: pos,
+      t0v: controls.target.clone(),
+      t1v: target,
+    };
+  }
+  press("#camBtns button", "data-cam", key);
+}
+
+// Cancel camera transition as soon as the user starts dragging/pinching
+controls.addEventListener("start", () => { tween = null; });
+
+function applyLighting(mode) {
+  currentTod = mode;
+  let warmEm = 1.6, signEm = 0.72, muralEm = 0.45, skinEm = 0.07, rubyEm = 0.35;
+  let sanctumBase = 5.2;
+
+  if (mode === "day") {
+    renderer.toneMappingExposure = 1.02;
+    scene.background = envTex || new THREE.Color(0xcfd8e2);
+    scene.backgroundBlurriness = 0.28;
+    scene.fog.color.setHex(0xd6d2c8);
+    scene.fog.density = 0.0052;
+    hemi.color.setHex(0xe8f1ff);
+    hemi.groundColor.setHex(0x8a765f);
+    hemi.intensity = 0.90;
+    keyLight.color.setHex(0xfff1d4);
+    keyLight.intensity = 2.45;
+    rimLight.color.setHex(0xd4e2f7);
+    rimLight.intensity = 0.55;
+    fillLight.intensity = 0.45;
+    murtiKey.intensity = 4.2;
+    murtiRim.intensity = 2.4;
+    sanctumBase = 2.0;
+    warmEm = 0.95;
+    signEm = 0.38;
+    muralEm = 0.22;
+    skinEm = 0.04;
+    rubyEm = 0.18;
+    floorMat.color.setHex(0xcabca6);
+    floorAuraMat.opacity = 0.18;
+    backdropGlowMat.opacity = 0.12;
+    moteMat.opacity = 0.0;
+  } else if (mode === "night") {
+    renderer.toneMappingExposure = 0.52;
+    scene.background = new THREE.Color(0x060b17);
+    scene.backgroundBlurriness = 0.0;
+    scene.fog.color.setHex(0x060b17);
+    scene.fog.density = 0.0095;
+    hemi.color.setHex(0x3a527f);
+    hemi.groundColor.setHex(0x1b140f);
+    hemi.intensity = 0.50;
+    keyLight.color.setHex(0x8faee0);
+    keyLight.intensity = 0.75;
+    rimLight.color.setHex(0xff9a44);
+    rimLight.intensity = 0.85;
+    fillLight.intensity = 0.32;
+    murtiKey.intensity = 15.0;
+    murtiRim.intensity = 8.5;
+    sanctumBase = 9.5;
+    warmEm = 5.2;
+    signEm = 1.95;
+    muralEm = 1.32;
+    skinEm = 0.11;
+    rubyEm = 0.55;
+    floorMat.color.setHex(0x635547);
+    floorAuraMat.opacity = 0.85;
+    backdropGlowMat.opacity = 0.65;
+    moteMat.opacity = 0.72;
+  } else {
+    // Golden Sanctum (default)
+    renderer.toneMappingExposure = 1.06;
+    scene.background = new THREE.Color(0x160d08);
+    scene.backgroundBlurriness = 0.0;
+    scene.fog.color.setHex(0x160d08);
+    scene.fog.density = 0.0092;
+    hemi.color.setHex(0xffdfb0);
+    hemi.groundColor.setHex(0x3b2416);
+    hemi.intensity = 0.78;
+    keyLight.color.setHex(0xffe1aa);
+    keyLight.intensity = 2.25;
+    rimLight.color.setHex(0xffa44c);
+    rimLight.intensity = 1.12;
+    fillLight.intensity = 0.42;
+    murtiKey.intensity = 10.5;
+    murtiRim.intensity = 6.2;
+    sanctumBase = 5.6;
+    warmEm = 2.15;
+    signEm = 0.92;
+    muralEm = 0.62;
+    skinEm = 0.08;
+    rubyEm = 0.38;
+    floorMat.color.setHex(0x88725b);
+    floorAuraMat.opacity = 0.68;
+    backdropGlowMat.opacity = 0.54;
+    moteMat.opacity = 0.55;
+  }
+
+  sanctumLight.userData.baseIntensity = sanctumBase;
+  sanctumLight.intensity = sanctumBase;
+
+  for (const m of emissiveTargets.warmLight) {
+    if (m.emissiveIntensity !== undefined) m.emissiveIntensity = warmEm;
+  }
+  for (const m of emissiveTargets.signboard) {
+    if (m.emissiveIntensity !== undefined) m.emissiveIntensity = signEm;
+  }
+  for (const m of emissiveTargets.mural) {
+    if (m.emissiveIntensity !== undefined) m.emissiveIntensity = muralEm;
+  }
+  for (const m of emissiveTargets.skin) {
+    if (m.emissiveIntensity !== undefined) m.emissiveIntensity = skinEm;
+  }
+  for (const m of emissiveTargets.ruby) {
+    if (m.emissiveIntensity !== undefined) m.emissiveIntensity = rubyEm;
+  }
+  press("#todBtns button[data-tod]", "data-tod", mode);
+}
+
+function press(sel, attr, val) {
+  for (const b of document.querySelectorAll(sel)) {
+    b.setAttribute("aria-pressed", String(b.getAttribute(attr) === String(val)));
+  }
+}
+
+document.getElementById("camBtns").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-cam]");
+  if (!b) return;
+  goToView(b.dataset.cam);
+});
+
+document.getElementById("todBtns").addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  if (b.dataset.tod) {
+    applyLighting(b.dataset.tod);
+  } else if (b.id === "spinBtn") {
+    controls.autoRotate = !controls.autoRotate;
+    b.setAttribute("aria-pressed", String(controls.autoRotate));
+  } else if (b.id === "resetBtn") {
+    goToView(currentCam);
+  }
+});
+
+// Keyboard shortcuts
+const VIEW_ORDER = ["closeup", "full", "front", "hero", "sanctum"];
+const TOD_ORDER = ["sanctum", "day", "night"];
+addEventListener("keydown", (e) => {
+  if (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA") return;
+  const k = e.key.toLowerCase();
+  if (k >= "1" && k <= "5") {
+    goToView(VIEW_ORDER[Number(k) - 1]);
+  } else if (k === "l") {
+    const nxt = TOD_ORDER[(TOD_ORDER.indexOf(currentTod) + 1) % TOD_ORDER.length];
+    applyLighting(nxt);
+  } else if (k === "r") {
+    goToView(currentCam);
+  } else if (k === " ") {
+    e.preventDefault();
+    controls.autoRotate = !controls.autoRotate;
+    spinBtn.setAttribute("aria-pressed", String(controls.autoRotate));
+  }
+});
+
+addEventListener("resize", () => {
+  camera.aspect = innerWidth / innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+// Initial camera framing & lighting
+goToView("closeup", true);
+applyLighting("sanctum");
+
+// Animation loop
+let frames = 0;
+let lastStatT = performance.now();
+let prevT = performance.now();
+let elapsed = 0;
+
+function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
+
+function animate(now) {
+  const dt = Math.min(0.05, (now - prevT) / 1000);
+  prevT = now;
+  elapsed += dt;
+  frames++;
+
+  if (now - lastStatT >= 500) {
+    const fps = Math.round((frames * 1000) / (now - lastStatT));
+    const dc = renderer.info.render.calls;
+    const meta = statsDesktop.dataset.meta;
+    statsDesktop.textContent = `${fps} fps · ${dc} draws${meta ? " · " + meta : ""}`;
+    statsMobile.textContent = `${fps} fps`;
+    frames = 0;
+    lastStatT = now;
+  }
+
+  // Smooth camera preset transition
+  if (tween) {
+    const u = Math.min(1, (now - tween.t0) / tween.dur);
+    const e = easeOutCubic(u);
+    camera.position.lerpVectors(tween.p0, tween.p1, e);
+    controls.target.lerpVectors(tween.t0v, tween.t1v, e);
+    if (u >= 1) tween = null;
+  }
+
+  // Gentle diya warmth flicker inside the sanctum
+  if (currentTod !== "day") {
+    const base = sanctumLight.userData.baseIntensity || 5.2;
+    sanctumLight.intensity = base * (0.94 + 0.06 * Math.sin(elapsed * 4.3) + 0.03 * Math.sin(elapsed * 9.7));
+  }
+
+  // Gently drift golden incense/diya dust motes
+  if (moteMat.opacity > 0.01) {
+    const attr = moteGeo.attributes.position;
+    for (let i = 0; i < moteCount; i++) {
+      let y = attr.getY(i) + dt * (0.09 + (i % 5) * 0.015);
+      if (y > 5.6) y = 0.35;
+      attr.setY(i, y);
+      attr.setX(i, attr.getX(i) + Math.sin(elapsed * 0.5 + motePhase[i]) * dt * 0.04);
+    }
+    attr.needsUpdate = true;
+    motes.rotation.y += dt * 0.03;
+  }
+
+  controls.update();
+  renderer.render(scene, camera);
+  requestAnimationFrame(animate);
+}
+requestAnimationFrame(animate);
+</script>
+</body>
+</html>

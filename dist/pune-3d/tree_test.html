@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pune 3D — Neem Tree &amp; Wind Test (Step 2)</title>
+<style>
+  :root { --bg: #0f161a; --panel: rgba(10, 20, 26, 0.78); --line: rgba(0, 229, 195, 0.3); --cyan: #7dffd0; --accent: #ec8340; --ink: #eaf7f4; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--ink); font: 13px/1.4 system-ui, -apple-system, sans-serif; }
+  canvas { display: block; width: 100%; height: 100%; }
+  .hud {
+    position: fixed; left: 14px; top: 14px; z-index: 2;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 16px;
+    padding: 12px 14px; backdrop-filter: blur(12px); max-width: 310px;
+    box-shadow: 0 12px 32px rgba(0,0,0,0.4);
+  }
+  .hud h1 { margin: 0 0 2px; font-size: 15px; color: var(--cyan); }
+  .hud p { margin: 0 0 10px; font-size: 11.5px; color: rgba(220,240,235,0.72); }
+  .row { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; align-items: center; }
+  .lbl { width: 100%; font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--cyan); margin-top: 2px; }
+  button {
+    font: inherit; font-size: 12px; padding: 6px 11px; border-radius: 999px;
+    border: 1px solid rgba(0,229,195,0.22); background: rgba(255,255,255,0.06);
+    color: var(--ink); cursor: pointer; transition: all 0.15s ease;
+  }
+  button:hover { border-color: var(--cyan); background: rgba(0,229,195,0.14); }
+  button[aria-pressed="true"] { background: rgba(236,131,64,0.28); border-color: var(--accent); color: #fff; }
+  .stats {
+    position: fixed; right: 14px; top: 14px; z-index: 2;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+    padding: 8px 12px; font-size: 11.5px; font-variant-numeric: tabular-nums;
+    color: var(--cyan); backdrop-filter: blur(10px);
+  }
+  .note {
+    position: fixed; left: 50%; transform: translateX(-50%); bottom: 12px; z-index: 2;
+    background: var(--panel); border: 1px solid rgba(0,229,195,0.18); border-radius: 999px;
+    padding: 6px 14px; font-size: 11.5px; color: rgba(230,245,240,0.8); white-space: nowrap;
+  }
+  @media (max-width: 560px) {
+    .hud { left: 10px; right: 10px; top: 10px; max-width: none; padding: 10px; }
+    .stats { top: auto; bottom: 48px; right: 10px; }
+    .note { font-size: 10.5px; max-width: calc(100% - 20px); overflow: hidden; text-overflow: ellipsis; }
+  }
+</style>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<script type="importmap">
+{
+  "imports": {
+    "three": "./trees/vendor/three.module.js",
+    "three/addons/controls/OrbitControls.js": "./trees/vendor/OrbitControls.js"
+  }
+}
+</script>
+</head>
+<body>
+<div class="hud">
+  <h1>Neem Tree (लिंब) — Step 2 Test</h1>
+  <p>Drag to orbit · Scroll to zoom · Keys 1–4 switch Wind · R resets view</p>
+  <div class="lbl">Wind</div>
+  <div class="row" id="windBtns">
+    <button data-wind="calm" aria-pressed="false">1 · Calm</button>
+    <button data-wind="breeze" aria-pressed="true">2 · Breeze</button>
+    <button data-wind="windy" aria-pressed="false">3 · Windy</button>
+    <button data-wind="storm" aria-pressed="false">4 · Storm</button>
+  </div>
+  <div class="lbl">Sun Angle (check backlit leaf glow)</div>
+  <div class="row" id="sunBtns">
+    <button data-sun="side" aria-pressed="true">Golden side</button>
+    <button data-sun="back" aria-pressed="false">Against sun</button>
+    <button data-sun="high" aria-pressed="false">Midday</button>
+  </div>
+  <div class="lbl">Camera &amp; Variant</div>
+  <div class="row" id="camBtns">
+    <button data-cam="hero" aria-pressed="true">Hero</button>
+    <button data-cam="under" aria-pressed="false">Under canopy</button>
+    <button data-cam="close" aria-pressed="false">Bark &amp; leaves</button>
+  </div>
+  <div class="row" id="varBtns">
+    <button data-var="0" aria-pressed="true">Variant 1</button>
+    <button data-var="1" aria-pressed="false">Variant 2</button>
+    <button data-var="2" aria-pressed="false">Variant 3</button>
+  </div>
+</div>
+<div class="stats" id="stats">Loading…</div>
+<div class="note">100% procedural bark &amp; alpha-cut serrated Neem leaves · Exact pivot Rodrigues bend · Shadow sync</div>
+
+<script>
+addEventListener("error", (ev) => { const el = document.getElementById("stats"); if (el) el.textContent = "Error: " + (ev.message || ev.error); });
+addEventListener("unhandledrejection", (ev) => { const el = document.getElementById("stats"); if (el) el.textContent = "Error: " + (ev.reason?.message || ev.reason); });
+</script>
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { createWindController } from "./trees/wind.js?v=45.12";
+import { buildNeemTree } from "./trees/neem.js?v=45.12";
+import { createFallingLeaves } from "./trees/falling_leaves.js?v=45.12";
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xcbdbe6);
+scene.fog = new THREE.Fog(0xd8ccb8, 32, 110);
+
+const camera = new THREE.PerspectiveCamera(48, innerWidth / innerHeight, 0.15, 250);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.06;
+controls.maxPolarAngle = Math.PI * 0.49;
+
+// Sky gradient dome
+const skyMat = new THREE.ShaderMaterial({
+  side: THREE.BackSide, depthWrite: false,
+  uniforms: {
+    uTop: { value: new THREE.Color(0x4b7cb2) },
+    uHor: { value: new THREE.Color(0xeed3b2) },
+    uSun: { value: new THREE.Vector3(0.65, 0.38, -0.65).normalize() },
+  },
+  vertexShader: `varying vec3 vD; void main(){ vD = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
+  fragmentShader: `varying vec3 vD; uniform vec3 uTop, uHor, uSun;
+    void main(){
+      float h = pow(clamp(vD.y, 0.0, 1.0), 0.52);
+      vec3 c = mix(uHor, uTop, h);
+      float s = pow(max(0.0, dot(normalize(vD), normalize(uSun))), 48.0);
+      c += vec3(1.0, 0.86, 0.62) * s * 0.8;
+      gl_FragColor = vec4(c, 1.0);
+    }`,
+});
+scene.add(new THREE.Mesh(new THREE.SphereGeometry(120, 32, 16), skyMat));
+
+// Garden ground
+const ground = new THREE.Mesh(
+  new THREE.CircleGeometry(55, 48).rotateX(-Math.PI / 2),
+  new THREE.MeshStandardMaterial({ color: 0x6f7d47, roughness: 0.96 }),
+);
+ground.receiveShadow = true;
+scene.add(ground);
+
+// Subtle stone border circle for scale
+const ring = new THREE.Mesh(
+  new THREE.RingGeometry(1.7, 2.05, 32).rotateX(-Math.PI / 2),
+  new THREE.MeshStandardMaterial({ color: 0x9b8f7a, roughness: 0.92 }),
+);
+ring.position.y = 0.015;
+ring.receiveShadow = true;
+scene.add(ring);
+
+// Lights
+const hemi = new THREE.HemisphereLight(0xcbe0f5, 0x6d5a3b, 0.85);
+scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xffe1b0, 2.4);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.camera.near = 1;
+sun.shadow.camera.far = 55;
+sun.shadow.camera.left = -14;
+sun.shadow.camera.right = 14;
+sun.shadow.camera.top = 16;
+sun.shadow.camera.bottom = -10;
+sun.shadow.bias = -0.0004;
+sun.shadow.normalBias = 0.03;
+scene.add(sun, sun.target);
+
+const wind = createWindController(THREE);
+
+function applySun(mode) {
+  const dirs = {
+    side: new THREE.Vector3(0.75, 0.42, 0.52).normalize(),
+    back: new THREE.Vector3(-0.18, 0.34, -0.92).normalize(),
+    high: new THREE.Vector3(0.28, 0.90, 0.32).normalize(),
+  };
+  const d = dirs[mode] || dirs.side;
+  sun.position.copy(d).multiplyScalar(28);
+  sun.color.setHex(mode === "high" ? 0xfff8ec : mode === "back" ? 0xffc88a : 0xffe0ac);
+  wind.uniforms.uSunDir.value.copy(d);
+  wind.uniforms.uSunColor.value.copy(sun.color);
+  skyMat.uniforms.uSun.value.copy(d);
+}
+applySun("side");
+
+function applyCam(mode) {
+  if (mode === "hero") { camera.position.set(1.2, 5.2, 16.5); controls.target.set(0, 5.2, 0); }
+  else if (mode === "under") { camera.position.set(0.6, 1.7, 3.6); controls.target.set(-0.2, 6.2, -1.8); }
+  else { camera.position.set(2.4, 4.1, 4.2); controls.target.set(0.2, 3.7, 0.1); }
+  controls.update();
+}
+applyCam("hero");
+
+const statsEl = document.getElementById("stats");
+let frames = 0, lastFpsT = performance.now(), fps = 60, prev = performance.now();
+let tree = null, falling = null;
+function updateStats(f) {
+  if (f) fps = f;
+  if (!tree) return;
+  const s = tree.stats;
+  statsEl.innerHTML = `${Math.round(fps)} fps · Wind: ${wind.preset.toUpperCase()}<br>Height: ${s.height} m · Limbs: ${s.branches}<br>Bark: ${s.woodTris.toLocaleString()} tris · Leaves: ${s.leafTris.toLocaleString()} tris`;
+}
+function loadVariant(v) {
+  if (tree) { scene.remove(tree.group); tree.dispose(); }
+  if (falling) scene.remove(falling.mesh);
+  tree = buildNeemTree(THREE, wind, v);
+  scene.add(tree.group);
+  falling = createFallingLeaves(THREE, wind, tree.leafSpots, tree.singleLeafTex, 80);
+  scene.add(falling.mesh);
+  updateStats(0);
+}
+loadVariant(0);
+
+// UI bindings
+const press = (sel, attr, val) => {
+  for (const b of document.querySelectorAll(sel)) b.setAttribute("aria-pressed", String(b.getAttribute(attr) === String(val)));
+};
+document.getElementById("windBtns").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  wind.setPreset(b.dataset.wind); press("#windBtns button", "data-wind", b.dataset.wind);
+});
+document.getElementById("sunBtns").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  applySun(b.dataset.sun); press("#sunBtns button", "data-sun", b.dataset.sun);
+});
+document.getElementById("camBtns").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  applyCam(b.dataset.cam); press("#camBtns button", "data-cam", b.dataset.cam);
+});
+document.getElementById("varBtns").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  loadVariant(+b.dataset.var); press("#varBtns button", "data-var", b.dataset.var);
+});
+addEventListener("keydown", (e) => {
+  const map = { "1": "calm", "2": "breeze", "3": "windy", "4": "storm" };
+  if (map[e.key]) { wind.setPreset(map[e.key]); press("#windBtns button", "data-wind", map[e.key]); }
+  if (e.key === "r" || e.key === "R") { applyCam("hero"); press("#camBtns button", "data-cam", "hero"); }
+});
+addEventListener("resize", () => {
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight);
+});
+
+function loop(now) {
+  const dt = Math.min(0.05, (now - prev) / 1000);
+  prev = now;
+  frames++;
+  if (now - lastFpsT >= 500) {
+    updateStats((frames * 1000) / (now - lastFpsT));
+    frames = 0; lastFpsT = now;
+  }
+  wind.update(dt);
+  if (falling) falling.update(dt);
+  controls.update();
+  renderer.render(scene, camera);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

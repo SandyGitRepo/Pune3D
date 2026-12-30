@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pune 3D — All Curved Vehicles Showroom (HDRI + GLB)</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<style>
+  :root { --bg: #d9cbb6; --panel: rgba(10, 20, 26, 0.84); --line: rgba(0, 229, 195, 0.32); --cyan: #7dffd0; --accent: #ec8340; --ink: #eaf7f4; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--ink); font: 13px/1.4 system-ui, -apple-system, sans-serif; }
+  canvas { display: block; width: 100%; height: 100%; }
+  .hud {
+    position: fixed; left: 14px; top: 14px; z-index: 3;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 16px;
+    padding: 11px 14px; backdrop-filter: blur(12px); max-width: 390px;
+  }
+  .hud h1 { margin: 0 0 2px; font-size: 14.5px; color: var(--cyan); }
+  .hud p { margin: 0 0 7px; font-size: 11.2px; color: rgba(220,240,235,0.78); }
+  .lbl { font-size: 9.5px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--cyan); margin: 4px 0 3px; }
+  .row { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 5px; }
+  button {
+    font: inherit; font-size: 11.2px; padding: 5px 10px; border-radius: 999px;
+    border: 1px solid rgba(0,229,195,0.24); background: rgba(255,255,255,0.08);
+    color: var(--ink); cursor: pointer;
+  }
+  button[aria-pressed="true"] { background: rgba(236,131,64,0.34); border-color: var(--accent); color: #fff; }
+  .stats {
+    position: fixed; right: 14px; top: 14px; z-index: 4;
+    background: var(--panel); border: 1px solid var(--line); border-radius: 12px;
+    padding: 7px 11px; font-size: 11.2px; font-variant-numeric: tabular-nums; color: var(--cyan);
+    backdrop-filter: blur(12px); pointer-events: none; max-width: calc(100vw - 28px);
+  }
+  .labels {
+    position: fixed; left: 50%; transform: translateX(-50%); bottom: 12px; z-index: 2;
+    background: var(--panel); border: 1px solid rgba(0,229,195,0.2); border-radius: 999px;
+    padding: 6px 14px; font-size: 11.2px; color: rgba(230,245,240,0.88); white-space: nowrap; max-width: calc(100% - 24px); overflow-x: auto;
+  }
+  @media (max-width: 720px) {
+    .stats { top: 10px; right: 10px; padding: 4px 9px; font-size: 10px; border-radius: 999px; }
+    .hud { left: 10px; right: 10px; top: 10px; max-width: none; padding: 9px 11px; border-radius: 14px; }
+    .hud h1 { font-size: 12.8px; padding-right: 118px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .hud p { display: none; }
+    .hud .row { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+    .hud .row::-webkit-scrollbar { display: none; }
+    .hud button { flex: 0 0 auto; font-size: 10.5px; padding: 4px 9px; }
+    .labels { bottom: 8px; padding: 5px 10px; font-size: 10px; }
+  }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "./trees/vendor/three.module.js",
+    "three/addons/controls/OrbitControls.js": "./trees/vendor/OrbitControls.js",
+    "three/addons/loaders/GLTFLoader.js": "./trees/vendor/GLTFLoader.js?v=45.22",
+    "three/addons/loaders/RGBELoader.js": "./trees/vendor/RGBELoader.js",
+    "three/addons/utils/BufferGeometryUtils.js": "./trees/vendor/BufferGeometryUtils.js"
+  }
+}
+</script>
+</head>
+<body>
+<div class="hud">
+  <h1>Pune 3D — Curved Vehicle Fleet (GLB)</h1>
+  <p>Blender 4.5 original CC0 GLBs · HDRI: <b>urban_street_04</b> (Poly Haven) · Zero logos</p>
+  <div class="lbl">Focus</div>
+  <div class="row" id="camBtns">
+    <button data-cam="all" aria-pressed="true">All</button>
+    <button data-cam="hero" aria-pressed="false">Hero 4×4</button>
+    <button data-cam="auto" aria-pressed="false">Auto</button>
+    <button data-cam="hatch" aria-pressed="false">Hatchback</button>
+    <button data-cam="sedan" aria-pressed="false">Sedan</button>
+    <button data-cam="two" aria-pressed="false">Scooter &amp; Bike</button>
+    <button data-cam="bus" aria-pressed="false">City Bus</button>
+  </div>
+  <div class="lbl">Lighting &amp; LOD</div>
+  <div class="row" id="todBtns">
+    <button data-tod="day" aria-pressed="true">Sunlit</button>
+    <button data-tod="golden" aria-pressed="false">Golden</button>
+    <button data-tod="night" aria-pressed="false">Night</button>
+    <button id="lodBtn" aria-pressed="true">LOD: Near</button>
+  </div>
+</div>
+<div class="stats" id="stats">Loading HDRI &amp; GLBs…</div>
+<div class="labels">Front: Hero 4×4 (MH 12 / 07) · Auto · Hatchback · Sedan · Scooter+Rider · Motorbike+Rider &nbsp;|&nbsp; Back: City Bus (PMPML-style)</div>
+
+<script>
+addEventListener("error", (ev) => { const el = document.getElementById("stats"); if (el) el.textContent = "Error: " + (ev.message || ev.error); });
+addEventListener("unhandledrejection", (ev) => { const el = document.getElementById("stats"); if (el) el.textContent = "Error: " + (ev.reason?.message || ev.reason); });
+</script>
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { RGBELoader } from "three/addons/loaders/RGBELoader.js";
+import { loadVehicleGLB, attachGlbToVehicle } from "./vehicles/glb_loader.js?v=45.23";
+
+const statsEl = document.getElementById("stats");
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.0;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xd8d2c6);
+scene.fog = new THREE.Fog(0xd8d2c6, 48, 160);
+const camera = new THREE.PerspectiveCamera(42, innerWidth / innerHeight, 0.15, 260);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.dampingFactor = 0.06; controls.maxPolarAngle = Math.PI * 0.49;
+
+let envTex = null;
+const pmrem = new THREE.PMREMGenerator(renderer);
+pmrem.compileEquirectangularShader();
+new RGBELoader().load("./vehicles/env/urban_street_04_1k.hdr", (hdr) => {
+  envTex = pmrem.fromEquirectangular(hdr).texture;
+  scene.environment = envTex;
+  scene.background = envTex;
+  scene.backgroundBlurriness = 0.28;
+  hdr.dispose(); pmrem.dispose();
+});
+
+// Lightened warm concrete/asphalt floor
+const fc = document.createElement("canvas"); fc.width = fc.height = 256;
+const fctx = fc.getContext("2d");
+fctx.fillStyle = "#b8b0a3"; fctx.fillRect(0, 0, 256, 256);
+for (let i = 0; i < 5500; i++) {
+  const v = 148 + Math.floor(Math.random() * 58);
+  fctx.fillStyle = `rgb(${v},${v - 5},${v - 14})`;
+  fctx.fillRect(Math.random() * 256, Math.random() * 256, 2, 2);
+}
+const floorTex = new THREE.CanvasTexture(fc);
+floorTex.wrapS = floorTex.wrapT = THREE.RepeatWrapping; floorTex.repeat.set(18, 14); floorTex.colorSpace = THREE.SRGBColorSpace;
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(100, 70).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.90 }));
+floor.receiveShadow = true; scene.add(floor);
+
+// Soft radial shadow texture for tyres
+const sc = document.createElement("canvas"); sc.width = sc.height = 64;
+const sctx = sc.getContext("2d");
+const sg = sctx.createRadialGradient(32, 32, 4, 32, 32, 30);
+sg.addColorStop(0, "rgba(18,14,10,0.78)"); sg.addColorStop(0.5, "rgba(18,14,10,0.36)"); sg.addColorStop(1, "rgba(18,14,10,0)");
+sctx.fillStyle = sg; sctx.fillRect(0, 0, 64, 64);
+const shadowTex = new THREE.CanvasTexture(sc);
+
+const hemi = new THREE.HemisphereLight(0xf6efe3, 0x867969, 0.72); scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xfff1d6, 2.3);
+sun.position.set(16, 18, 14); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { near: 1, far: 90, left: -24, right: 24, top: 18, bottom: -16 });
+sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03; scene.add(sun);
+
+const SPECS = [
+  { name: "hero",      key: "suv4x4",    kind: "hero",      color: 0x1e56a0, x: -9.8, z: 3.4, ry: -0.25 },
+  { name: "auto",      key: "auto",      kind: "auto",      color: null,     x: -5.0, z: 3.4, ry: -0.18 },
+  { name: "hatch",     key: "hatch",     kind: "hatch",     color: 0xd9483b, x: -0.8, z: 3.4, ry: -0.10 },
+  { name: "sedan",     key: "sedan",     kind: "sedan",     color: 0x23446e, x: 4.0,  z: 3.4, ry: -0.04 },
+  { name: "scooter",   key: "scooter",   kind: "scooter",   color: 0x2e75b6, x: 8.2,  z: 3.4, ry: 0.16 },
+  { name: "motorbike", key: "motorbike", kind: "motorbike", color: 0xb82924, x: 10.6, z: 3.4, ry: 0.20 },
+  { name: "bus",       key: "bus",       kind: "bus",       color: null,     x: 0.0,  z: -4.2, ry: -0.10 },
+];
+
+const loader = new GLTFLoader();
+const fleetGroup = new THREE.Group(); scene.add(fleetGroup);
+let activeRigs = [], currentLod = "near", currentCam = "all", night = false;
+
+async function buildFleet(lod) {
+  currentLod = lod;
+  while (fleetGroup.children.length) fleetGroup.remove(fleetGroup.children[0]);
+  activeRigs = [];
+  let totalTris = 0;
+  for (const sp of SPECS) {
+    const tpl = await loadVehicleGLB(loader, sp.key, lod);
+    if (!tpl) continue;
+    const up = attachGlbToVehicle(THREE, { kind: sp.kind }, tpl, lod, sp.color, envTex, shadowTex);
+    if (!up) continue;
+    up.group.position.set(sp.x, 0, sp.z);
+    up.group.rotation.y = sp.ry;
+    up.group.traverse((o) => {
+      if (o.isMesh && o.geometry) {
+        const idx = o.geometry.index;
+        totalTris += idx ? idx.count / 3 : o.geometry.attributes.position.count / 3;
+      }
+    });
+    fleetGroup.add(up.group);
+    activeRigs.push(up);
+  }
+  applyNight(night);
+  statsEl.dataset.tris = `${Math.round(totalTris)} tris · ${activeRigs.length} GLBs (${lod.toUpperCase()})`;
+  if (currentCam === "all") applyCam("all");
+}
+
+function applyNight(on) {
+  night = on;
+  renderer.toneMappingExposure = on ? 0.30 : 1.0;
+  sun.intensity = on ? 0.35 : 2.3;
+  hemi.intensity = on ? 0.22 : 0.72;
+  for (const r of activeRigs) {
+    if (r.lights?.head) r.lights.head.emissiveIntensity = on ? 3.2 : 0.4;
+    if (r.lights?.amber) r.lights.amber.emissiveIntensity = on ? 2.4 : 0.4;
+    if (r.lights?.tail) r.lights.tail.emissiveIntensity = on ? 2.6 : 0.4;
+  }
+}
+
+function applyCam(mode) {
+  currentCam = mode;
+  const aspect = Math.max(0.38, camera.aspect);
+  const p = aspect < 0.85 ? 1.55 : 1.0;
+  if (mode === "hero") { camera.position.set(-6.0, 2.5, 8.6 * p); controls.target.set(-9.8, 1.1, 3.4); }
+  else if (mode === "auto") { camera.position.set(-2.4, 1.8, 7.2 * p); controls.target.set(-5.0, 0.85, 3.4); }
+  else if (mode === "hatch") { camera.position.set(1.8, 1.8, 7.8 * p); controls.target.set(-0.8, 0.8, 3.4); }
+  else if (mode === "sedan") { camera.position.set(6.8, 1.8, 8.2 * p); controls.target.set(4.0, 0.8, 3.4); }
+  else if (mode === "two") { camera.position.set(11.6, 1.9, 7.6 * p); controls.target.set(9.4, 0.9, 3.4); }
+  else if (mode === "bus") { camera.position.set(8.6, 3.0, 3.6 * p); controls.target.set(0.0, 1.5, -4.2); }
+  else {
+    const box = new THREE.Box3().setFromObject(fleetGroup);
+    if (!box.isEmpty()) {
+      const c = box.getCenter(new THREE.Vector3()), sz = box.getSize(new THREE.Vector3());
+      const tanV = Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2);
+      const tanH = tanV * aspect;
+      const dist = Math.max((sz.x * 0.58) / tanH, (sz.y * 0.72 + sz.z * 0.25) / tanV) + sz.z * 0.55;
+      controls.target.set(c.x, c.y + (aspect < 0.85 ? 2.4 : 0.3), c.z - 0.3);
+      camera.position.set(c.x, Math.max(7.2, dist * 0.28), c.z + dist);
+    } else {
+      camera.position.set(0, 8.5, 25); controls.target.set(0, 1.0, 0);
+    }
+  }
+  controls.update();
+}
+
+const press = (sel, attr, val) => { for (const b of document.querySelectorAll(sel)) b.setAttribute("aria-pressed", String(b.getAttribute(attr) === String(val))); };
+document.getElementById("camBtns").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; applyCam(b.dataset.cam); press("#camBtns button", "data-cam", b.dataset.cam); });
+document.getElementById("todBtns").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  if (b.dataset.tod) {
+    if (b.dataset.tod === "night") applyNight(true);
+    else if (b.dataset.tod === "golden") { applyNight(false); sun.color.setHex(0xffc982); sun.position.set(22, 10, 14); }
+    else { applyNight(false); sun.color.setHex(0xfff1d6); sun.position.set(16, 18, 14); }
+    press("#todBtns button[data-tod]", "data-tod", b.dataset.tod);
+  }
+  if (b.id === "lodBtn") {
+    const nxt = currentLod === "near" ? "far" : "near";
+    b.textContent = "LOD: " + (nxt === "near" ? "Near" : "Far");
+    b.setAttribute("aria-pressed", String(nxt === "near"));
+    buildFleet(nxt);
+  }
+});
+addEventListener("resize", () => {
+  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight);
+  if (currentCam === "all") applyCam("all");
+});
+
+await buildFleet("near");
+let frames = 0, lastT = performance.now(), prev = performance.now(), t = 0;
+function loop(now) {
+  const dt = Math.min(0.05, (now - prev) / 1000); prev = now; t += dt; frames++;
+  if (now - lastT >= 500) {
+    const fps = Math.round((frames * 1000) / (now - lastT));
+    statsEl.textContent = `${fps} fps · ${renderer.info.render.calls} draws · ${statsEl.dataset.tris || ""}`;
+    frames = 0; lastT = now;
+  }
+  for (const r of activeRigs) {
+    for (const w of r.wheels) w.rotation.z -= dt * 2.0;
+    for (const sp of r.steerPivots) sp.rotation.y = Math.sin(t * 0.85) * 0.16;
+  }
+  controls.update(); renderer.render(scene, camera); requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>

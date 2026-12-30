@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pune 3D — Featured Characters, Crowds &amp; Street Animals</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<style>
+  :root { --bg: #d9cbb6; --panel: rgba(10, 20, 26, 0.84); --line: rgba(0, 229, 195, 0.34); --cyan: #7dffd0; --accent: #ec8340; --ink: #eaf7f4; }
+  html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--ink); font: 13px/1.4 system-ui, -apple-system, sans-serif; }
+  canvas { display: block; width: 100%; height: 100%; }
+  .hud { position: fixed; left: 12px; top: 12px; z-index: 3; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 10px 13px; backdrop-filter: blur(12px); max-width: 390px; }
+  .hud h1 { margin: 0 0 2px; font-size: 14.5px; color: var(--cyan); }
+  .hud p { margin: 0 0 6px; font-size: 11px; color: rgba(220,240,235,0.78); }
+  .row { display: flex; flex-wrap: wrap; gap: 5px; margin-top: 5px; }
+  button { font: inherit; font-size: 11px; padding: 5px 9px; border-radius: 999px; border: 1px solid rgba(0,229,195,0.25); background: rgba(255,255,255,0.08); color: var(--ink); cursor: pointer; }
+  button[aria-pressed="true"] { background: rgba(236,131,64,0.34); border-color: var(--accent); color: #fff; }
+  .stats { position: fixed; right: 12px; top: 12px; z-index: 4; background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 6px 10px; font-size: 11px; color: var(--cyan); pointer-events: none; }
+  .labels { position: fixed; left: 50%; transform: translateX(-50%); bottom: 10px; z-index: 2; background: var(--panel); border: 1px solid rgba(0,229,195,0.2); border-radius: 999px; padding: 5px 13px; font-size: 11px; white-space: nowrap; max-width: calc(100% - 20px); overflow-x: auto; }
+  @media (max-width: 720px) {
+    .hud { left: 10px; right: 10px; top: 10px; max-width: none; padding: 8px 10px; }
+    .hud h1 { font-size: 12.5px; padding-right: 108px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .hud p { display: none; }
+    .row { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+    .row::-webkit-scrollbar { display: none; }
+    button { flex: 0 0 auto; font-size: 10.5px; padding: 4px 8px; }
+    .stats { top: 10px; right: 10px; font-size: 10px; padding: 4px 8px; border-radius: 999px; }
+    .labels { font-size: 10px; bottom: 8px; }
+  }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "./trees/vendor/three.module.js",
+    "three/addons/controls/OrbitControls.js": "./trees/vendor/OrbitControls.js",
+    "three/addons/loaders/GLTFLoader.js": "./trees/vendor/GLTFLoader.js?v=45.26",
+    "three/addons/loaders/RGBELoader.js": "./trees/vendor/RGBELoader.js",
+    "three/addons/utils/BufferGeometryUtils.js": "./trees/vendor/BufferGeometryUtils.js"
+  }
+}
+</script>
+</head>
+<body>
+<div class="hud">
+  <h1>Pune 3D — Featured People, Crowds &amp; Animals</h1>
+  <p>4 Original Heroes · 4 Archetypes · Indie Dogs, Cats &amp; Stray Zebu Cow · CC0 HDRI</p>
+  <div class="row" id="camBtns">
+    <button data-cam="all" aria-pressed="true">All</button>
+    <button data-cam="heroes" aria-pressed="false">4 Heroes</button>
+    <button data-cam="couple" aria-pressed="false">Couple</button>
+    <button data-cam="cyclist" aria-pressed="false">Cyclist</button>
+    <button data-cam="animals" aria-pressed="false">Animals</button>
+  </div>
+  <div class="row" id="todBtns">
+    <button data-tod="golden" aria-pressed="true">Golden Hour</button>
+    <button data-tod="night" aria-pressed="false">Night Rim</button>
+  </div>
+</div>
+<div class="stats" id="stats">Loading…</div>
+<div class="labels">Front: 4 Heroes + 4 Archetypes &nbsp;|&nbsp; Back Left: 3 NewObjects GLB Characters &nbsp;|&nbsp; Back Right: Dogs · Cats · Zebu Cow</div>
+<script>
+addEventListener("error", (ev) => { const el = document.getElementById("stats"); if (el) el.textContent = "Error: " + (ev.message || ev.error); });
+addEventListener("unhandledrejection", (ev) => { const el = document.getElementById("stats"); if (el) el.textContent = "Error: " + (ev.reason?.message || ev.reason); });
+</script>
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { RGBELoader } from "three/addons/loaders/RGBELoader.js";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+import { CROWD_CONFIG } from "./crowd/config.js?v=45.19";
+import { buildExplorerGirl, buildCasualMan, buildTraditionalCouple, buildDeliveryCyclist, buildCrowdPerson } from "./crowd/characters.js?v=45.19";
+import { buildDog, buildCat, buildCow } from "./crowd/animals.js?v=45.19";
+
+const renderer = new THREE.WebGLRenderer({ antialias: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.setSize(innerWidth, innerHeight);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+document.body.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xdcc2a0);
+scene.fog = new THREE.Fog(0xdcc2a0, 32, 100);
+const camera = new THREE.PerspectiveCamera(40, innerWidth / innerHeight, 0.1, 140);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.maxPolarAngle = Math.PI * 0.49;
+
+const pmrem = new THREE.PMREMGenerator(renderer);
+new RGBELoader().load("./vehicles/env/urban_street_04_1k.hdr", (hdr) => {
+  scene.environment = pmrem.fromEquirectangular(hdr).texture; hdr.dispose(); pmrem.dispose();
+});
+
+const floor = new THREE.Mesh(new THREE.PlaneGeometry(60, 40).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xbcb3a4, roughness: 0.92 }));
+floor.receiveShadow = true; scene.add(floor);
+
+const hemi = new THREE.HemisphereLight(0xf6efe3, 0x706254, 0.85); scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xffdfb0, 2.2);
+sun.position.set(10, 12, 9); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { near: 1, far: 45, left: -16, right: 16, top: 12, bottom: -12 });
+scene.add(sun);
+
+const cast = [
+  { m: buildExplorerGirl(THREE), x: -6.8, z: 1.5 },
+  { m: buildCasualMan(THREE), x: -5.2, z: 1.5 },
+  { m: buildTraditionalCouple(THREE), x: -3.2, z: 1.5 },
+  { m: buildDeliveryCyclist(THREE), x: -1.1, z: 1.5 },
+  { m: buildCrowdPerson(THREE, "student", CROWD_CONFIG.palettes, 1), x: 1.2, z: 1.5 },
+  { m: buildCrowdPerson(THREE, "adult", CROWD_CONFIG.palettes, 2), x: 2.6, z: 1.5 },
+  { m: buildCrowdPerson(THREE, "itPro", CROWD_CONFIG.palettes, 0), x: 4.0, z: 1.5 },
+  { m: buildCrowdPerson(THREE, "senior", CROWD_CONFIG.palettes, 1), x: 5.4, z: 1.5 },
+  { m: buildDog(THREE, CROWD_CONFIG.palettes.dogs[0]), x: -3.8, z: -2.0 },
+  { m: buildDog(THREE, CROWD_CONFIG.palettes.dogs[3]), x: -2.3, z: -2.0 },
+  { m: buildCat(THREE, CROWD_CONFIG.palettes.cats[0]), x: -0.9, z: -2.0 },
+  { m: buildCat(THREE, CROWD_CONFIG.palettes.cats[1]), x: 0.2, z: -2.0 },
+  { m: buildCow(THREE, CROWD_CONFIG.palettes.cows[0]), x: 2.6, z: -2.4 },
+];
+for (const c of cast) { c.m.root.position.set(c.x, 0, c.z); scene.add(c.m.root); }
+
+// Also show all 3 real extracted characters from blender/NewObjects/Military_Survivalist.blend!
+const gltfLoader = new GLTFLoader();
+for (let i = 0; i < 3; i++) {
+  gltfLoader.load(`./crowd/glb/newobj_char_${i + 1}.glb?v=45.26`, (gltf) => {
+    const g = gltf.scene;
+    g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+    g.position.set(-7.6 + i * 1.45, 0, -2.0);
+    scene.add(g);
+  });
+}
+
+function applyCam(mode) {
+  const aspect = Math.max(0.4, camera.aspect);
+  const p = aspect < 0.9 ? 1.65 : 1.0;
+  if (mode === "heroes") { camera.position.set(-4.0, 2.2, 7.6 * p); controls.target.set(-4.0, 0.95, 1.5); }
+  else if (mode === "couple") { camera.position.set(-3.0, 1.6, 4.9 * p); controls.target.set(-3.2, 0.95, 1.5); }
+  else if (mode === "cyclist") { camera.position.set(1.2, 1.7, 4.6 * p); controls.target.set(-1.1, 0.95, 1.5); }
+  else if (mode === "animals") { camera.position.set(-0.2, 1.8, 3.6 * p); controls.target.set(-0.6, 0.65, -2.1); }
+  else { camera.position.set(-0.5, 4.4, 15.6 * p); controls.target.set(-0.5, 0.9, -0.3); }
+  controls.update();
+}
+applyCam("all");
+const press = (sel, attr, val) => { for (const b of document.querySelectorAll(sel)) b.setAttribute("aria-pressed", String(b.getAttribute(attr) === String(val))); };
+document.getElementById("camBtns").addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b) return; applyCam(b.dataset.cam); press("#camBtns button", "data-cam", b.dataset.cam); });
+document.getElementById("todBtns").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  const night = b.dataset.tod === "night";
+  scene.background.setHex(night ? 0x0c1320 : 0xdcc2a0); scene.fog.color.setHex(night ? 0x0c1320 : 0xdcc2a0);
+  sun.intensity = night ? 0.35 : 2.2; hemi.intensity = night ? 0.72 : 0.85; hemi.color.setHex(night ? 0x8bb4e8 : 0xf6efe3);
+  press("#todBtns button", "data-tod", b.dataset.tod);
+});
+addEventListener("resize", () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+
+const statsEl = document.getElementById("stats");
+let frames = 0, lastT = performance.now(), t = 0, prev = performance.now();
+function loop(now) {
+  const dt = Math.min(0.05, (now - prev) / 1000); prev = now; t += dt; frames++;
+  if (now - lastT >= 500) { statsEl.textContent = `${Math.round((frames * 1000) / (now - lastT))} fps · ${cast.length} models`; frames = 0; lastT = now; }
+  for (let i = 0; i < cast.length; i++) {
+    const m = cast[i].m; const w = Math.sin(t * 5.2 + i);
+    if (m.legs?.length === 4) { m.legs[0].rotation.x = m.legs[3].rotation.x = w * 0.35; m.legs[1].rotation.x = m.legs[2].rotation.x = -w * 0.35; if (m.tailPivot) m.tailPivot.rotation.y = Math.sin(t * 8 + i) * 0.45; }
+    else if (m.pair) { for (const p of m.pair) { p.legL.rotation.x = w * 0.38; p.legR.rotation.x = -w * 0.38; } }
+    else if (m.wheels) { for (const wh of m.wheels) wh.rotation.x += dt * 4; }
+    else if (m.legL) { m.legL.rotation.x = w * 0.4; m.legR.rotation.x = -w * 0.4; m.armL.rotation.x = -w * 0.3; m.armR.rotation.x = w * 0.3; }
+  }
+  controls.update(); renderer.render(scene, camera); requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
