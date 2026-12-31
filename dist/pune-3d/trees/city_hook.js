@@ -135,7 +135,7 @@ export function initCityTrees(THREE, scene, camera, propsData, mapData, oldPropM
       else species = r < 0.42 ? "neem" : r < 0.70 ? "peepal" : r < 0.90 ? "raintree" : "gulmohar";
       const vSz = variedSize(hashRand(gIdx + 41), hashRand(gIdx + 67), species, species === "banyan" && insideFort);
       placements.push({
-        x: f.x, y: 0, z: f.z, species,
+        x: f.x, y: window.__groundH ? window.__groundH(f.x, f.z) : 0, z: f.z, species,
         scale: 1,
         sx: vSz.sx,
         sy: vSz.sy,

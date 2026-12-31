@@ -270,7 +270,7 @@ vec3 rvRipple(vec2 p,vec2 v,float scale){
     const pos = [], col = [], reeds = [];
     const inAny = (x, z) => polys.some((p) => inPoly(x, z, p));
     const lin = (h) => [(h >> 16) & 255, (h >> 8) & 255, h & 255].map((c) => Math.pow(c / 255, 2.2));
-    const H = G - wy;
+    const H = (C.map()?.terrain ? wy + 1.1 : G) - wy; // with real terrain the banks above the ghats are ground
     const ghat = [[-2.6, -0.4], [-2.6, 0.08], [-1.7, 0.08], [-1.7, 0.34 * H], [-0.9, 0.34 * H], [-0.9, 0.68 * H], [-0.1, 0.68 * H], [-0.1, H + 0.02], [0.7, H + 0.02]];
     const mud = [[-3.6, -0.4], [-2.6, -0.02], [-1.7, 0.1], [-1.2, 0.3 * H], [-0.7, 0.55 * H], [-0.3, 0.8 * H], [-0.12, H], [0.3, H + 0.03], [0.7, H + 0.02]];
     const gc = [0x2b2a22, 0x47453a, 0x8b8271, 0x6f675a, 0x99907d, 0x7a7263, 0xa59b87, 0x938a78].map(lin);

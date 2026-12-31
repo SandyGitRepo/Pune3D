@@ -19,6 +19,14 @@ What is in it:
 
 Open `v45/` (use `?layers=0`..`6` to compare layers, `?monsoon=1` to start in monsoon).
 
+## v46.1 — real terrain for the old city (Shaniwar Wada map)
+
+- Heights from Copernicus DEM GLO-30 (credit in `dist/pune-3d/CREDITS.md`), cleaned to bare earth, 0 m = Shaniwar Wada (556 m above sea level). The city rises about 6 m to Dagdusheth and 12 m to Kelkar Museum; the Mutha runs in a real valley with its water 18 m below the Wada.
+- `terrain/bake_oldcity.py` bakes the heights offline into the flat GLBs (buildings and landmarks move as solid blocks onto the lowest ground under them, roads and lawns drape, bridge decks and the metro viaduct stay at bank-top level with piers reaching the real ground) and into `wada_traffic.json`, `wada_props.json`, `wada_metro.json`, `wada_labels.json`, and `wada_map.json` (`terrain` grid, which `sn()` and every ground-following system already read).
+- `terrain/terrain_ground.js` (place-agnostic, driven by `terrain/index.json`) replaces the flat ground with a tiled 8 m height mesh (16 m on low quality) and adds 11 bridge piers.
+- Small code edits: `viewer.js` exposes `window.__groundH` (= `sn`) and `window.__wadaMap`; `river.js` keeps its ghats at the waterline when the place has terrain; `trees/city_hook.js` plants park trees on the ground; the Dagdusheth HD model stands on the ground under its plinth. Cache-busts: `viewer.js?v=46.1`, `river.js?v=46.1`, `city_hook.js?v=46.1`, loader `?v=46.1`.
+- Download added: about 0.5 MB (terrain grid in `wada_map.json` plus the 130 KB height file).
+
 ## Added (from v44 → v45)
 - `layers.js` (`wadaLayers`) wired into `v45/viewer.js` with six optional modules in `v45/fx/`:
   - `detail.js` — window joinery, open balcony railings, leaf clusters, carved fort stone, bridge coping, car wheel treads & roof racks (old city).

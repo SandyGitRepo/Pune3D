@@ -8,16 +8,25 @@
 // classes it bundles (Group, Mesh, BufferGeometry, ...), the camera, controls and renderer.
 import { buildShaniwarWada } from "./shaniwarwada.js?v=46.0";
 import { buildDagdushethMandir } from "./dagdusheth_mandir.js?v=46.0";
+import { initTerrainGround } from "../terrain/terrain_ground.js?v=46.1";
 
 const HIDE_WADA = new Set(["Wada_Walls", "Wada_Bastions", "Wada_Parapet", "Wada_Details", "Gate_Block", "Gate_Doors", "Gate_Minor", "Gate_Nagarkhana", "Gate_Ornament", "Grounds_Palace", "Grounds_Fountains"]);
 const HIDE_MANDIR = new Set(["Grounds_Dagdusheth", "Statue_Ganesha", "Statue_Ganesha_Fine"]);
 
-export function initDagdushethMandir(T, { scene, camera, controls, renderer, getNight, place }) {
-  if (place !== "oldcity" || !T || !T.Mesh || !T.BufferGeometry) return null;
+export function initDagdushethMandir(T, opts) {
+  const { place } = opts;
+  if (!T || !T.Mesh || !T.BufferGeometry) return null;
+  let terrain = null;
+  try { terrain = initTerrainGround(T, { scene: opts.scene, renderer: opts.renderer, place }); } catch (e) { console.warn("terrain skipped:", e); }
+  let hd = null;
+  try { if (new URLSearchParams(location.search).get("hd") !== "0" && place === "oldcity") hd = initLandmarks(T, opts); } catch (e) { console.warn("landmarks skipped:", e); }
+  return { update() { hd?.update(); }, terrain, get loaded() { return !!hd?.loaded; }, groups: hd?.groups || [] };
+}
+
+function initLandmarks(T, { scene, camera, controls, renderer, getNight, place }) {
   let q = 1;
   try {
     const p = new URLSearchParams(location.search);
-    if (p.get("hd") === "0") return null; // escape hatch: keep the old models
     const low = window.__river?.quality === "low" || matchMedia("(pointer: coarse)").matches;
     q = p.get("hd") === "1" ? 1 : low ? 0.5 : 1;
   } catch {}
@@ -65,7 +74,14 @@ export function initDagdushethMandir(T, { scene, camera, controls, renderer, get
   const t1 = performance.now();
   try {
     const d = buildDagdushethMandir(T, { quality: q, onTextures: () => { if (renderer) renderer.shadowMap.needsUpdate = true; } });
-    d.group.position.set(82.44, 0, 341.36); // Grounds_Dagdusheth centre; the front faces +x (the road)
+    // Grounds_Dagdusheth centre; the front faces +x (the road). Stand on the lowest ground under the plinth.
+    let gy = 0;
+    try {
+      const g = window.__groundH;
+      if (g) { gy = Infinity; for (const dx of [-11, 0, 11]) for (const dz of [-14, 0, 14]) gy = Math.min(gy, g(82.44 + dx, 341.36 + dz)); }
+      if (!Number.isFinite(gy)) gy = 0;
+    } catch { gy = 0; }
+    d.group.position.set(82.44, gy, 341.36);
     scene.add(d.group); state.groups.push(d.group); state.mats.push(d.mats); state.mandir = d;
     console.info(`landmarks: Dagdusheth Mandir HD built, ${Math.round(d.tris / 1000)}k triangles, ${d.group.children.length} meshes`);
   } catch (e) { console.warn("Dagdusheth Mandir HD skipped:", e); }
