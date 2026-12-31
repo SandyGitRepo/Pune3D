@@ -1,0 +1,41 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Pune3D place terrain, grey test</title>
+<style>html,body{margin:0;height:100%;background:#cfd6dc;font:14px system-ui}#info{position:fixed;left:12px;top:10px;background:#fffc;padding:8px 12px;border-radius:8px;max-width:440px}</style>
+<script type="importmap">{"imports":{"three":"./trees/vendor/three.module.js"}}</script></head><body>
+<div id="info"></div>
+<script type="module">
+// ?place=deccan|south|coep|east|camp|bund|agakhan|wanowrie|university|kalyani|ftii|pashan|phule  &v=aerial|low|old
+import * as T from 'three';
+import { OrbitControls } from './trees/vendor/OrbitControls.js';
+const q=new URLSearchParams(location.search), place=q.get('place')||'deccan', v=q.get('v')||'aerial', useOld=v==='old';
+const meta=await (await fetch(`terrain/${place}_terrain.json`)).json();
+const raw=new Uint16Array(await (await fetch(`terrain/${place}_terrain.bin`)).arrayBuffer());
+const map=await (await fetch(`${place}/wada_map.json`)).json();
+let {x0,z0,cell,nx,nz,min,max}=meta; let H=new Float32Array(raw.length); for(let i=0;i<raw.length;i++)H[i]=min+raw[i]/65535*(max-min);
+if(useOld){ if(!map.terrain){document.getElementById('info').textContent='This place had flat ground.';} else {({x0,z0,cell,nx,nz}=map.terrain);H=Float32Array.from(map.terrain.h);} }
+const h=(x,z)=>{let u=(x-x0)/cell,w=(z-z0)/cell;u=Math.min(Math.max(u,0),nx-1.001);w=Math.min(Math.max(w,0),nz-1.001);const i=Math.floor(u),j=Math.floor(w),a=u-i,b=w-j;
+  return (H[j*nx+i]*(1-a)+H[j*nx+i+1]*a)*(1-b)+(H[(j+1)*nx+i]*(1-a)+H[(j+1)*nx+i+1]*a)*b;};
+const r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true}); r.setPixelRatio(devicePixelRatio); r.setSize(innerWidth,innerHeight); document.body.appendChild(r.domElement);
+const sc=new T.Scene(); sc.background=new T.Color(0xcfd6dc); sc.fog=new T.Fog(0xcfd6dc,1800,4200);
+const W=(nx-1)*cell, D=(nz-1)*cell, cx=x0+W/2, cz=z0+D/2, R=Math.max(W,D);
+const cam=new T.PerspectiveCamera(45,innerWidth/innerHeight,1,9000);
+if(v==='low'){cam.position.set(cx-R*0.55,R*0.12,cz+R*0.55);} else {cam.position.set(cx-R*0.35,R*0.62,cz+R*0.78);}
+const ctl=new OrbitControls(cam,r.domElement); ctl.target.set(cx,0,cz); ctl.update();
+sc.add(new T.HemisphereLight(0xffffff,0x667788,1.3)); const sun=new T.DirectionalLight(0xffffff,2.4); sun.position.set(-900,700,-400); sc.add(sun);
+const g=new T.PlaneGeometry((nx-1)*cell,(nz-1)*cell,nx-1,nz-1); g.rotateX(-Math.PI/2);
+const p=g.attributes.position; for(let i=0;i<p.count;i++){const x=p.getX(i)+x0+(nx-1)*cell/2, z=p.getZ(i)+z0+(nz-1)*cell/2; p.setXYZ(i,x,h(x,z),z);} g.computeVertexNormals();
+sc.add(new T.Mesh(g,new T.MeshStandardMaterial({color:0xa4a4a4,roughness:1})));
+const rp=[]; for(const s of map.roads){rp.push(s[0],h(s[0],s[1])+0.6,s[1],s[2],h(s[2],s[3])+0.6,s[3]);}
+const rg=new T.BufferGeometry(); rg.setAttribute('position',new T.Float32BufferAttribute(rp,3)); sc.add(new T.LineSegments(rg,new T.LineBasicMaterial({color:0x3a3f46})));
+const bp=[]; for(const b of map.buildings){let lo=1e9;for(let i=0;i<b.length;i+=2)lo=Math.min(lo,h(b[i],b[i+1]));const top=lo+7,n=b.length/2;
+  for(let i=0;i<n;i++){const a=i*2,c=((i+1)%n)*2;bp.push(b[a],lo-1,b[a+1],b[c],lo-1,b[c+1],b[c],top,b[c+1],b[a],lo-1,b[a+1],b[c],top,b[c+1],b[a],top,b[a+1]);}}
+const bg=new T.BufferGeometry(); bg.setAttribute('position',new T.Float32BufferAttribute(bp,3)); bg.computeVertexNormals();
+sc.add(new T.Mesh(bg,new T.MeshStandardMaterial({color:0xe9e4da,side:T.DoubleSide,roughness:1})));
+map.water.forEach((w,k)=>{const lv=useOld?0.2:(meta.water_levels||[])[k]; if(lv==null||w.length<6)return; const sh=new T.Shape(); for(let i=0;i<w.length;i+=2)(i?sh.lineTo:sh.moveTo).call(sh,w[i],-w[i+1]);
+  const wg=new T.ShapeGeometry(sh); wg.rotateX(-Math.PI/2); const m=new T.Mesh(wg,new T.MeshStandardMaterial({color:0x3f6f8f,roughness:.3})); m.position.y=lv; sc.add(m);});
+const nums=[]; for(const l of map.landmarks){const y=h(l.x,l.z); const m=new T.Mesh(new T.CylinderGeometry(4,4,40,8),new T.MeshStandardMaterial({color:0xd9480f})); m.position.set(l.x,y+20,l.z); sc.add(m); nums.push(`${l.name}: ${y.toFixed(1)} m (${(y+meta.base_asl).toFixed(0)} m asl)`);}
+let hi=-1e9,hx=0,hz=0; for(let j=0;j<nz;j++)for(let i=0;i<nx;i++){if(H[j*nx+i]>hi){hi=H[j*nx+i];hx=x0+i*cell;hz=z0+j*cell;}}
+document.getElementById('info').innerHTML=`<b>${place}</b> ${useOld?'(OLD baked heights)':'grey test'}: Copernicus DEM GLO-30, 8 m grid, 1:1 vertical. Origin ≈ ${meta.base_asl.toFixed(0)} m asl.<br>Highest ground: ${(hi+(useOld?0:meta.base_asl)).toFixed(0)}${useOld?' m above lowest':' m asl'} at (${hx.toFixed(0)}, ${hz.toFixed(0)})<br>`+nums.slice(0,8).join('<br>');
+(function loop(){r.render(sc,cam);requestAnimationFrame(loop);})();
+addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();r.setSize(innerWidth,innerHeight);});
+window.__ready=true;
+</script></body></html>

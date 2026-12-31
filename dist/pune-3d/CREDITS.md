@@ -13,4 +13,5 @@
 - **Fonts (`fonts/`):** Tiro Devanagari Marathi, Noto Serif Devanagari, Inter — **SIL Open Font License 1.1**.
 - **Marathi Voice Narration (`audio/mr/*.mp3`):** 27 generated narration clips (`mr-IN-AarohiNeural` via `edge-tts`).
 - **User-supplied Blender characters (`crowd/glb/newobj_char_1..3.glb`):** Decimated and exported from your local `blender/NewObjects/Military_Survivalist.blend`. Please verify the original asset licence of `Military_Survivalist.blend` allows public web redistribution before launching publicly.
+- **Terrain heights for the other places** (deccan, south, coep, east, camp, bund, agakhan, wanowrie, university, kalyani, ftii, pashan, phule; `terrain/<place>_terrain.*`): same Copernicus DEM GLO-30 tile and credit as below, processed with `terrain/make_place_terrain.py`.
 - **Old city terrain heights:** Copernicus DEM GLO-30 (tile N18 E073), accessed 2026-12-31 from https://registry.opendata.aws/copernicus-dem. © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved. Smoothed to remove buildings; river channel shaped from OpenStreetMap water.
