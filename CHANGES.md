@@ -19,6 +19,13 @@ What is in it:
 
 Open `v45/` (use `?layers=0`..`6` to compare layers, `?monsoon=1` to start in monsoon).
 
+## v46.2 — ground surfaces and basalt rocks
+
+- `terrain/terrain_ground.js`: ground colour per vertex from slope, height above the river and layered noise (no straight edges): dusty city ground with soft patches; in the river valley dry grass, olive scrub and dark soil on the gentle banks, layered basalt where it is steep, mud and wet earth at the waterline; the same rules give grass, soil and rock on hills in any place. Valley tiles use a 4 m mesh (8 m on low quality) with small bumps on the steep banks only.
+- Basalt rocks: 6 procedural boulder shapes as InstancedMesh, clustered on steep banks, along the water and on steep hillsides, sunk 10-30% into the ground, tinted grey-brown (1,400 on high, 450 on low; no shadows on low).
+- Bridge piers now work for any place with river levels (`meta.water` or per-polygon `meta.water_levels`).
+- `viewer.js` passes `InstancedMesh` and `Matrix4` to the loader. Cache-busts: `viewer.js?v=46.2`, loader `?v=46.2`.
+
 ## v46.1 — real terrain for the old city (Shaniwar Wada map)
 
 - Heights from Copernicus DEM GLO-30 (credit in `dist/pune-3d/CREDITS.md`), cleaned to bare earth, 0 m = Shaniwar Wada (556 m above sea level). The city rises about 6 m to Dagdusheth and 12 m to Kelkar Museum; the Mutha runs in a real valley with its water 18 m below the Wada.
