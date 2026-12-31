@@ -1,3 +1,20 @@
+# v46: hyper-detailed Shaniwar Wada and Dagdusheth Mandir (procedural, CSP-safe)
+
+Changed files in `dist/pune-3d/` (deploy = copy these over the live folder):
+- `index.html` (cache-bust `viewer.js?v=46.0`)
+- `viewer.js` (one call changed: `initDagdushethMandir` now receives the bundled three.js classes, camera, controls and renderer)
+- `landmarks/dagdusheth_loader.js` (rewritten: builds both landmarks, hides the old meshes, night lighting)
+- `landmarks/heritage_kit.js` (new: geometry helpers, per-material mesh merging, canvas-painted textures + normal maps)
+- `landmarks/shaniwarwada.js` (new)
+- `landmarks/dagdusheth_mandir.js` (new)
+
+What is in it:
+- **Shaniwar Wada (~315k triangles, 22 draw calls):** basalt-to-4.2 m and Peshwa brick walls with a 10.5 m rampart walk, kangura merlons with loopholes, machicolation corbels, drain spouts, gun ports, two tiers of blind cusped arches on the inner face; nine bastions; Dilli Darwaza with 72 steel spikes per leaf (9 x 8), iron straps, bolts and the wicket door, and the Nagarkhana (carved teak columns, cusped arches, balustrade, chhajja, tiled hip roof, Bhagwa flag); Mastani, Khidki, Ganesh and Narayan Darwazas; palace plinths, steps and column bases on the exact old footprints (step heights unchanged); the four rampart stairs; courtyard fountains and the Hazari Karanje (16 petals x 16 jets); garden walks, hedges, lamps and floodlights that glow at night.
+- **Dagdusheth Mandir (~187k triangles, 27 draw calls):** marble plinth and steps, queue rails, five-bay cusped arcade, Marathi gilt signboard, jharokhas, Shri panel, chhatris, marigold torans and string lights; mandap with pillars, coffered ceiling, chandeliers and bells; silver-clad sanctum door, marble Jay and Vijay, silver makhar and simhasan, and a gold-clad 2.2 m Ganpati murti with crown, prabhaval, four arms, ornaments and mushak; Nagara shikhara with ratha plan, tiers, gilt bands, gavakshas, urushringas, amalaka, kalash, flag and outline lights.
+- **No blob: URLs and no texture files:** every texture is painted on a canvas at load time, so the live CSP (`connect-src 'self'`) no longer breaks the temple. The old `dagdusheth.glb` / `dagdusheth_murti.glb` are no longer loaded by the city view (still used by `bappa_darshan.html`).
+- Lower texture resolution on phones / low quality. `?hd=0` keeps the old models; `?hd=1` forces full quality.
+
+
 # Production Deployment Guide — Pune 3D `v45.34`
 
 > Local build only. **Never deploy to AWS/Lightsail without explicit user approval.** Nothing has been uploaded or changed on AWS/Lightsail.
