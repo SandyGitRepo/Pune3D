@@ -1,1 +1,1 @@
-{"x0": -1080, "z0": -830, "cell": 8.0, "nx": 239, "nz": 277, "base_asl": 555.65, "water": -18.15, "min": -20.65, "max": 17.84, "src": "Copernicus DEM GLO-30 tile N18 E073; bare-earth estimate (25th pct, 150 m) + river carve from OSM water"}
+{"x0": -1080, "z0": -830, "cell": 8.0, "nx": 239, "nz": 277, "min": -20.65, "max": 17.841182932633483, "base_asl": 555.65, "water": -18.15, "src": "Copernicus DEM GLO-30 tile N18 E073; bare earth (25th percentile, 150 m) + river carve from OSM water + bridge abutments"}
