@@ -1,0 +1,23 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Landmark test</title>
+<style>html,body{margin:0;height:100%;background:#cdd7de;font:13px system-ui}#i{position:fixed;left:10px;top:8px;background:#fffc;padding:6px 10px;border-radius:6px}</style>
+<script type="importmap">{"imports":{"three":"./trees/vendor/three.module.js"}}</script></head><body><div id="i"></div>
+<script type="module">
+// ?lm=agakhan|shinde|parvati &cam=x,y,z,tx,ty,tz  (standalone check of a procedural landmark)
+import * as T from 'three';
+import { OrbitControls } from './trees/vendor/OrbitControls.js';
+const q=new URLSearchParams(location.search), lm=q.get('lm')||'agakhan';
+const mod={agakhan:['./landmarks/agakhan_palace.js','buildAgaKhanPalace'],shinde:['./landmarks/shinde_chhatri.js','buildShindeChhatri'],parvati:['./landmarks/parvati_temples.js','buildParvatiTemples']}[lm];
+const r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true}); r.setPixelRatio(devicePixelRatio); r.setSize(innerWidth,innerHeight); r.shadowMap.enabled=true; r.toneMapping=T.ACESFilmicToneMapping; document.body.appendChild(r.domElement);
+const sc=new T.Scene(); sc.background=new T.Color(0xbcd0de);
+const cam=new T.PerspectiveCamera(40,innerWidth/innerHeight,0.5,3000);
+sc.add(new T.HemisphereLight(0xdfe9f3,0x6b5a45,1.2)); const sun=new T.DirectionalLight(0xfff2dc,3); sun.position.set(-60,90,40); sun.castShadow=true; sun.shadow.mapSize.set(2048,2048); Object.assign(sun.shadow.camera,{left:-80,right:80,top:80,bottom:-80,far:400}); sc.add(sun);
+const g=new T.Mesh(new T.PlaneGeometry(600,600),new T.MeshStandardMaterial({color:0x8a8061,roughness:1})); g.rotation.x=-Math.PI/2; g.receiveShadow=true; sc.add(g);
+const t0=performance.now(); const m=await import(mod[0]); const res=m[mod[1]](T,{quality:1}); sc.add(res.group);
+const bb=new T.Box3().setFromObject(res.group), c=bb.getCenter(new T.Vector3()), s=bb.getSize(new T.Vector3());
+const cv=(q.get('cam')||'').split(',').map(Number);
+if(cv.length===6){cam.position.set(cv[0],cv[1],cv[2]);} else cam.position.set(c.x+s.x*0.9+10,c.y+s.y*0.6+8,c.z-s.z*0.9-10);
+const ctl=new OrbitControls(cam,r.domElement); ctl.target.copy(cv.length===6?new T.Vector3(cv[3],cv[4],cv[5]):c); ctl.update();
+document.getElementById('i').textContent=`${lm}: ${Math.round(res.tris/1000)}k tris, ${res.group.children.length} meshes, ${Math.round(performance.now()-t0)} ms, size ${s.x.toFixed(0)}x${s.y.toFixed(0)}x${s.z.toFixed(0)} m`;
+(function loop(){r.render(sc,cam);requestAnimationFrame(loop);})();
+window.__ready=true;
+</script></body></html>
