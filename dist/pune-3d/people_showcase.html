@@ -1,0 +1,29 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Pune3D people showcase</title>
+<style>html,body{margin:0;height:100%;background:#cfd8dc}canvas{display:block}</style>
+<script type="importmap">{ "imports": { "three": "./trees/vendor/three.module.js", "three/addons/": "./trees/vendor/" } }</script></head>
+<body><script type="module">
+// ?n=12 people, ?seed=1 first seed, ?clip=walk|idle, ?yaw=0.5 camera angle. window.__people.renderAt(t)
+import * as THREE from "three";
+import { GLTFLoader } from "three/addons/GLTFLoader.js";
+import { makePeopleFactory } from "./people/hd_people.js?v=49.0";
+const q = new URLSearchParams(location.search), N = +(q.get("n") || 12), S0 = +(q.get("seed") || 1);
+const r = new THREE.WebGLRenderer({ antialias: true }); r.setPixelRatio(devicePixelRatio); r.setSize(innerWidth, innerHeight); document.body.appendChild(r.domElement);
+r.outputColorSpace = THREE.SRGBColorSpace; r.toneMapping = THREE.ACESFilmicToneMapping; r.shadowMap.enabled = true;
+const s = new THREE.Scene(); s.background = new THREE.Color(0xe6d6bb); s.fog = new THREE.Fog(0xe6d6bb, 18, 40);
+const cam = new THREE.PerspectiveCamera(28, innerWidth / innerHeight, .1, 200);
+s.add(new THREE.HemisphereLight(0xfff3e0, 0x806a50, 1.5)); const d = new THREE.DirectionalLight(0xffffff, 2.6); d.position.set(4, 8, 6); d.castShadow = true; d.shadow.camera.left = d.shadow.camera.bottom = -10; d.shadow.camera.right = d.shadow.camera.top = 10; d.shadow.mapSize.set(2048, 2048); s.add(d);
+const g = new THREE.Mesh(new THREE.PlaneGeometry(80, 80).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ color: 0xa8957a, roughness: .95 })); g.receiveShadow = true; s.add(g);
+window.__people = { ready: false };
+const kit = makePeopleFactory({ gltfLoader: new GLTFLoader(), decode: (t) => Uint8Array.from(atob(t.trim()), (c) => c.charCodeAt(0)).buffer, AnimationMixer: THREE.AnimationMixer, makeMaterial: () => new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .72 }) });
+await kit.ready;
+const walking = q.get("clip") !== "idle", ppl = [];
+for (let i = 0; i < N; i++) {
+  const p = kit.build(S0 + i * 7919, !walking); const row = i % 2, col = Math.floor(i / 2);
+  p.root.position.set((col - (Math.ceil(N / 2) - 1) / 2) * 1.05 + row * .5, 0, row * -1.6); s.add(p.root);
+  p.walk.setEffectiveWeight(walking ? 1 : 0); p.idle.setEffectiveWeight(walking ? 0 : 1); ppl.push(p);
+}
+const yaw = +(q.get("yaw") || 0.55);
+cam.position.set(Math.sin(yaw) * 11, 1.9, Math.cos(yaw) * 11); cam.lookAt(0, 0.85, -0.8);
+window.__people = { ready: true, n: ppl.length, bodies: ppl.map((p) => p.body), renderAt(t) { ppl.forEach((p) => { p.mixer.setTime(t * p.pace); }); r.render(s, cam); } };
+window.__people.renderAt(0.4);
+</script></body></html>

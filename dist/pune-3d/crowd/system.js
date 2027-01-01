@@ -131,6 +131,13 @@ export function initCrowdSystem(THREE, ctx) {
         pz = pz < -72.0 ? -80.2 : -63.8;
       }
     }
+    // baked walking surface (people/walk_surface.js): exact ground, steps and bridge decks along this edge
+    const wh = window.__wadaWalkH ? window.__wadaWalkH(e, a.dir > 0 ? h : len - h, (a.dir > 0 ? -1 : 1) * sideOff * a.sideBias) : NaN;
+    if (wh === wh) {
+      a.x = px; a.z = pz; a.y = wh + 0.03; a.dx = dx; a.dz = dz;
+      if (init) { a.ry = Math.atan2(dx, dz); a.model.root.position.set(a.x, a.y, a.z); a.model.root.rotation.y = a.ry; }
+      return;
+    }
     const gy = groundY ? groundY(px, pz) : n[na * 3 + 1] + (n[nb * 3 + 1] - n[na * 3 + 1]) * (h / len);
     // Lift slightly above stone paving/stairs AND snap onto actual rendered stone step/terrace treads!
     const apronLift = (map?.fort?.length && pz < -76 && pz > -104 && px > -28 && px < 30) ? 0.12 : 0.04;
