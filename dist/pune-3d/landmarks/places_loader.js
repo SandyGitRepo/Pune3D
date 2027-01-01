@@ -48,6 +48,8 @@ function kitEntry(name, fn, old, margin = 1.2) {
   };
 }
 import { NEW_PLACES } from "./new_places.js?v=51.5";
+import { buildFCJMStreet } from "./fcjm_street.js?v=52.0";
+const FCJM_ON = !/[?&#]fcjm=0\b/.test(typeof location !== "undefined" ? location.search + location.hash : "");
 
 // region(x, z) -> true where old triangles are replaced. Centroid test, in world coordinates of the place.
 const PI = Math.PI;
@@ -92,6 +94,8 @@ const PLACES = {
     placedEntry("Omkareshwar temple", buildOmkareshwar, /^Old_Omkareshwar/, 295.5, 6, 0, 37, 16, [8, 8]),
     placedEntry("Pataleshwar caves", buildPataleshwar, /^Old_Pataleshwar/, 404, -787.5, 0, 24, 19, [14, 10]),
     placedEntry("Kesari Wada", buildKesariWada, /^Old_KesariWada/, 254.5, 454.5, 0, 27, 28, [24, 26]),
+    // v52: FC Road and JM Road shopfronts on the baked building fronts + infill blocks (?fcjm=0 off)
+    ...(FCJM_ON ? [{ name: "FC Road and JM Road", old: /^$^/, build: buildFCJMStreet, clip: () => false, footprint: null, place: () => {} }] : []),
   ],
   // FTII parts sit in world x/z; the group is lifted to the lowest ground under them (they follow the slope)
   ftii: [{ name: "FTII campus", old: /^$^/, build: buildFTII, clip: () => false,
@@ -179,7 +183,7 @@ export function initPlaceLandmarks(T, { scene, camera, controls, renderer, getNi
     const low = window.__river?.quality === "low" || matchMedia("(pointer: coarse)").matches;
     q = p.get("hd") === "1" ? 1 : low ? 0.5 : 1;
   } catch {}
-  const state = { groups: [], mats: [], lastNight: -1, frames: 0 };
+  const state = { groups: [], mats: [], ticks: [], lastNight: -1, frames: 0 };
   const clipped = new Set();
 
   const clip = () => {
@@ -221,7 +225,7 @@ export function initPlaceLandmarks(T, { scene, camera, controls, renderer, getNi
     try {
       const r = l.build(T, { quality: q });
       l.place(r.group, groundAt(l.footprint && l.footprint()));
-      scene.add(r.group); state.groups.push(r.group); state.mats.push(r.mats);
+      scene.add(r.group); state.groups.push(r.group); state.mats.push(r.mats); if (r.update) state.ticks.push(r.update);
       console.info(`landmarks: ${l.name} HD built, ${Math.round(r.tris / 1000)}k triangles, ${r.group.children.length} meshes, ${Math.round(performance.now() - t0)} ms`);
     } catch (e) { console.warn(`${l.name} HD skipped:`, e); }
   }
@@ -231,6 +235,7 @@ export function initPlaceLandmarks(T, { scene, camera, controls, renderer, getNi
 
   function update() {
     state.frames++;
+    for (const t of state.ticks) { try { t(camera); } catch {} }
     if (state.frames < 600 && state.frames % 60 === 0) { try { clip(); } catch {} } // meshes that stream in late
     const night = getNight ? getNight() : 0;
     if (Math.abs(night - state.lastNight) < 0.02) return;
