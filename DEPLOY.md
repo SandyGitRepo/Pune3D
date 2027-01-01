@@ -1,3 +1,28 @@
+# v51.0 production release
+
+Build archive: `pune-3d-v51.0.zip`. Everything in v50.7 plus the last 5 new areas (Magarpatta, Balewadi, Hinjewadi, Chinchwad, Alandi), with people heights baked for every map, and an on-screen version label.
+
+**Release step:** after all merges run `python3 tools/release/set_version.py <version>`. It sets viewer.js?v, version.js?v (the label), the loader import chain and writes `dist/pune-3d/version.txt`, so the label, version.txt and the cache-bust always agree.
+
+# v48.2 fixes on top of v48.1
+
+Build archive: `pune-3d-v48.2.zip` (top-level `pune-3d/` folder). Cache-bust: `viewer.js?v=48.2`. Deploy exactly like v48.1. The map data files (`*/wada_*.glb.txt`, `*/wada_map.json`, `terrain/*.bin`) have no version in their URLs, so do a hard refresh (Ctrl+F5) after deploying.
+
+- Parvati: people no longer float on the west-slope path (19 path points were 2 to 12 m above the ground in the original data).
+- Sarasbaug: the temple court is no longer under water. The Ganpati temple is rebuilt in high detail: an 11 m spire with 68 arches, a red-pillared hall, elephants, a mushak and a Ganesha relief (`landmarks/sarasbaug_temple.js`).
+- Bridges: Fitzgerald (bund), Sangam and the Sangam railway bridge (coep) are re-laid with a straight deck from bank to bank. The old stretched pier blocks are removed.
+- 259 pieces on 10 maps that the terrain bake had bent (gables, kiosks, building parts) now move as one piece.
+- Gentler mouse-wheel zoom and move sensitivity (PR 8, viewer.js OrbitControls).
+
+Smoke test 2027-01-01: all 14 maps load with zero console errors and zero missing files (empress is still empty, as on live).
+
+# v48.3: Shaniwar Wada inner garden and Dagdusheth street front from Street View photos
+
+Cache-bust: `viewer.js?v=48.3` (loader, Wada, Mandir and heritage kit all at ?v=48.3). Code only, no new data files.
+- Wada: raised rubble path to the Dilli Darwaza, sunken balustraded court with a tank (ground cut open with clipping planes), lawn with low rubble foundation walls, excavated ruins on the east, clipped bushes. Old gravel walks, hedges, lamps and fountains removed.
+- Dagdusheth: new `landmarks/dagdusheth_front.js`. One long low front hall with carved elephant panels, deep marigold swags with bells, kalash and swastika band, arched entrance with striped marigold curtain and the name in maroon, roof floodlights, tall red signboard at the south end. Shikhara gets jali windows and a sandstone tone.
+- Never deploy to AWS/Lightsail without explicit user approval.
+
 # v48.1 production release: everything since v45.36 in one build
 
 Build archive: `pune-3d-v48.1.zip` (top-level `pune-3d/` folder, same layout as before). Cache-bust: `viewer.js?v=48.1`.
@@ -67,30 +92,18 @@ What is in it:
 - `blender/` (source `.blend` files & 1.5 GB `NewObjects/` archives)
 - `backups/`, `team/`, `compare/`, old `v41–v44/`, `*.bak`, `*.tmp`, `Thumbs.db`, `.DS_Store`
 
-## Deploy Steps (AWS Lightsail / Linux + Nginx)
+## Deploy Steps (AWS Lightsail browser terminal)
 
-Replace `USER@HOST` and `/var/www/sandeeplokhande.com/projects` with your server's real user, host, and web root.
+The live folder is `/var/www/pune-3d` (served at /projects/pune-3d/). Work in the Lightsail browser SSH window: upload the zip with its "Upload file" button (it lands in your home folder), then paste these one line at a time (replace v51.0 with the zip's version):
 
 ```bash
-# 1. Upload the zip from Windows PowerShell / terminal
-scp "g:\My Drive\Pune3D\pune-3d-v45.34.zip" USER@HOST:/tmp/
-
-# 2. SSH in, back up current live folder, extract cleanly, and swap atomically
-ssh USER@HOST
-WEBROOT=/var/www/sandeeplokhande.com/projects
-sudo mkdir -p /tmp/pune3d_new
-sudo rm -rf /tmp/pune3d_new/*
-sudo unzip -q /tmp/pune-3d-v45.34.zip -d /tmp/pune3d_new
-# Keep a timestamped backup of the previous live version for instant rollback
-if [ -d "$WEBROOT/pune-3d" ]; then
-  sudo mv "$WEBROOT/pune-3d" "$WEBROOT/pune-3d.bak.$(date +%Y%m%d%H%M)"
-fi
-sudo mv /tmp/pune3d_new/pune-3d "$WEBROOT/pune-3d"
-sudo chown -R www-data:www-data "$WEBROOT/pune-3d"
-sudo find "$WEBROOT/pune-3d" -type d -exec chmod 755 {} \;
-sudo find "$WEBROOT/pune-3d" -type f -exec chmod 644 {} \;
-rm -f /tmp/pune-3d-v45.34.zip
+cd ~ && rm -rf pune3d_new && mkdir pune3d_new && unzip -q pune-3d-v51.0.zip -d pune3d_new && cat pune3d_new/pune-3d/version.txt
+LIVE=/var/www/pune-3d; STAMP=$(date +%Y%m%d%H%M); sudo mv "$LIVE" "$LIVE.bak.$STAMP" && sudo mv ~/pune3d_new/pune-3d "$LIVE" && echo "backup: $LIVE.bak.$STAMP"
+sudo chown -R root:root "$LIVE" && sudo chmod -R a+rX "$LIVE" && sudo restorecon -R "$LIVE" 2>/dev/null; sudo nginx -t && sudo systemctl reload nginx
+cat /var/www/pune-3d/version.txt; curl -s https://sandeeplokhande.com/projects/pune-3d/version.txt
 ```
+
+Which version is live: `cat /var/www/pune-3d/version.txt` on the server, https://sandeeplokhande.com/projects/pune-3d/version.txt in a browser, or the small `v51.0` label next to "© OSM" in the bottom-right corner of the site (tap it for build date and commit).
 
 ## Recommended Nginx MIME & Cache Snippet
 Ensure `.glb` and `.hdr` serve cleanly and static 3D assets cache aggressively (HTML stays uncached so `?v=45.34` updates roll out instantly):
@@ -129,10 +142,8 @@ sudo nginx -t && sudo systemctl reload nginx
 
 ## Instant Rollback
 ```bash
-WEBROOT=/var/www/sandeeplokhande.com/projects
-ls -ld "$WEBROOT"/pune-3d.bak.*
-sudo rm -rf "$WEBROOT/pune-3d"
-sudo mv "$WEBROOT/pune-3d.bak.<TIMESTAMP>" "$WEBROOT/pune-3d"
+ls -ld /var/www/pune-3d.bak.*
+sudo rm -rf /var/www/pune-3d && sudo mv /var/www/pune-3d.bak.<TIMESTAMP> /var/www/pune-3d
 ```
 
 ## Pre-Launch Licencing Note

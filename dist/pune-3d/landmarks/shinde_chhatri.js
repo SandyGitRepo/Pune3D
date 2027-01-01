@@ -8,7 +8,7 @@
 //    carved stone figures, domed corner kiosks, a raised central dome over the samadhi, and the entrance porch;
 //  - the linking passage, a Nandi, lamps and the forecourt paving.
 // World coordinates of the wanowrie scene (metres, north = -z), y = 0 at the ground under the temple.
-import { Builder, Geo, M4, cuspedArch, pointedArch, createMaterials } from "./heritage_kit.js?v=46.0";
+import { Builder, Geo, M4, cuspedArch, pointedArch, createMaterials } from "./heritage_kit.js?v=51.3";
 import { shikhara, mandovara, mouldedBase, figure, chhatriKiosk, balustrade, kalashGeo, planRing } from "./temple_kit.js?v=47.0";
 
 const { T: Tr, RY, RX, S } = M4;

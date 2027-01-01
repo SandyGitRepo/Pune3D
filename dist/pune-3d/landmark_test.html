@@ -6,7 +6,7 @@
 import * as T from 'three';
 import { OrbitControls } from './trees/vendor/OrbitControls.js';
 const q=new URLSearchParams(location.search), lm=q.get('lm')||'agakhan';
-const mod={agakhan:['./landmarks/agakhan_palace.js','buildAgaKhanPalace'],shinde:['./landmarks/shinde_chhatri.js','buildShindeChhatri'],parvati:['./landmarks/parvati_temples.js','buildParvatiTemples']}[lm];
+const mod={agakhan:['./landmarks/agakhan_palace.js','buildAgaKhanPalace'],shinde:['./landmarks/shinde_chhatri.js','buildShindeChhatri'],parvati:['./landmarks/parvati_temples.js','buildParvatiTemples'],sarasbaug:['./landmarks/sarasbaug_temple.js','buildSarasbaugTemple']}[lm];
 const r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true}); r.setPixelRatio(devicePixelRatio); r.setSize(innerWidth,innerHeight); r.shadowMap.enabled=true; r.toneMapping=T.ACESFilmicToneMapping; document.body.appendChild(r.domElement);
 const sc=new T.Scene(); sc.background=new T.Color(0xbcd0de);
 const cam=new T.PerspectiveCamera(40,innerWidth/innerHeight,0.5,3000);
