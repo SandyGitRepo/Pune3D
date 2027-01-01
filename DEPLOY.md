@@ -1,3 +1,19 @@
+# v48.1 production release: everything since v45.36 in one build
+
+Build archive: `pune-3d-v48.1.zip` (top-level `pune-3d/` folder, same layout as before). Cache-bust: `viewer.js?v=48.1`.
+
+What is in it (details per part further down and in CHANGES.md):
+- v46 hyper-detailed Shaniwar Wada and Dagdusheth Mandir (procedural, canvas textures, no blob: needed)
+- v46.1-46.3 real Copernicus terrain for the old city and the 13 other maps, ground surfaces and basalt rocks
+- v47 HD Aga Khan Palace, Shinde Chhatri and Parvati temples
+- v47 trees v2: TreeGen Studio meshes for 11 species, elastic wind, per-map species mix (`?tg=0` = old trees)
+- v47 realistic traffic (lanes, signals, IDM physics, no collisions) and HD procedural vehicles as near LOD (`?hd=0` = old)
+- v47.8 detailed buses plus 9 extra buses around the Swargate hub on the Parvati/Swargate (south) map
+
+Smoke test 2027-01-01 (headless Chromium, software GL, so no fps figure): all 14 maps load with zero console errors and zero missing files, except `empress`, which was already broken on live (0-byte GLBs, no wada_map.json). Check fps on a real graphics card after deploy.
+
+Deploy: same steps as below, with `pune-3d-v48.1.zip` in place of `pune-3d-v45.34.zip`. Keep the nginx `blob:` CSP fix already on the server. Download size is about 14 MB more than v45.36 (TreeGen trees 4.6 MB, terrain grids, HD code).
+
 # v46: hyper-detailed Shaniwar Wada and Dagdusheth Mandir (procedural, CSP-safe)
 
 Changed files in `dist/pune-3d/` (deploy = copy these over the live folder):
