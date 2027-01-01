@@ -217,7 +217,7 @@ def tri_poly(p):
     t = earcut.triangulate_float64(verts, ends).reshape(-1, 3)
     return verts, t
 
-def drape(p, step=6.0, lift=0.05, level=None):
+def drape(p, step=9.0, lift=0.05, level=None):
     """triangulate polygon finely so it follows the terrain (or sits flat at `level`)"""
     if p.area > 60 and level is None:
         p = p.segmentize(step)
@@ -231,13 +231,17 @@ def drape(p, step=6.0, lift=0.05, level=None):
             # constrained triangulation of polygon + interior points via earcut on a fan isn't possible; use Delaunay then filter
             import shapely
             tri = shapely.delaunay_triangles(MultiPoint(list(p.exterior.coords) + [c for r in p.interiors for c in r.coords] + [(q.x, q.y) for q in pts]))
-            xs, zs, ids = [], [], []
+            vid, pts_, t = {}, [], []
             for tg in tri.geoms:
                 if not p.contains(tg.centroid): continue
-                c = list(tg.exterior.coords)[:3]
-                for (x, z) in c: xs.append(x); zs.append(z)
-            xy = np.array([xs, zs]).T
-            t = np.arange(len(xy)).reshape(-1, 3)
+                f = []
+                for (x, z) in list(tg.exterior.coords)[:3]:
+                    k = (round(x, 3), round(z, 3))
+                    if k not in vid: vid[k] = len(pts_); pts_.append(k)
+                    f.append(vid[k])
+                t.append(f)
+            if not t: return np.zeros((0, 3)), np.zeros((0, 3), int)
+            xy = np.array(pts_, float); t = np.array(t)
             y = gh(xy[:, 0], xy[:, 1]) + lift
             return np.column_stack([xy[:, 0], y, xy[:, 1]]), t
     xy, t = tri_poly(p)
@@ -285,7 +289,7 @@ for nds, w, ty, fp, t in road_ways:
     parts = ls.geoms if hasattr(ls, "geoms") else [ls]
     for part in parts:
         if not isinstance(part, LineString) or part.length < 1: continue
-        seg = part.segmentize(8.0)
+        seg = part.segmentize(P.get("road_step", 11.0))
         pts = np.array(seg.coords)
         asph = [108 / 255, 104 / 255, 82 / 255, 125 / 255] if ty == 0 else [123 / 255, 126 / 255, 61 / 255, 151 / 255]
         mat = "City_Asphalt" if ty == 0 else "City_Paving"
@@ -327,7 +331,7 @@ for nds, w, ty, fp, t in road_ways:
             tx, tz = b.x - a.x, b.y - a.y; l = math.hypot(tx, tz) or 1; nx_, nz_ = -tz / l * side, tx / l * side
             px, pz = a.x + nx_ * (w / 2 + 0.6), a.y + nz_ * (w / 2 + 0.6)
             if not water_union.contains(Point(px, pz)): lamp_pts.append((px, pz, -nx_, -nz_))
-            d += 32; side = -side
+            d += P.get("lamp_every", 42); side = -side
 def boxm(m, mat, cx, cy, cz, sx, sy, sz, col, rot=0.0):
     c, s = math.cos(rot), math.sin(rot)
     v = []
@@ -507,6 +511,11 @@ for p, t in green_polys:
         for _t in range(6):
             x, z = rng.uniform(minx, maxx), rng.uniform(minz, maxz)
             if pp.contains(Point(x, z)): try_tree(x, z); break
+# configured woods (e.g. the zoo around Katraj lake): circles [x, z, r, m2 per tree]
+for (cx, cz, r, per) in P.get("woods", []):
+    for _ in range(min(int(3.14 * r * r / per), 1500)):
+        a, d = rng.uniform(0, 6.283), r * math.sqrt(rng.random())
+        try_tree(cx + math.cos(a) * d, cz + math.sin(a) * d)
 # avenue trees along roads
 for nds, w, ty, fp, t in road_ways:
     if ty != 0 or w < 6 or t.get("bridge"): continue
@@ -612,6 +621,12 @@ for _ in range(P.get("people", 220)):
     else:
         proto = rng.choice(gix) if (gix and rng.random() < 0.12) else rng.choice(six)
         people += [proto, round(x, 2), round(z, 2), round(float(gh(x, z)), 2), round(rng.uniform(-3.14, 3.14), 3)]
+def thin(arr, stride, cap):
+    n = len(arr) // stride
+    if n <= cap: return arr
+    keep = sorted(rng.sample(range(n), cap))
+    return [v for k in keep for v in arr[k * stride:(k + 1) * stride]]
+vehicles = thin(vehicles, 6, P.get("max_vehicles", 520)); walkers = thin(walkers, 7, P.get("max_walkers", 420))
 leash = P.get("leash", 320)
 traffic = {"nodes": tnodes, "edges": tedges, "protos": protos, "vehicles": vehicles, "walkers": walkers, "people": people,
            "centre": [0.0, 0.0], "leash": float(leash), "homes": [[0.0, 0.0, float(leash)]] + [[l["x"], l["z"], 200.0] for l in P["landmarks"][1:3]]}
