@@ -9,6 +9,7 @@ import { buildMagarpattaAditi } from "./magarpatta_aditi.js?v=50.0";
 import { buildBalewadiStadium } from "./balewadi_stadium.js?v=50.0";
 import { buildHinjewadiMhatoba } from "./hinjewadi_mhatoba.js?v=50.0";
 import { buildChinchwadMorya } from "./chinchwad_morya.js?v=50.0";
+import { buildAlandiDnyaneshwar } from "./alandi_dnyaneshwar.js?v=50.0";
 
 const none = () => false;
 export const NEW_PLACES = {
@@ -20,5 +21,6 @@ export const NEW_PLACES = {
   magarpatta: [{ name: "Aditi Garden", build: buildMagarpattaAditi, old: /^Old_MagarpattaCity/, clip: none, footprint: null, place: () => {} }],
   balewadi: [{ name: "Shiv Chhatrapati Stadium", build: buildBalewadiStadium, old: /^Old_BalewadiStadium/, clip: none, footprint: null, place: () => {} }],
   hinjewadi: [{ name: "Mhatoba Mandir", build: buildHinjewadiMhatoba, old: /^Old_HinjewadiPhase1/, clip: none, footprint: null, place: () => {} }],
+  alandi: [{ name: "Dnyaneshwar Samadhi Mandir", build: buildAlandiDnyaneshwar, old: /^Old_AlandiTemple/, clip: none, footprint: null, place: () => {} }],
   chinchwad: [{ name: "Morya Gosavi Samadhi Mandir", build: buildChinchwadMorya, old: /^Old_MoryaGosavi/, clip: none, footprint: null, place: () => {} }],
 };
