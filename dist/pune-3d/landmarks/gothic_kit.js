@@ -46,7 +46,7 @@ function drawRose(ctx, w) { // stained-glass rose: petals in deep blue, red and 
 export const PALETTES = {
   basalt: { wall: ["basaltRough", 0xa29c94], dress: ["paleStone", 0xe9d8b4], roof: ["roof", 0xffb89c], trim: 0xf2ead8 },
   basaltDark: { wall: ["basaltRough", 0x9a948c], dress: ["paleStone", 0xd9c8a8], roof: ["roof", 0xffb89c], trim: 0xe8e0d0 },
-  coep: { wall: ["basaltRough", 0xbcae9e], dress: ["paleStone", 0xe7c3b0], roof: ["roof", 0xffb89c], trim: 0xf2ead8 },
+  coep: { wall: ["paleStone", 0x9f9284], dress: ["paleStone", 0xe7c3b0], roof: ["roof", 0xffb89c], trim: 0xf2ead8 },
   brick: { wall: ["brick", 0xd06a4e], dress: ["paleStone", 0xf0e2c4], roof: ["roof", 0xffb89c], trim: 0xf6eee0 },
   blue: { wall: ["plaster", 0xa9c6dc], dress: ["plaster", 0xffffff], roof: ["roof", 0xf0a888], trim: 0xffffff },
 };
