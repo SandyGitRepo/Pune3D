@@ -10,6 +10,7 @@ import { buildShaniwarWada } from "./shaniwarwada.js?v=46.0";
 import { buildDagdushethMandir } from "./dagdusheth_mandir.js?v=46.0";
 import { initTerrainGround } from "../terrain/terrain_ground.js?v=46.2";
 import { initPlaceLandmarks } from "./places_loader.js?v=47.0";
+import { buildStreetscape } from "./streetscape.js?v=49.0";
 
 const HIDE_WADA = new Set(["Wada_Walls", "Wada_Bastions", "Wada_Parapet", "Wada_Details", "Gate_Block", "Gate_Doors", "Gate_Minor", "Gate_Nagarkhana", "Gate_Ornament", "Grounds_Palace", "Grounds_Fountains"]);
 const HIDE_MANDIR = new Set(["Grounds_Dagdusheth", "Statue_Ganesha", "Statue_Ganesha_Fine"]);
@@ -89,6 +90,19 @@ function initLandmarks(T, { scene, camera, controls, renderer, getNight, place }
     console.info(`landmarks: Dagdusheth Mandir HD built, ${Math.round(d.tris / 1000)}k triangles, ${d.group.children.length} meshes`);
   } catch (e) { console.warn("Dagdusheth Mandir HD skipped:", e); }
   console.info(`landmarks: built in ${Math.round(t1 - t0)} + ${Math.round(performance.now() - t1)} ms`);
+  // v49: the street from Shaniwar Wada to Dagdusheth (shopfronts, Kasba Ganpati arch, temple forecourt); ?street=0 = off
+  if (new URLSearchParams(location.search).get("street") !== "0") {
+    fetch(new URL("./streetscape_facades.json?v=49.0", import.meta.url)).then((r) => r.json()).catch(() => ({ fronts: [] })).then((facades) => {
+      try {
+        const t2 = performance.now();
+        const s = buildStreetscape(T, { quality: q, facades, groundH: window.__groundH });
+        scene.add(s.group); state.groups.push(s.group); state.mats.push(s.mats); state.lastNight = -1;
+        try { window.__wadaStreet = { stalls: s.stalls, group: s.group }; } catch {}
+        if (renderer) renderer.shadowMap.needsUpdate = true;
+        console.info(`landmarks: Streetscape HD built, ${Math.round(s.tris / 1000)}k triangles, ${s.group.children.length} meshes, ${s.bays} shop bays, ${Math.round(performance.now() - t2)} ms`);
+      } catch (e) { console.warn("Streetscape HD skipped:", e); }
+    });
+  }
   hide();
   try { clipInterior(); } catch (e) { console.warn("fence clip skipped:", e); }
   if (renderer) renderer.shadowMap.needsUpdate = true;
