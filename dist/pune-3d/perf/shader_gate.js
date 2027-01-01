@@ -21,7 +21,8 @@ export function installShaderGate(renderer, opts = {}) {
 
   // null = never compiled, false = compiling, true = ready
   function state(m) {
-    if (m.__gReady === m.version) return true;
+    // once shown, a material stays shown (some materials bump .version every frame, e.g. blinking lights)
+    if (m.__gReady !== undefined) return true;
     const pp = props.get(m);
     if (!pp.programs || m.__gSeen !== m.version) return null;
     let nNew = 0;
