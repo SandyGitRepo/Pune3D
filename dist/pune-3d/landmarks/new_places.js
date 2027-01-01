@@ -4,6 +4,7 @@ import { buildKhadakwaslaDam } from "./khadakwasla_dam.js?v=50.0";
 import { buildSinhagadFort } from "./sinhagad_fort.js?v=50.0";
 import { buildKatrajZoo } from "./katraj_zoo.js?v=50.0";
 import { buildPulaGarden } from "./pula_garden.js?v=50.0";
+import { buildKoregaonPark } from "./koregaon_park.js?v=50.0";
 
 const none = () => false;
 export const NEW_PLACES = {
@@ -11,4 +12,5 @@ export const NEW_PLACES = {
   katraj: [{ name: "Rajiv Gandhi Zoo", build: buildKatrajZoo, old: /^Old_KatrajZoo/, clip: none, footprint: null, place: () => {} }],
   sinhagad: [{ name: "Sinhagad Fort", build: buildSinhagadFort, old: /^Old_SinhagadFort/, clip: none, footprint: null, place: () => {} }],
   pula: [{ name: "Pu La Deshpande Garden", build: buildPulaGarden, old: /^Old_PuLaGarden/, clip: none, footprint: null, place: () => {} }],
+  koregaon: [{ name: "Koregaon Park", build: buildKoregaonPark, old: /^Old_KoregaonPark/, clip: none, footprint: null, place: () => {} }],
 };

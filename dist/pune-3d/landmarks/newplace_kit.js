@@ -165,3 +165,25 @@ export function scrollingFoam(T, mats, key = "foam") {
   mats.register(key, m);
   return tex;
 }
+
+// a seeded random source, so a place builds the same every time
+export function seeded(s = 7) { let v = s; return () => ((v = (v * 16807) % 2147483647) / 2147483647); }
+// a clump of bamboo culms with drooping leaf tufts (keys "bamboo", "bambooLeaf"); skip(x,z) drops a culm
+export function bambooClump(b, rnd, cx, cz, r, n, skip = () => false, hMin = 8, hVar = 4) {
+  for (let k = 0; k < n; k++) {
+    const a = rnd() * Math.PI * 2, d = Math.sqrt(rnd()) * r, x = cx + Math.cos(a) * d, z = cz + Math.sin(a) * d;
+    if (skip(x, z)) continue;
+    const h = hMin + rnd() * hVar, lean = (d / r) * 0.14, g = ground(x, z);
+    const top = [x + Math.cos(a) * lean * h, g + h, z + Math.sin(a) * lean * h];
+    b.add("bamboo", Geo.tube([[x, g - 0.2, z], [x + Math.cos(a) * lean * h * 0.4, g + h * 0.5, z + Math.sin(a) * lean * h * 0.4], top], 0.05 + rnd() * 0.03, 4));
+    for (let l = 0; l < 6; l++) { // narrow drooping leaf sprays, small enough to read as foliage up close
+      const f = 0.42 + l * 0.095, px = x + (top[0] - x) * f, py = g + h * f, pz = z + (top[2] - z) * f;
+      b.add("bambooLeaf", Geo.lathe([[0.001, 0.05], [0.3, -0.12], [0.16, -0.5], [0.001, -0.62]], 4), Tr(px + Math.sin(l * 2.1 + k) * 0.45, py, pz + Math.cos(l * 1.7 + k) * 0.45), RY(rnd() * 6), M4.RZ((rnd() - 0.5) * 1.2), M4.S(1.7, 0.9, 0.6));
+    }
+  }
+}
+// a rounded basalt boulder sitting a little into the ground
+export function boulder(b, key, x, z, r, rot = 0, y) {
+  const g = y ?? ground(x, z);
+  b.add(key, Geo.lathe([[r, 0], [r * 1.1, r * 0.4], [r * 0.75, r * 0.85], [0.001, r]], 7), Tr(x, g - r * 0.25, z), RY(rot), M4.S(1.25, 0.75, 0.95));
+}
