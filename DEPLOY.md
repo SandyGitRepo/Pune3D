@@ -10,6 +10,13 @@ Build archive: `pune-3d-v48.2.zip` (top-level `pune-3d/` folder). Cache-bust: `v
 
 Smoke test 2027-01-01: all 14 maps load with zero console errors and zero missing files (empress is still empty, as on live).
 
+# v48.3: Shaniwar Wada inner garden and Dagdusheth street front from Street View photos
+
+Cache-bust: `viewer.js?v=48.3` (loader, Wada, Mandir and heritage kit all at ?v=48.3). Code only, no new data files.
+- Wada: raised rubble path to the Dilli Darwaza, sunken balustraded court with a tank (ground cut open with clipping planes), lawn with low rubble foundation walls, excavated ruins on the east, clipped bushes. Old gravel walks, hedges, lamps and fountains removed.
+- Dagdusheth: new `landmarks/dagdusheth_front.js`. One long low front hall with carved elephant panels, deep marigold swags with bells, kalash and swastika band, arched entrance with striped marigold curtain and the name in maroon, roof floodlights, tall red signboard at the south end. Shikhara gets jali windows and a sandstone tone.
+- Never deploy to AWS/Lightsail without explicit user approval.
+
 # v48.1 production release: everything since v45.36 in one build
 
 Build archive: `pune-3d-v48.1.zip` (top-level `pune-3d/` folder, same layout as before). Cache-bust: `viewer.js?v=48.1`.
