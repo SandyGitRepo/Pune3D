@@ -1,7 +1,7 @@
 // All 6 Pune tree species — 100% procedural bark, alpha-cut leaves, flowers & fronds.
 // Zero external downloads. Reuses shared hierarchical Rodrigues wind shader (wind.js).
-import { patchTreeMaterial } from "./wind.js?v=47.2";
-import { buildNeemTree } from "./neem.js?v=47.2";
+import { patchTreeMaterial } from "./wind.js?v=51.1";
+import { buildNeemTree } from "./neem.js?v=51.1";
 import { addCrownFill } from "./crown.js?v=47.2";
 
 function mulberry32(seed) {

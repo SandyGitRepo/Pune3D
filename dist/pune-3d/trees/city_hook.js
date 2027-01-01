@@ -3,9 +3,10 @@
 // using their EXACT real world positions, scales, and rotations, with 3-tier LOD.
 // Zero extra downloads: uses viewer.js's bundled Three.js classes!
 
-import { createWindController, WIND_PRESETS } from "./wind.js?v=47.2";
-import { createCityForest } from "./forest.js?v=47.2";
+import { createWindController, WIND_PRESETS } from "./wind.js?v=51.1";
+import { createCityForest } from "./forest.js?v=51.3";
 import { createUnderstory } from "./understory.js?v=47.2";
+import { loadTreeGenSpecies } from "./treegen.js?v=51.1";
 
 function hashRand(i) {
   const v = Math.sin(i * 127.1 + 311.7) * 43758.5453;
@@ -128,6 +129,56 @@ function makeSpotSampler(mapData) {
     const h = gh ? gh(x, z) : y || 0;
     return { water: water.length ? nearWater(x, z, 30) : false, road: roadDist(x, z) < 9, hill: h - baseH > 14 };
   };
+}
+
+// One-off hero trees recreated from real photos, at their real spots. They replace the
+// generic tree props within `clear` metres.
+const HERO_TREES = {
+  // Old banyan/fig on Shivaji Road outside Shaniwar Wada's east wall, 12 m south of the
+  // north-east bastion (Sandeep's Street View photo, Dec 2025). Replaces Prop_Tree_broad_9. Trunk stands just inside the fort railing (x 85.2), between it and the
+  // wall (x 74.7): Shivaji Road's carriageway starts at x 81.4 in the map data and parked cars line the kerb,
+  // so anything east of the railing would sit on the road.
+  oldcity: [{ key: "wadabanyan", x: 80.6, z: -54.7, rot: 5.34, clear: 7.5, scale: 1 }],
+};
+
+// Street trees added from the same Street View spot looking south down Shivaji Road:
+// a big neem and a slim leaning tree on the shop side, a dense canopy along the fort side.
+const STREET_TREES = {
+  oldcity: [
+    { species: "neem", x: 97.6, z: -36.5, sx: 1.25, sy: 1.2 },
+    { species: "amaltas", x: 97.2, z: -43.5, sx: 0.7, sy: 1.05, leanX: 0.09 },
+    { species: "raintree", x: 81.5, z: -14, sx: 1.15, sy: 1.05 },
+    { species: "neem", x: 81.2, z: -4, sx: 1.2, sy: 1.15 },
+    { species: "peepal", x: 81.8, z: 6, sx: 1.1, sy: 1.1 },
+    { species: "raintree", x: 82.0, z: 17, sx: 1.2, sy: 1.0 },
+  ],
+};
+
+function addHeroTrees(THREE, scene, wind, heroes) {
+  const group = new THREE.Group();
+  group.name = "HeroTrees";
+  scene.add(group);
+  const dummy = new THREE.Object3D();
+  for (const h of heroes) {
+    loadTreeGenSpecies(THREE, wind, h.key).then((r) => {
+      const y = window.__groundH ? window.__groundH(h.x, h.z) : 0;
+      dummy.position.set(h.x, y - 0.05, h.z);
+      dummy.rotation.set(0, h.rot || 0, 0);
+      dummy.scale.setScalar(h.scale || 1);
+      dummy.updateMatrix();
+      for (const [geo, mat, depth] of [[r.near.wood, r.mats.barkMat, r.mats.barkDepth], [r.near.leaf, r.mats.leafMat, r.mats.leafDepth]]) {
+        const m = new THREE.InstancedMesh(geo, mat, 1);
+        m.setMatrixAt(0, dummy.matrix);
+        m.instanceMatrix.needsUpdate = true;
+        m.customDepthMaterial = depth;
+        m.castShadow = true; m.receiveShadow = true;
+        m.frustumCulled = false;
+        group.add(m);
+      }
+      console.info(`trees: hero tree ${h.key} at ${h.x}, ${h.z}`);
+    }).catch((e) => console.warn("hero tree", h.key, e?.message || e));
+  }
+  return group;
 }
 
 function pickSpecies(mix, spot, r) {
@@ -256,6 +307,51 @@ export function initCityTrees(THREE, scene, camera, propsData, mapData, oldPropM
 
   if (!placements.length) return null;
 
+  const heroes = HERO_TREES[PLACE_ID] || [];
+  const useTG = new URLSearchParams(location.search).get("tg") !== "0";
+  if (heroes.length && useTG) {
+    for (let i = placements.length - 1; i >= 0; i--) {
+      const p = placements[i];
+      if (heroes.some((h) => (p.x - h.x) ** 2 + (p.z - h.z) ** 2 < h.clear * h.clear)) placements.splice(i, 1);
+    }
+    addHeroTrees(THREE, scene, wind, heroes);
+  }
+  for (const [k, t] of (STREET_TREES[PLACE_ID] || []).entries()) {
+    for (let i = placements.length - 1; i >= 0; i--) {
+      const p = placements[i];
+      if ((p.x - t.x) ** 2 + (p.z - t.z) ** 2 < 25) placements.splice(i, 1);
+    }
+    placements.push({
+      x: t.x, y: window.__groundH ? window.__groundH(t.x, t.z) : 0, z: t.z, species: t.species, scale: 1,
+      sx: t.sx, sy: t.sy, rot: hashRand(900 + k) * Math.PI * 2, leanX: t.leanX || 0, leanZ: t.leanZ || 0,
+      tint: LEAF_TINTS[k % LEAF_TINTS.length],
+    });
+  }
+
+  // Keep trunks off carriageways (map roads of type 0), so moving and parked vehicles never pass through them.
+  const roadsOnly = (mapData?.roads || []).filter((r) => !r[5]);
+  if (roadsOnly.length) {
+    const CELL = 24, grid = new Map(), key = (i, j) => i * 73856093 ^ j * 19349663;
+    for (const r of roadsOnly) {
+      for (let i = Math.floor(Math.min(r[0], r[2]) / CELL); i <= Math.floor(Math.max(r[0], r[2]) / CELL); i++)
+        for (let j = Math.floor(Math.min(r[1], r[3]) / CELL); j <= Math.floor(Math.max(r[1], r[3]) / CELL); j++) {
+          const k = key(i, j); let a = grid.get(k); if (!a) grid.set(k, (a = [])); a.push(r);
+        }
+    }
+    const onRoad = (x, z, margin) => {
+      const i = Math.floor(x / CELL), j = Math.floor(z / CELL);
+      for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++)
+        for (const r of grid.get(key(i + di, j + dj)) || [])
+          if (Math.sqrt(distToSegSq(x, z, r[0], r[1], r[2], r[3])) < r[4] / 2 - margin) return true;
+      return false;
+    };
+    let dropped = 0;
+    for (let i = placements.length - 1; i >= 0; i--) {
+      if (onRoad(placements[i].x, placements[i].z, 0.4)) { placements.splice(i, 1); dropped++; }
+    }
+    if (dropped) console.info(`trees: ${dropped} trunks on the road left out`);
+  }
+
   const forest = createCityForest(THREE, scene, placements, { wind, lowQuality });
   forest.forceLOD(camera.position);
 
@@ -279,7 +375,7 @@ export function initCityTrees(THREE, scene, camera, propsData, mapData, oldPropM
     wind,
     count: placements.length,
     update(dt) {
-      forest.update(dt, camera.position, sunDir, sunLight?.color);
+      forest.update(dt, camera.position, sunDir, sunLight?.color, camera);
     },
   };
 }

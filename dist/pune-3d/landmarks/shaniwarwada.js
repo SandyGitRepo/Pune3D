@@ -13,7 +13,7 @@
 //    room foundations, column bases, steps, the four rampart stairs, the courtyard fountains, and the Hazari
 //    Karanje: a 16-petal lotus with 16 jets per petal;
 //  - gravel walks, kerbs, hedges and heritage lamps that glow at night.
-import { Builder, Geo, M4, X, rng, cuspedArch, pointedArch, rectOpening, createMaterials, catenary, lowGeo } from "./heritage_kit.js?v=46.0";
+import { Builder, Geo, M4, X, rng, cuspedArch, pointedArch, rectOpening, createMaterials, catenary, lowGeo } from "./heritage_kit.js?v=51.3";
 
 const { T: Tr, RY, RX, RZ, S } = M4;
 const PI = Math.PI;
@@ -53,8 +53,13 @@ const STAIRS = [
   { x0: -60.06, x1: -58.13, z0: 48.92, z1: 65.54, axis: "z", up: +1 },
 ];
 // palace plinths [x0, z0, x1, z1, top]
+// the two garden plinths either side of the axis path are rebuilt from the Street View reference (Dec 2013):
+// west = sunken court with stone balustrades (COURT), east = lawn with low rubble foundation walls
+const COURT = { x0: -16, x1: 0, z0: -54, z1: -30, floor: -1.6 }; // aligned to the 8 m terrain grid so the ground hole is clean
+const EAST_LAWN = [5.99, -50.39, 21.78, -27.65];
+const RUINS = [27, -53, 70, -28.5]; // excavated floors east of the axis
+const PATH = { x: 2.7, z0: -64.6, z1: -25.2 }; // raised rubble walk from the Dilli Darwaza to the Hazari Karanje court
 const PLINTHS = [
-  [-16.45, -50.0, -0.65, -27.26, 0.5], [5.99, -50.39, 21.78, -27.65, 0.5],
   // central U-shaped halls around the Hazari Karanje court
   [-15.56, -25.13, 1.65, -18.3, 0.7], [-15.56, -18.3, -5.8, 1.7, 0.7], [-15.56, 1.7, 1.65, 9.25, 0.7],
   [4.84, -25.43, 22.2, -18.3, 0.7], [13.3, -18.3, 22.2, 1.7, 0.7], [4.84, 1.7, 22.2, 8.81, 0.7],
@@ -68,8 +73,6 @@ const PLATFORM = [[-5.34, 68.97, 14.89, 81.92, 0.9], [-4.43, 69.88, 13.97, 81.01
 const STEPS = [[21.61,8.86,23.82,9.19,0.14],[21.62,9.16,23.82,9.49,0.28],[21.62,9.46,23.83,9.79,0.42],[21.62,9.76,23.83,10.09,0.56],[24.55,20.73,24.88,22.93,0.14],[24.25,20.73,24.58,22.94,0.28],[23.95,20.74,24.28,22.94,0.42],[23.65,20.74,23.98,22.94,0.56],[24.77,39.7,25.09,41.9,0.14],[24.47,39.7,24.79,41.9,0.28],[24.17,39.7,24.49,41.91,0.42],[23.87,39.71,24.19,41.91,0.56],[24.79,41.5,25.12,43.7,0.14],[24.49,41.5,24.82,43.71,0.28],[24.19,41.51,24.51,43.71,0.42],[23.89,41.51,24.22,43.72,0.56],[-15.79,9.29,-13.59,9.61,0.14],[-15.79,9.59,-13.59,9.91,0.28],[-15.78,9.88,-13.58,10.21,0.42],[-15.78,10.19,-13.58,10.51,0.56],[2.88,9.07,5.08,9.4,0.14],[2.88,9.37,5.09,9.7,0.28],[2.89,9.67,5.09,10.0,0.42],[2.89,9.97,5.09,10.3,0.56],[-16.06,47.7,-15.74,49.9,0.14],[-15.76,47.69,-15.44,49.9,0.28],[-15.46,47.69,-15.14,49.89,0.42],[-15.16,47.69,-14.84,49.89,0.56],[-16.26,23.26,-15.94,25.46,0.14],[-15.96,23.26,-15.64,25.46,0.28],[-15.66,23.26,-15.34,25.46,0.42],[-15.36,23.25,-15.04,25.46,0.56],[-16.27,21.7,-15.95,23.9,0.14],[-15.97,21.7,-15.65,23.9,0.28],[-15.67,21.69,-15.35,23.9,0.42],[-15.37,21.69,-15.05,23.9,0.56],[-16.39,15.92,-16.05,18.13,0.14],[-16.09,15.92,-15.75,18.12,0.28],[-15.79,15.91,-15.45,18.12,0.42],[-15.49,15.91,-15.15,18.11,0.56],[24.85,47.0,25.18,49.2,0.14],[24.55,47.0,24.88,49.21,0.28],[24.25,47.01,24.58,49.21,0.42],[23.95,47.01,24.28,49.21,0.56],[68.77,39.02,69.08,41.22,0.12],[68.47,39.02,68.78,41.22,0.25],[68.17,39.02,68.48,41.23,0.38],[68.7,18.76,69.01,20.96,0.12],[68.4,18.76,68.71,20.96,0.25],[68.1,18.76,68.41,20.96,0.38],[44.84,20.55,45.15,22.75,0.12],[45.15,20.55,45.45,22.75,0.25],[45.45,20.55,45.75,22.75,0.38],[22.65,-23.13,22.98,-20.92,0.14],[22.35,-23.12,22.68,-20.92,0.28],[22.05,-23.12,22.38,-20.92,0.42],[21.75,-23.12,22.08,-20.91,0.56],[21.03,9.46,23.23,9.79,0.14],[21.02,9.16,23.23,9.49,0.28],[21.02,8.86,23.22,9.19,0.42],[21.02,8.56,23.22,8.89,0.56],[-15.78,10.05,-13.58,10.37,0.14],[-15.79,9.75,-13.58,10.07,0.28],[-15.79,9.45,-13.59,9.77,0.42],[-15.79,9.15,-13.59,9.47,0.56],[-16.66,-22.58,-16.34,-20.38,0.14],[-16.36,-22.58,-16.04,-20.38,0.28],[-16.06,-22.59,-15.74,-20.38,0.42],[-15.76,-22.59,-15.44,-20.38,0.56],[-34.74,22.79,-34.42,25.0,0.12],[-34.44,22.79,-34.12,24.99,0.25],[-34.14,22.79,-33.82,24.99,0.38]];
 const FOUNTAINS = [
   { c: [-23.76, 15.45], r: 2.9, floor: 0.5 },
-  { c: [-8.45, -38.17], r: 3.0, floor: 0.5 },
-  { c: [13.9, -38.32], r: 3.0, floor: 0.5 },
 ];
 const HAZARI = { c: [3.7, -7.77], r: 3.05, floor: 0.5 };
 
@@ -632,17 +635,12 @@ export function buildShaniwarWada(T, { quality = 1 } = {}) {
     if (w > d) { b.box("paleStone", w, 0.1, 0.14, Tr((x0 + x1) / 2, -0.02, z0)); b.box("paleStone", w, 0.1, 0.14, Tr((x0 + x1) / 2, -0.02, z1)); }
     else { b.box("paleStone", 0.14, 0.1, d, Tr(x0, -0.02, (z0 + z1) / 2)); b.box("paleStone", 0.14, 0.1, d, Tr(x1, -0.02, (z0 + z1) / 2)); }
   };
-  walk(0.6, -62.6, 4.8, -50.6);
-  walk(0.6, -50.6, 4.8, -27.5);
   walk(-55, -58, 66, -54.5); // inner perimeter walk, north
   walk(-56.5, -54.5, -53, 86); walk(65.5, -54.5, 69, 86); walk(-53, 84.5, 65.5, 88);
   walk(26, -27, 29, 84.5); walk(29, -25.5, 69, -22.5); walk(-53, 4, -35, 7); walk(29, 80, 65.5, 83);
-  const hedge = Geo.box(0.6, 0.7, 1.0);
-  for (let z = -60.5; z < -28; z += 1.05) { b.add("leaf", hedge, Tr(0.1, 0, z), S(1, 1, 1)); b.add("leaf", hedge, Tr(5.3, 0, z)); }
   const lampPost = Geo.lathe([[0.12, 0], [0.12, 0.3], [0.07, 0.36], [0.05, 0.5], [0.045, 2.6], [0.07, 2.7], [0.05, 2.78]], 8);
   const lantern = Geo.lathe([[0.08, 0], [0.16, 0.08], [0.16, 0.42], [0.2, 0.46], [0.1, 0.58], [0.02, 0.66], [0.001, 0.7]], 6);
   const lampAt = [];
-  for (let z = -60; z < -28; z += 8) lampAt.push([-0.6, z], [6.0, z]);
   for (let x = -48; x < 66; x += 14) lampAt.push([x, -53.6]);
   for (let z = -40; z < 86; z += 14) lampAt.push([-52.2, z], [64.6, z]);
   for (const [x, z] of lampAt) {
@@ -650,6 +648,97 @@ export function buildShaniwarWada(T, { quality = 1 } = {}) {
     b.add("black", lantern, Tr(x, 2.78, z));
     b.add("lamp", Geo.prism(0.12, 0.12, 0.3, 6), Tr(x, 2.88, z));
   }
+  // ---------------------------------------------------------- inner garden after the Street View reference
+  // raised rubble walk on the axis: a wide rough base and a cambered cobbled crown, about 0.3 m above the lawn
+  {
+    const L = PATH.z1 - PATH.z0, cz = (PATH.z0 + PATH.z1) / 2;
+    b.box("basaltRough", 2.8, 0.12, L, Tr(PATH.x, -0.05, cz));
+    b.box("rubble", 2.3, 0.2, L, Tr(PATH.x, -0.02, cz));
+    b.box("rubble", 1.75, 0.27, L, Tr(PATH.x, -0.02, cz));
+    b.box("rubble", 1.1, 0.3, L, Tr(PATH.x, -0.02, cz));
+    // loose edge stones where the crown meets the lawn
+    for (let z = PATH.z0 + 0.5; z < PATH.z1; z += 0.55 + r() * 0.5) for (const sd of [-1, 1]) {
+      const w = 0.22 + r() * 0.2;
+      b.add("basaltRough", Geo.box(w, 0.1 + r() * 0.08, 0.25 + r() * 0.25), Tr(PATH.x + sd * (1.4 + r() * 0.08), -0.04, z), RY(r() * 0.6 - 0.3));
+    }
+  }
+  // sunken court with a stone balustrade at lawn level and a balustraded tank on its floor
+  const balustrade = (pts, y, { post = 2.3, h = 0.92 } = {}) => {
+    for (let k = 0; k < pts.length - 1; k++) {
+      const [ax, az] = pts[k], [bx, bz] = pts[k + 1], L = Math.hypot(bx - ax, bz - az), a = Math.atan2(-(bz - az), bx - ax);
+      b.push(Tr(ax, y, az), RY(a));
+      b.box("paleStone", L, 0.16, 0.3, Tr(L / 2, 0, 0)); // plinth rail
+      b.box("paleStone", L, 0.1, 0.26, Tr(L / 2, h - 0.1, 0)); // hand rail
+      b.box("paleStone", L + 0.04, 0.04, 0.3, Tr(L / 2, h, 0));
+      const np = Math.max(1, Math.round(L / post));
+      for (let i = 0; i <= np; i++) {
+        const x = (L * i) / np;
+        b.box("paleStone", 0.34, h + 0.08, 0.34, Tr(x, 0, 0));
+        b.box("paleStone", 0.42, 0.08, 0.42, Tr(x, h + 0.08, 0));
+        if (i < np) { const seg = L / np, nb = Math.max(1, Math.floor((seg - 0.34) / 0.24)); for (let j = 0; j < nb; j++) b.add("paleStone", baluster, Tr(x + 0.17 + (seg - 0.34) * (j + 0.5) / nb, 0.16, 0), S(0.95, (h - 0.27) / 0.7, 0.95)); }
+      }
+      b.pop();
+    }
+  };
+  {
+    const { x0, x1, z0, z1, floor } = COURT, w = x1 - x0, d = z1 - z0, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+    // retaining walls (dressed basalt) and coping at lawn level
+    b.box("basalt", w, -floor + 0.15, 0.5, Tr(cx, floor, z0 + 0.25)); b.box("basalt", w, -floor + 0.15, 0.5, Tr(cx, floor, z1 - 0.25));
+    b.box("basalt", 0.5, -floor + 0.15, d - 1, Tr(x0 + 0.25, floor, cz)); b.box("basalt", 0.5, -floor + 0.15, d - 1, Tr(x1 - 0.25, floor, cz));
+    b.box("paleStone", w + 0.5, 0.12, 0.8, Tr(cx, 0.05, z0 + 0.15)); b.box("paleStone", w + 0.5, 0.12, 0.8, Tr(cx, 0.05, z1 - 0.15));
+    b.box("paleStone", 0.8, 0.12, d - 0.5, Tr(x0 + 0.15, 0.05, cz)); b.box("paleStone", 0.8, 0.12, d - 0.5, Tr(x1 - 0.15, 0.05, cz));
+    // court floor: cobbled margin and worn grass
+    b.box("rubble", w - 1, 0.1, d - 1, Tr(cx, floor - 0.1, cz));
+    b.box("lawn", w - 3.2, 0.04, d - 3.2, Tr(cx, floor, cz));
+    // steps down on the axis side
+    for (let k = 0; k < 6; k++) b.box("paleStone", 0.32 * (6 - k) + 0.3, floor * -((k + 1) / 7) + 0.0001, 2.4, Tr(x1 - 0.5 - (0.32 * (6 - k) + 0.3) / 2, floor, cz));
+    const rim = 0.15;
+    balustrade([[x0 + 0.3, z0 + 0.3], [x1 - 0.3, z0 + 0.3], [x1 - 0.3, cz - 1.4]], rim);
+    balustrade([[x1 - 0.3, cz + 1.4], [x1 - 0.3, z1 - 0.3], [x0 + 0.3, z1 - 0.3], [x0 + 0.3, z0 + 0.3]], rim);
+    // inner tank: stone kerb, its own balustrade, dark water
+    const ix0 = x0 + 3.4, ix1 = x1 - 3.6, iz0 = z0 + 3.6, iz1 = z1 - 3.6, iw = ix1 - ix0, id = iz1 - iz0, icx = (ix0 + ix1) / 2, icz = (iz0 + iz1) / 2;
+    b.box("basalt", iw, 0.45, 0.45, Tr(icx, floor, iz0 + 0.22)); b.box("basalt", iw, 0.45, 0.45, Tr(icx, floor, iz1 - 0.22));
+    b.box("basalt", 0.45, 0.45, id - 0.9, Tr(ix0 + 0.22, floor, icz)); b.box("basalt", 0.45, 0.45, id - 0.9, Tr(ix1 - 0.22, floor, icz));
+    b.box("dark", iw - 0.9, 0.02, id - 0.9, Tr(icx, floor + 0.02, icz));
+    b.box("water", iw - 0.9, 0.02, id - 0.9, Tr(icx, floor + 0.28, icz));
+    balustrade([[ix0 + 0.2, iz0 + 0.2], [ix1 - 0.2, iz0 + 0.2], [ix1 - 0.2, iz1 - 0.2], [ix0 + 0.2, iz1 - 0.2], [ix0 + 0.2, iz0 + 0.2]], floor + 0.45, { h: 0.8 });
+  }
+  // east lawn: low rubble foundation walls of the lost halls, parallel to the axis like in the photo
+  {
+    const fw = (x0, z0, x1, z1, h) => { const w = Math.abs(x1 - x0) || 0.5, d = Math.abs(z1 - z0) || 0.5; b.box("rubble", w, h, d, Tr((x0 + x1) / 2, -0.03, (z0 + z1) / 2)); b.box("basaltRough", w + 0.12, 0.06, d + 0.12, Tr((x0 + x1) / 2, -0.03, (z0 + z1) / 2)); };
+    const [ex0, ez0, ex1, ez1] = EAST_LAWN;
+    for (const x of [ex0 + 0.4, ex0 + 4.2, ex0 + 8.1, ex1 - 3.6, ex1 - 0.4]) fw(x - 0.25, ez0 - 11, x + 0.25, ez1, 0.18 + r() * 0.2);
+    for (const z of [ez0 + 0.3, ez0 + 7.6, ez0 + 15.2, ez1 - 0.3]) fw(ex0, z - 0.25, ex1, z + 0.25, 0.14 + r() * 0.16);
+    for (const z of [-61.2, -55.8]) fw(ex0, z - 0.25, 24.5, z + 0.25, 0.16);
+  }
+  // excavated floors: broad basalt slabs at different levels with broken edges and wall stubs
+  {
+    const [rx0, rz0, rx1, rz1] = RUINS, rects = [[rx0, rz0, rx1, rz1]];
+    for (let it = 0; it < 18; it++) {
+      rects.sort((p, q) => (q[2] - q[0]) * (q[3] - q[1]) - (p[2] - p[0]) * (p[3] - p[1]));
+      const [a0, c0, a1, c1] = rects.shift();
+      if ((a1 - a0) > (c1 - c0)) { const m = a0 + (a1 - a0) * (0.35 + r() * 0.3); rects.push([a0, c0, m, c1], [m, c0, a1, c1]); }
+      else { const m = c0 + (c1 - c0) * (0.35 + r() * 0.3); rects.push([a0, c0, a1, m], [a0, m, a1, c1]); }
+    }
+    for (const [a0, c0, a1, c1] of rects) {
+      if (r() < 0.12) continue; // a patch of grass where the floor is gone
+      const gap = 0.35 + r() * 0.5, w = a1 - a0 - gap, d = c1 - c0 - gap, cx = (a0 + a1) / 2, cz = (c0 + c1) / 2, h = 0.2 + r() * 0.75;
+      b.box("basaltRough", w, h, d, Tr(cx, -0.05, cz));
+      b.box("basalt", w - 0.2, 0.05, d - 0.2, Tr(cx, h - 0.05, cz));
+      if (r() < 0.55) { const iw = w * (0.4 + r() * 0.35), idd = d * (0.4 + r() * 0.35); b.box("basaltRough", iw, 0.12 + r() * 0.2, idd, Tr(cx + (r() - 0.5) * (w - iw), h - 0.02, cz + (r() - 0.5) * (d - idd))); }
+      // broken wall stubs along one edge
+      if (r() < 0.5) { const n = 2 + Math.floor(r() * 4); for (let k = 0; k < n; k++) b.box("rubble", 0.55, 0.2 + r() * 0.45, 0.8 + r() * 1.6, Tr(a0 + gap / 2 + 0.3, h - 0.02, c0 + (d * (k + 0.5)) / n)); }
+    }
+  }
+  // clipped yellow-green bushes on the lawns and big shrubs by the court
+  {
+    // lumpy clipped bush: a sphere with its vertices pushed in and out, flat bottom
+    const bush = lowGeo.sphere(1, hi ? 14 : 9, hi ? 10 : 6);
+    { const p = bush.p; if (p) for (let i = 0; i < p.length; i += 3) { const k = 1 + (Math.sin(p[i] * 7.1 + p[i + 2] * 5.3) * Math.sin(p[i + 1] * 6.7 + p[i] * 3.1)) * 0.07; p[i] *= k; p[i + 2] *= k; p[i + 1] = Math.max(-0.45, p[i + 1] * k); } }
+    const spots = [[6.6, -58.5, 0.75], [7.2, -46.3, 0.9], [6.8, -33.5, 0.8], [10.5, -40, 0.6], [6.9, -27.9, 0.7], [23.6, -44, 1.1], [24.2, -34.5, 1.3], [-1.3, -58, 0.7], [-18.2, -40, 1.2], [-18.5, -31.5, 1.0], [25, -58.6, 1.4]];
+    for (const [x, z, sc] of spots) b.add("shrub", bush, Tr(x, sc * 0.55, z), S(sc * (1 + r() * 0.2), sc * (0.78 + r() * 0.12), sc * (1 + r() * 0.2)));
+  }
+
   // floodlight boxes at the bastion feet and before the Dilli Darwaza
   for (const bs of BASTIONS) {
     const a = Math.atan2(bs.c[1] - CENTRE[1], bs.c[0] - CENTRE[0]);
@@ -660,5 +749,7 @@ export function buildShaniwarWada(T, { quality = 1 } = {}) {
 
   const group = b.build(T, (k) => mats.get(k), "Shaniwar_Wada_HD");
   group.userData.tris = b.tris;
+  group.userData.holes = [[COURT.x0 + 0.02, COURT.z0 + 0.02, COURT.x1 - 0.02, COURT.z1 - 0.02]]; // ground to cut open
+  group.userData.noStep = [[COURT.x0, COURT.z0, COURT.x1, COURT.z1], EAST_LAWN]; // old invisible plinths to drop
   return { group, mats, tris: b.tris };
 }
