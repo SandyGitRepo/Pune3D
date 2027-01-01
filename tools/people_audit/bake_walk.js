@@ -10,7 +10,9 @@ const { chromium } = require('playwright'); const fs = require('fs'), path = req
   await p.waitForFunction(() => window.__wadaDnGet && window.__wadaDnGet() && window.__wadaScene, null, { timeout: 300000 });
   const hasT = JSON.parse(fs.readFileSync(path.join(__dirname, '../../dist/pune-3d/terrain/index.json'))).places.includes(place);
   if (hasT) await p.waitForFunction(() => { let n = 0; window.__wadaScene.traverse((o) => { if (o.name === 'Ground_Terrain_Tile') n++; }); return n > 0; }, null, { timeout: 300000 });
-  await p.waitForTimeout(4000);
+  // HD landmarks (temples, Cerebrum, station...) build after the ground: their steps and plinths are walkable too
+  await p.waitForFunction(() => { const d = window.__wadaDagdusheth; return !d || d.loaded === true || (d.loaded && d.loaded.then === undefined); }, null, { timeout: 120000 }).catch(() => {});
+  await p.waitForTimeout(15000);
   for (const f of ['surface_grid.js', 'bake_inject.js']) await p.addScriptTag({ content: fs.readFileSync(path.join(__dirname, f), 'utf8') });
   const r = await p.evaluate(() => window.__bakeWalk());
   const dir = path.join(__dirname, '../../dist/pune-3d', place === 'oldcity' ? '' : place);
