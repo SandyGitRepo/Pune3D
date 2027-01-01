@@ -3,6 +3,29 @@ cams: eye/target [x, height above ground, z] (rel=True). clear: [x, z, r] circle
 dropped because an HD landmark is built there in the browser."""
 
 PLACES = {
+    "chinchwad": {
+        "lat": 18.62639, "lon": 73.77832, "half": 750,
+        "en": "Chinchwad, Morya Gosavi Temple", "old": "MoryaGosavi", "mr": "चिंचवड, मोरया गोसावी मंदिर",
+        "landmarks": [{"name": "Morya Gosavi Samadhi Mandir", "x": 8.0, "z": 0.0}, {"name": "Pavana River", "x": -40.0, "z": 60.0}],
+        "clear": [[8, 0, 30]], "no_trees": [[-14, 0, 8]], "flatten": [[9, 0, 24, 26, 0]],
+        "cams": [
+            {"name": "Cam_Aerial", "eye": [-620, 340, -560], "target": [0, 0, 20]},
+            {"name": "Cam_WestBank", "eye": [-92, 1.7, 14], "target": [6, 8, 0]},
+            {"name": "Cam_Court", "eye": [29.5, 1.7, 0.5], "target": [6, 7, 0]},
+            {"name": "Cam_Ghat", "eye": [-14, 1.7, -42], "target": [-10, 1, 20]},
+            {"name": "Cam_StreetView", "eye": [60, 1.7, 30], "target": [20, 5, 5]},
+        ],
+        "palette": [0xe9dfc6, 0xf1ece0, 0xdcc9a3, 0xcfd6d8, 0xe6c9a8, 0xf3e6bd, 0xd4cbbb, 0xe9d0d6],
+        "avenue": 0.6, "open_trees": 1300, "palms": 0.06, "people": 260, "leash": 420, "max_trees": 2200, "valley_water": None,
+        "boards": [],
+        "blurb": "The samadhi temple of Morya Gosavi, the 14th-century Ganesh saint, on the east bank of the Pavana at Chinchwad: a black basalt court with a deepmal, white, pink and red spires, and ghats down to the river",
+        "start": "westbank",
+        "views": [["westbank", "Cam_WestBank", "From across the Pavana"], ["court", "Cam_Court", "The temple court"], ["ghat", "Cam_Ghat", "Along the ghat"], ["aerial", "Cam_Aerial", "Whole area"]],
+        "stops": [{"land": "Morya Gosavi Samadhi Mandir", "mr": "मोरया गोसावी समाधी मंदिर", "en": "Morya Gosavi Samadhi Mandir", "bearing": 270, "r": 60, "h": 18,
+                   "note": "Morya Gosavi, the great devotee of Ganesh whose name lives on in the cry 'Ganpati Bappa Morya', took samadhi here on the bank of the Pavana. His descendants kept the temple; the Ganesh festival procession still starts from Chinchwad."},
+                  {"land": "Pavana River", "mr": "पवना नदी", "en": "Pavana River", "bearing": 90, "r": 80, "h": 20,
+                   "note": "The Pavana flows south here to join the Mula; stone ghats step down to the water below the temple."}],
+    },
     "hinjewadi": {
         "lat": 18.5905, "lon": 73.7360, "half": 850,
         "en": "Hinjewadi IT Park, Phase 1", "old": "HinjewadiPhase1", "mr": "हिंजवडी आयटी पार्क",
