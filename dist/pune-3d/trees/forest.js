@@ -4,9 +4,9 @@
 //   > 150 m   : Cross-billboard impostor silhouette (ultra-cheap gentle sway)
 // Reuses viewer.js's bundled Three.js r160 when embedded — zero extra download!
 
-import { createWindController, TREE_LIGHT_GLSL } from "./wind.js?v=47.2";
-import { buildTreeBySpecies } from "./species.js?v=47.2";
-import { loadTreeGenSpecies } from "./treegen.js?v=48.2";
+import { createWindController, TREE_LIGHT_GLSL } from "./wind.js?v=51.1";
+import { buildTreeBySpecies } from "./species.js?v=51.1";
+import { loadTreeGenSpecies } from "./treegen.js?v=51.1";
 import { createFallingLeaves } from "./falling_leaves.js?v=47.2";
 
 // v2 far-tree impostors, baked from the real tree: every leaf quad of the mid-detail tree is
@@ -165,16 +165,16 @@ function makeImpostorMaterial(THREE, wind, speciesKey, tex, h) {
     roughness: 0.9,
   });
   mat.onBeforeCompile = (shader) => {
-    Object.assign(shader.uniforms, wind.uniforms);
+    Object.assign(shader.uniforms, wind.uniforms, { uImpH: { value: h } });
     shader.vertexShader = shader.vertexShader
-      .replace("#include <common>", `#include <common>\nuniform float uWindTime;\nuniform vec2 uWindDir;\nuniform float uWindStrength;\nuniform float uWindGust;\nvarying vec3 vTreeWorldPos;`)
+      .replace("#include <common>", `#include <common>\nuniform float uImpH;\nuniform float uWindTime;\nuniform vec2 uWindDir;\nuniform float uWindStrength;\nuniform float uWindGust;\nvarying vec3 vTreeWorldPos;`)
       .replace("#include <begin_vertex>", `#include <begin_vertex>
 #ifdef USE_INSTANCING
   vec3 _wo = (modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
 #else
   vec3 _wo = (modelMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
 #endif
-  float _h = clamp(transformed.y / ${h.toFixed(2)}, 0.0, 1.0);
+  float _h = clamp(transformed.y / uImpH, 0.0, 1.0);
   float _ph = uWindTime * 0.55 - dot(_wo.xz, uWindDir) * 0.05;
   float _sw = (uWindStrength * 0.25 + (0.6 * uWindGust + 0.15) * sin(_ph + _wo.x * 0.21) * uWindStrength) * 0.55 * _h * _h;
   transformed.x += uWindDir.x * _sw;
@@ -188,7 +188,7 @@ function makeImpostorMaterial(THREE, wind, speciesKey, tex, h) {
       .replace("#include <common>", `#include <common>\nuniform vec3 uSunDir;\nuniform vec3 uSunColor;\nvarying vec3 vTreeWorldPos;\n${TREE_LIGHT_GLSL}`)
       .replace("#include <dithering_fragment>", `gl_FragColor.rgb += treeExtraLight(diffuseColor.rgb, normal, vTreeWorldPos, 0.85, 0.0) * 1.4;\n#include <dithering_fragment>`);
   };
-  mat.customProgramCacheKey = () => `wada-imp2-${speciesKey}`;
+  mat.customProgramCacheKey = () => "wada-imp2"; // height is a uniform, so all species share one shader
   return mat;
 }
 

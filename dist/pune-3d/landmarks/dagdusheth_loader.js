@@ -77,10 +77,14 @@ function initLandmarks(T, { scene, camera, controls, renderer, getNight, place }
 
   // cut the ground open over sunken parts of the HD model: clip the ground materials found under them to a box
   const holed = new Set();
+  // v51.1: each mesh is ray-tested once. Before, every call (every 20 frames for 2 minutes) re-tested all
+  // the city's meshes, which cost 0.5-2 s of frozen page each time.
+  const holeChecked = new WeakSet();
   const cutHoles = () => {
     if (!holes.length || !T.Plane || !T.Vector3 || !T.Raycaster || !renderer) return;
     const mine = new Set(); for (const g of state.groups) g.traverse((o) => mine.add(o));
-    const targets = []; scene.traverse((o) => { if (o.isMesh && !mine.has(o) && !o.isInstancedMesh) targets.push(o); });
+    const targets = []; scene.traverse((o) => { if (o.isMesh && !mine.has(o) && !o.isInstancedMesh && !holeChecked.has(o)) { targets.push(o); holeChecked.add(o); } });
+    if (!targets.length) return;
     const rc = new T.Raycaster(), down = new T.Vector3(0, -1, 0);
     for (const [x0, z0, x1, z1] of holes) {
       const planes = [new T.Plane(new T.Vector3(-1, 0, 0), x0), new T.Plane(new T.Vector3(1, 0, 0), -x1), new T.Plane(new T.Vector3(0, 0, -1), z0), new T.Plane(new T.Vector3(0, 0, 1), -z1)];
@@ -106,7 +110,8 @@ function initLandmarks(T, { scene, camera, controls, renderer, getNight, place }
     console.info(`landmarks: Shaniwar Wada HD built, ${Math.round(w.tris / 1000)}k triangles, ${w.group.children.length} meshes`);
   } catch (e) { console.warn("Shaniwar Wada HD skipped:", e); }
   const t1 = performance.now();
-  try {
+  // v51.1: the temple and the ground cut are built in later tasks, so the page never freezes for the whole set at once
+  const buildMandir = () => { const t1 = performance.now(); try {
     const d = buildDagdushethMandir(T, { quality: q, onTextures: () => { if (renderer) renderer.shadowMap.needsUpdate = true; } });
     // Grounds_Dagdusheth centre; the front faces +x (the road). Stand on the lowest ground under the plinth.
     let gy = 0;
@@ -119,7 +124,10 @@ function initLandmarks(T, { scene, camera, controls, renderer, getNight, place }
     scene.add(d.group); state.groups.push(d.group); state.mats.push(d.mats); state.mandir = d;
     console.info(`landmarks: Dagdusheth Mandir HD built, ${Math.round(d.tris / 1000)}k triangles, ${d.group.children.length} meshes`);
   } catch (e) { console.warn("Dagdusheth Mandir HD skipped:", e); }
-  console.info(`landmarks: built in ${Math.round(t1 - t0)} + ${Math.round(performance.now() - t1)} ms`);
+  console.info(`landmarks: Dagdusheth built in ${Math.round(performance.now() - t1)} ms`);
+  hide(); if (renderer) renderer.shadowMap.needsUpdate = true; };
+  console.info(`landmarks: Shaniwar Wada built in ${Math.round(t1 - t0)} ms`);
+  setTimeout(buildMandir, 40);
   // v49: the street from Shaniwar Wada to Dagdusheth (shopfronts, Kasba Ganpati arch, temple forecourt); ?street=0 = off
   if (new URLSearchParams(location.search).get("street") !== "0") {
     fetch(new URL("./streetscape_facades.json?v=49.0", import.meta.url)).then((r) => r.json()).catch(() => ({ fronts: [] })).then((facades) => {
@@ -135,7 +143,7 @@ function initLandmarks(T, { scene, camera, controls, renderer, getNight, place }
   }
   hide();
   try { clipInterior(); } catch (e) { console.warn("fence clip skipped:", e); }
-  try { scene.updateMatrixWorld(true); cutHoles(); } catch (e) { console.warn("ground hole skipped:", e); }
+  setTimeout(() => { try { scene.updateMatrixWorld(true); cutHoles(); } catch (e) { console.warn("ground hole skipped:", e); } }, 80);
   if (renderer) renderer.shadowMap.needsUpdate = true;
   try { window.__wadaHD = { scene, camera, controls, renderer, groups: state.groups }; } catch {}
 

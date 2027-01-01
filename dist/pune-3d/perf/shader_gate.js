@@ -11,9 +11,9 @@ export function installShaderGate(renderer, opts = {}) {
   try { if (/[?&#]gate=0\b/.test(location.search + location.hash)) return null; } catch (e) {}
   const props = renderer.properties;
   const parallel = !!renderer.extensions.get("KHR_parallel_shader_compile");
-  const perFrame = opts.perFrame || (parallel ? Infinity : 2);
+  const perFrame = opts.perFrame || (parallel ? Infinity : 6);
   const origRender = renderer.render.bind(renderer);
-  const hidden = [], fresh = [];
+  const hidden = [], fresh = [], shown = new WeakSet();
   let tick = 0, doneTick = -1, revealed = 0;
   const stats = { parallel, hiddenNow: 0, compiled: 0, firstFull: 0 };
   const t0 = performance.now();
@@ -24,9 +24,12 @@ export function installShaderGate(renderer, opts = {}) {
     if (m.__gReady === m.version) return true;
     const pp = props.get(m);
     if (!pp.programs || m.__gSeen !== m.version) return null;
-    for (const p of pp.programs.values()) if (!p.isReady()) return false;
-    if (revealed >= perFrame) return false;
-    revealed++;
+    let nNew = 0;
+    for (const p of pp.programs.values()) { if (!p.isReady()) return false; if (!shown.has(p)) nNew++; }
+    // without the extension the first draw still waits for the compile: let only a few new programs through per frame
+    if (nNew && revealed >= perFrame) return false;
+    revealed += nNew;
+    for (const p of pp.programs.values()) shown.add(p);
     m.__gReady = m.version;
     return true;
   }

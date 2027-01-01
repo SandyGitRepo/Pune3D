@@ -5,7 +5,7 @@
 // Here they get the same per-vertex wind data as our own trees, so they use the shared
 // elastic wind and tree lighting in wind.js. No blob: URLs (works with the site CSP).
 
-import { patchTreeMaterial } from "./wind.js?v=47.2";
+import { patchTreeMaterial } from "./wind.js?v=51.1";
 
 const BASE = new URL("./tg/", import.meta.url).href;
 let _index = null;

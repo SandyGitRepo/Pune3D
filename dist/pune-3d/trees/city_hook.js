@@ -3,10 +3,10 @@
 // using their EXACT real world positions, scales, and rotations, with 3-tier LOD.
 // Zero extra downloads: uses viewer.js's bundled Three.js classes!
 
-import { createWindController, WIND_PRESETS } from "./wind.js?v=47.2";
-import { createCityForest } from "./forest.js?v=47.2";
+import { createWindController, WIND_PRESETS } from "./wind.js?v=51.1";
+import { createCityForest } from "./forest.js?v=51.1";
 import { createUnderstory } from "./understory.js?v=47.2";
-import { loadTreeGenSpecies } from "./treegen.js?v=48.2";
+import { loadTreeGenSpecies } from "./treegen.js?v=51.1";
 
 function hashRand(i) {
   const v = Math.sin(i * 127.1 + 311.7) * 43758.5453;
