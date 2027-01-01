@@ -8,7 +8,7 @@ import { buildShindeChhatri } from "./shinde_chhatri.js?v=47.0";
 import { buildParvatiTemples } from "./parvati_temples.js?v=47.0";
 import { buildSarasbaugTemple } from "./sarasbaug_temple.js?v=48.2";
 import { buildPuneStation } from "./pune_station.js?v=49.0";
-import { buildSassoon, buildLalDeool, councilHallBuilder, buildCOEP, buildFergusson, buildStMarys } from "./colonial_buildings.js?v=49.0";
+import { buildSassoon, buildLalDeool, councilHallBuilder, buildCOEP, buildFergusson, buildStMarys, buildDistrictCourt } from "./colonial_buildings.js?v=49.0";
 
 import { buildWarMemorial, buildOmkareshwar, buildPataleshwar, buildUniversity, buildKesariWada, buildPhuleWada } from "./more_landmarks.js?v=49.0";
 
@@ -80,6 +80,7 @@ const PLACES = {
   ],
   coep: [
     kitEntry("COEP main building", buildCOEP, /^Old_COEP/, 14),
+    kitEntry("District Court", buildDistrictCourt, /^Old_DistrictCourt/, 6),
     placedEntry("Pataleshwar caves", buildPataleshwar, /^Old_Pataleshwar/, -574.5, 318.5, 0, 24, 19, [14, 10]),
   ],
   deccan: [
