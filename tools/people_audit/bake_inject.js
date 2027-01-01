@@ -60,7 +60,7 @@ window.__bakeWalk = () => {
       if (DECK.test(h.name)) return true;
       let nb = null; for (let j = k + 1; j < H.length; j++) if (!H[j].water && H[j].ny >= 0.8 && h.y - H[j].y > 0.1) { nb = H[j]; break; }
       if (nb && h.y - nb.y > 1.8 && h.y - nb.y < 6) return false;                                   // open space under it
-      if (H.some((q) => /^(Ground_Terrain|City_Roads|City_Green)/.test(q.name) && h.y - q.y > 1.8 && h.y - q.y < 40)) return false; // high above the street
+      if (H.some((q) => /^(Ground_Terrain|City_Roads|City_Green)/.test(q.name) && h.y - q.y > 1.8)) return false; // high above the street
       return true;
     };
     let top = null, bd = 1e9;
