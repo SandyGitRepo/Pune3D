@@ -133,6 +133,7 @@ def building_at(x, z):
 def point_delta(x, z, smooth=False):
     n = building_at(x, z)
     if n is not None: return bdelta[n]
+    if on_water(x, z): return float(hlev(x, z)) - _oldw(x, z)
     return float((hb(x, z) if smooth else hw(x, z)) - ho(x, z))
 
 
@@ -197,6 +198,43 @@ def mode_of(name):
     if name.startswith(VIADUCT): return 'viaduct'
     return 'rigid'
 
+def old_water_top():
+    ys = []
+    for fn in os.listdir(SRC):
+        if not fn.endswith('.glb.txt'): continue
+        pre, b, j, jl, binstart = load_glb(os.path.join(SRC, fn))
+        for node in j['nodes']:
+            if 'mesh' not in node or not node.get('name', '').startswith('City_Water'): continue
+            T = np.array(node.get('translation', [0, 0, 0]), float); S = node.get('scale', [1, 1, 1])[0]
+            for p in j['meshes'][node['mesh']]['primitives']:
+                a, arr = acc_view(b, j, binstart, p['attributes']['POSITION'])
+                ys.append(T + S * np.maximum(arr.astype(np.int32) / 32767.0, -1))
+    if not ys: return lambda x, z: -0.9
+    P = np.concatenate(ys)
+    # old water surface per place in the map (ponds and the river differ), nearest old water vertex
+    G = np.full((NZ, NX), np.nan)
+    i = np.clip(np.round((P[:, 2] - Z0) / CELL).astype(int), 0, NZ - 1); j = np.clip(np.round((P[:, 0] - X0) / CELL).astype(int), 0, NX - 1)
+    for a, c, v in zip(i, j, P[:, 1] - ho(P[:, 0], P[:, 2])): G[a, c] = v if np.isnan(G[a, c]) else max(G[a, c], v)
+    G = G[tuple(nd.distance_transform_edt(np.isnan(G), return_distances=False, return_indices=True))]
+    f = sampler(G, X0, Z0, CELL, NX, NZ)
+    print('old water surface %.2f..%.2f m' % (np.nanmin(G), np.nanmax(G)))
+    return lambda x, z: float(f(x, z))
+_oldw = old_water_top()
+def on_water(x, z):
+    # open water only: not under a bridge deck (where the walking surface spans the river)
+    i, j = gidx(x, z); return bool(wet[i, j]) and float(hw(x, z)) < float(hlev(x, z)) + 0.5
+
+def cam_delta(x, z):
+    # a camera keeps its height above the ground: never below water, never inside a slope within 20 m
+    a = np.linspace(0, 2 * np.pi, 12, endpoint=False)
+    ring = [float(hw(x, z))] + [float(hw(x + r * np.cos(t), z + r * np.sin(t))) for r in (10, 20) for t in a]
+    g = max(ring)
+    i, j = gidx(x, z)
+    d = g - float(ho(x, z))
+    # cameras at the waterside keep their height above the water
+    if dist[i, j] < CELL * 3: d = max(d, float(hlev(x, z)) - _oldw(x, z))
+    return d
+
 def bake_glb(fname):
     pre, b, j, jl, binstart = load_glb(os.path.join(SRC, fname))
     for node in j['nodes']:
@@ -204,7 +242,7 @@ def bake_glb(fname):
         if 'mesh' not in node:
             if 'camera' in node or name.startswith('Cam_'):
                 tr = node.get('translation', [0, 0, 0])
-                tr[1] += float(hw(tr[0], tr[2]) - ho(tr[0], tr[2])); node['translation'] = tr
+                tr[1] += cam_delta(tr[0], tr[2]); node['translation'] = tr
             continue
         assert 'rotation' not in node and 'matrix' not in node, name
         T = np.array(node.get('translation', [0, 0, 0]), float); S = node.get('scale', [1, 1, 1])
@@ -238,6 +276,8 @@ def bake_glb(fname):
                     n = building_at(float(cx.mean()), float(cz.mean()))
                     if n is not None:
                         off[sel] = bdelta[n]; continue
+                    if on_water(float(cx.mean()), float(cz.mean())):
+                        off[sel] = float(hlev(cx.mean(), cz.mean())) - _oldw(cx.mean(), cz.mean()); continue
                     hn, hh = hw(cx, cz), ho(cx, cz)
                     # pieces on sloping ground (stair flights, hill paths, walls, terraces) follow the change in
                     # height per vertex, which keeps vertical edges vertical; small pieces on level ground move rigidly
