@@ -135,8 +135,10 @@ function makeSpotSampler(mapData) {
 // generic tree props within `clear` metres.
 const HERO_TREES = {
   // Old banyan/fig on Shivaji Road outside Shaniwar Wada's east wall, 12 m south of the
-  // north-east bastion (Sandeep's Street View photo, Dec 2025). Replaces Prop_Tree_broad_9; trunk stands on the pavement just outside the fort railing (x 85.2).
-  oldcity: [{ key: "wadabanyan", x: 86.0, z: -54.7, rot: 2.2, clear: 7.5, scale: 1 }],
+  // north-east bastion (Sandeep's Street View photo, Dec 2025). Replaces Prop_Tree_broad_9. Trunk stands just inside the fort railing (x 85.2), between it and the
+  // wall (x 74.7): Shivaji Road's carriageway starts at x 81.4 in the map data and parked cars line the kerb,
+  // so anything east of the railing would sit on the road.
+  oldcity: [{ key: "wadabanyan", x: 80.6, z: -54.7, rot: 5.34, clear: 7.5, scale: 1 }],
 };
 
 // Street trees added from the same Street View spot looking south down Shivaji Road:
@@ -324,6 +326,30 @@ export function initCityTrees(THREE, scene, camera, propsData, mapData, oldPropM
       sx: t.sx, sy: t.sy, rot: hashRand(900 + k) * Math.PI * 2, leanX: t.leanX || 0, leanZ: t.leanZ || 0,
       tint: LEAF_TINTS[k % LEAF_TINTS.length],
     });
+  }
+
+  // Keep trunks off carriageways (map roads of type 0), so moving and parked vehicles never pass through them.
+  const roadsOnly = (mapData?.roads || []).filter((r) => !r[5]);
+  if (roadsOnly.length) {
+    const CELL = 24, grid = new Map(), key = (i, j) => i * 73856093 ^ j * 19349663;
+    for (const r of roadsOnly) {
+      for (let i = Math.floor(Math.min(r[0], r[2]) / CELL); i <= Math.floor(Math.max(r[0], r[2]) / CELL); i++)
+        for (let j = Math.floor(Math.min(r[1], r[3]) / CELL); j <= Math.floor(Math.max(r[1], r[3]) / CELL); j++) {
+          const k = key(i, j); let a = grid.get(k); if (!a) grid.set(k, (a = [])); a.push(r);
+        }
+    }
+    const onRoad = (x, z, margin) => {
+      const i = Math.floor(x / CELL), j = Math.floor(z / CELL);
+      for (let di = -1; di <= 1; di++) for (let dj = -1; dj <= 1; dj++)
+        for (const r of grid.get(key(i + di, j + dj)) || [])
+          if (Math.sqrt(distToSegSq(x, z, r[0], r[1], r[2], r[3])) < r[4] / 2 - margin) return true;
+      return false;
+    };
+    let dropped = 0;
+    for (let i = placements.length - 1; i >= 0; i--) {
+      if (onRoad(placements[i].x, placements[i].z, 0.4)) { placements.splice(i, 1); dropped++; }
+    }
+    if (dropped) console.info(`trees: ${dropped} trunks on the road left out`);
   }
 
   const forest = createCityForest(THREE, scene, placements, { wind, lowQuality });

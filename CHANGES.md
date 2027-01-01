@@ -90,6 +90,10 @@ What is in it:
 
 Open `v45/` (use `?layers=0`..`6` to compare layers, `?monsoon=1` to start in monsoon).
 
+## v51.3 (tree fix)
+- Wada banyan moved off Shivaji Road: it now stands inside the fort railing (x 80.6, z -54.7), turned so its root flare faces the wall. Earlier it stood at x 86, on the carriageway where cars park.
+- `city_hook.js` now leaves out any tree whose trunk is more than 0.4 m inside a map road (type 0), so vehicles never pass through trunks: 43 across Pashan, FTII and University, none in the other maps. viewer.js loads city_hook.js?v=51.3.
+
 ## v48.2 (unreleased): Shaniwar Wada banyan
 - **Hero tree** (`trees/tg/wadabanyan`, `HERO_TREES` in `trees/city_hook.js`): the old fig/banyan on Shivaji Road outside Shaniwar Wada's east wall, recreated from Sandeep's Street View photo (Dec 2025). TreeGen Studio Sacred Fig base (18 m, thick trunk) plus `tools/treegen/hero.mjs`: curtain of about 500 hanging aerial roots, 26 root strands wrapped round the trunk, lime-wash white band on the lower trunk. Stands on the pavement against the fort railing at x 86, z -54.7 (replaces Prop_Tree_broad_9). About 80k triangles, 2.3 MB, one instance. Re-bake: `node export.mjs <tg dir> wadabanyan`.
 - **Street trees** from the same spot looking south (`STREET_TREES`): a big neem and a slim amaltas on the shop side, rain tree, neem and peepal canopy along the fort side.
