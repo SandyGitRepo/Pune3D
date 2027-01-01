@@ -5,7 +5,7 @@
 //  - white steel pergolas over a brick path, and a small white domed kiosk.
 import { Builder, Geo, M4, createMaterials } from "./heritage_kit.js?v=51.3";
 import { ground as gh, stdMats, lampPost } from "./newplace_kit.js?v=50.0";
-import { buildOffices, buildRoadside } from "./office_kit.js?v=51.6";
+import { buildOffices, buildRoadside } from "./office_kit.js?v=51.7";
 
 const { T: Tr, RY, RX, RZ, S } = M4;
 const PI = Math.PI;

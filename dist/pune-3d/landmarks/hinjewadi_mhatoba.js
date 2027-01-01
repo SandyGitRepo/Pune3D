@@ -5,7 +5,7 @@
 import { Builder, Geo, M4, createMaterials } from "./heritage_kit.js?v=51.3";
 import { shikhara, mandovara } from "./temple_kit.js?v=47.0";
 import { ground as gh, stdMats, seeded, deepmal, frangipani, lampPost } from "./newplace_kit.js?v=50.0";
-import { buildOffices } from "./office_kit.js?v=51.6";
+import { buildOffices } from "./office_kit.js?v=51.7";
 
 const { T: Tr, RY, RX, S } = M4;
 const PI = Math.PI;

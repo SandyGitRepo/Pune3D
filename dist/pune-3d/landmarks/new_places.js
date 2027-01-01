@@ -5,9 +5,9 @@ import { buildSinhagadFort } from "./sinhagad_fort.js?v=50.0";
 import { buildKatrajZoo } from "./katraj_zoo.js?v=50.0";
 import { buildPulaGarden } from "./pula_garden.js?v=50.0";
 import { buildKoregaonPark } from "./koregaon_park.js?v=50.0";
-import { buildMagarpattaAditi } from "./magarpatta_aditi.js?v=51.6";
+import { buildMagarpattaAditi } from "./magarpatta_aditi.js?v=51.7";
 import { buildBalewadiStadium } from "./balewadi_stadium.js?v=50.0";
-import { buildHinjewadiMhatoba } from "./hinjewadi_mhatoba.js?v=51.6";
+import { buildHinjewadiMhatoba } from "./hinjewadi_mhatoba.js?v=51.7";
 import { buildChinchwadMorya } from "./chinchwad_morya.js?v=50.0";
 import { buildAlandiDnyaneshwar } from "./alandi_dnyaneshwar.js?v=50.0";
 

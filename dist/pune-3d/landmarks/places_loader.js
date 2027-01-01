@@ -47,7 +47,7 @@ function kitEntry(name, fn, old, margin = 1.2) {
     place: (g, y) => { gy = y; g.position.y = y; },
   };
 }
-import { NEW_PLACES } from "./new_places.js?v=51.5";
+import { NEW_PLACES } from "./new_places.js?v=51.6";
 import { buildFCJMStreet } from "./fcjm_street.js?v=52.0";
 const FCJM_ON = !/[?&#]fcjm=0\b/.test(typeof location !== "undefined" ? location.search + location.hash : "");
 
