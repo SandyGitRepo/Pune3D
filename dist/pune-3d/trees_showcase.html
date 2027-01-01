@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Pune 3D — All 6 Pune Tree Species (Side by Side)</title>
+<title>Pune 3D — All 11 Pune Tree Species (Side by Side)</title>
 <link rel="icon" href="favicon.svg" type="image/svg+xml">
 <style>
   :root { --bg: #0f161a; --panel: rgba(10, 20, 26, 0.80); --line: rgba(0, 229, 195, 0.3); --cyan: #7dffd0; --accent: #ec8340; --ink: #eaf7f4; }
@@ -46,8 +46,8 @@
 </head>
 <body>
 <div class="hud">
-  <h1>All 6 Pune Tree Species</h1>
-  <p>Left → Right: Neem · Peepal · Banyan · Rain Tree · Gulmohar · Coconut Palm</p>
+  <h1>All 11 Pune Tree Species</h1>
+  <p>Front: Neem · Peepal · Banyan · Rain Tree · Gulmohar · Coconut Palm<br>Back: Mango · Tamarind · Palash · Amaltas · Ashoka</p>
   <div class="lbl">Wind (keys 1–4)</div>
   <div class="row" id="windBtns">
     <button data-wind="calm" aria-pressed="false">1 · Calm</button>
@@ -57,7 +57,7 @@
   </div>
   <div class="lbl">Focus / Sun</div>
   <div class="row" id="camBtns">
-    <button data-cam="all" aria-pressed="true">All 6</button>
+    <button data-cam="all" aria-pressed="true">All 11</button>
     <button data-cam="banyan" aria-pressed="false">Banyan</button>
     <button data-cam="peepal" aria-pressed="false">Peepal</button>
     <button data-cam="gulmohar" aria-pressed="false">Gulmohar</button>
@@ -84,9 +84,12 @@ addEventListener("unhandledrejection", (ev) => { const el = document.getElementB
 <script type="module">
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { createWindController } from "./trees/wind.js?v=45.12";
-import { SPECIES_LIST, buildTreeBySpecies } from "./trees/species.js?v=45.12";
-import { createFallingLeaves } from "./trees/falling_leaves.js?v=45.12";
+import { createWindController } from "./trees/wind.js?v=47.2";
+import { SPECIES_LIST, buildTreeBySpecies } from "./trees/species.js?v=47.2";
+import { loadTreeGenSpecies } from "./trees/treegen.js?v=47.2";
+const USE_TG = new URLSearchParams(location.search).get("tg") !== "0";
+window.__tgReady = 0;
+import { createFallingLeaves } from "./trees/falling_leaves.js?v=47.2";
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -123,13 +126,14 @@ ground.receiveShadow = true; scene.add(ground);
 scene.add(new THREE.HemisphereLight(0xcbe0f5, 0x6d5a3b, 0.85));
 const sun = new THREE.DirectionalLight(0xffe0ac, 2.4);
 sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
-Object.assign(sun.shadow.camera, { near: 1, far: 140, left: -55, right: 55, top: 28, bottom: -16 });
+Object.assign(sun.shadow.camera, { near: 1, far: 160, left: -60, right: 60, top: 45, bottom: -30 });
 sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.04;
 scene.add(sun, sun.target);
 
 const wind = createWindController(THREE);
 const statsEl = document.getElementById("stats");
-const XPOS = [-40, -24, -8, 10, 27, 42];
+const XPOS = [-40, -24, -8, 10, 27, 42, -36, -18, 0, 18, 36];
+const ZPOS = [0, 0, 0, 0, 0, 0, -34, -34, -34, -34, -34];
 let built = [], falling = null, fps = 60, frames = 0, lastT = performance.now(), prev = performance.now();
 
 function applySun(mode) {
@@ -160,7 +164,13 @@ function loadAll(v) {
   let singleTex = null, totalTris = 0;
   SPECIES_LIST.forEach((sp, i) => {
     const t = buildTreeBySpecies(THREE, wind, sp.key, v, "high");
-    t.group.position.set(XPOS[i], 0, 0);
+    t.group.position.set(XPOS[i], 0, ZPOS[i]);
+    if (USE_TG) loadTreeGenSpecies(THREE, wind, sp.key).then((r) => {
+      const [wm, lm] = t.group.children;
+      wm.geometry = r.near.wood; wm.material = r.mats.barkMat; wm.customDepthMaterial = r.mats.barkDepth;
+      lm.geometry = r.near.leaf; lm.material = r.mats.leafMat; lm.customDepthMaterial = r.mats.leafDepth;
+      window.__tgReady++;
+    }).catch((e) => { console.warn("treegen", sp.key, e); window.__tgReady++; });
     scene.add(t.group); built.push(t);
     totalTris += t.stats.woodTris + t.stats.leafTris;
     if (sp.key === "neem") singleTex = t.singleLeafTex;
@@ -168,7 +178,7 @@ function loadAll(v) {
   });
   falling = createFallingLeaves(THREE, wind, allSpots, singleTex, 90);
   scene.add(falling.mesh);
-  statsEl.innerHTML = `${Math.round(fps)} fps · Wind: ${wind.preset.toUpperCase()}<br>6 species · ${totalTris.toLocaleString()} tris total`;
+  statsEl.innerHTML = `${Math.round(fps)} fps · Wind: ${wind.preset.toUpperCase()}<br>${SPECIES_LIST.length} species · ${totalTris.toLocaleString()} tris total`;
 }
 loadAll(0);
 
@@ -183,12 +193,19 @@ addEventListener("keydown", (e) => {
 });
 addEventListener("resize", () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
 
+// Test hook: freeze the clock and render any wind time (used for frame-exact wind recordings)
+window.__trees = {
+  wind, camera, controls, applyCam, applySun, freeze: false,
+  renderAt(t) { wind.uniforms.uWindTime.value = t; controls.update(); renderer.render(scene, camera); },
+};
+
 function loop(now) {
+  if (window.__trees.freeze) { requestAnimationFrame(loop); return; }
   const dt = Math.min(0.05, (now - prev) / 1000); prev = now; frames++;
   if (now - lastT >= 500) {
     fps = (frames * 1000) / (now - lastT); frames = 0; lastT = now;
     const total = built.reduce((a, t) => a + t.stats.woodTris + t.stats.leafTris, 0);
-    statsEl.innerHTML = `${Math.round(fps)} fps · Wind: ${wind.preset.toUpperCase()}<br>6 species · ${total.toLocaleString()} tris total`;
+    statsEl.innerHTML = `${Math.round(fps)} fps · Wind: ${wind.preset.toUpperCase()}<br>${SPECIES_LIST.length} species · ${total.toLocaleString()} tris total`;
   }
   wind.update(dt);
   if (falling) falling.update(dt);

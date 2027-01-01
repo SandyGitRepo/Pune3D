@@ -1,3 +1,20 @@
+# v47: trees v2 (elastic wind, fuller crowns, proper light) on every map
+
+Changed files in `dist/pune-3d/` (deploy = copy these over the live folder):
+- `index.html` (cache-bust `viewer.js?v=47.0`), `viewer.js` (cache-bust `city_hook.js?v=47.0` only)
+- `trees/wind.js`: every part of a tree is now a damped spring. Trunk, limbs, small branches and twigs each have their own natural frequency and damping. Gusts travel downwind across the map as pushes; the exact spring step response gives the bend, the overshoot when the gust lets go, and the bounce back to rest. Steady turbulence goes through the same springs (gain + phase lag), with a small sideways sway, so crowns move in soft figure-eights instead of a metronome. Branches still rotate round their real joints (no stretching), and shadows use the same shader.
+- `trees/wind.js` (light): sky/ground bounce fill so the shaded side of a crown is green, not black; sunlight through the leaves from behind; a softer glow looking toward the sun. Fades out at night. Bark gets the fill too.
+- `trees/crown.js` (new) + `species.js` / `neem.js`: 40-44 extra leaf clusters per tree (20-22 on the mid LOD) spread over a dome round the branch tips, each wired to its nearest limb, so crowns read as one round volume. Leaf normals follow the crown shape more; less dark inside.
+- `trees/forest.js`: far-tree impostors are now baked at load time from the real mid-detail tree (every leaf quad drawn with its own texture and crown light) into a side-view + top-view atlas. Three cards per far tree (two upright, one flat through the crown), sized from the real tree instead of fixed 10-13 m boxes.
+- `trees_showcase.html`: test hook `window.__trees.renderAt(t)` for frame-exact wind recordings.
+
+- 5 new species from the 11-tree list (path-a-all-11-trees.html): **mango** (dense dome, long leaves, coppery new flush), **tamarind** (wide crown, fine feathery leaves), **palash** (crooked trunk, orange-red flowers), **amaltas** (yellow hanging flower bunches), **ashoka** (tall narrow column of drooping leaves). All procedural, same wind and light, no downloads. Added to the street/garden mix in `city_hook.js` and to `trees_showcase.html` (back row).
+
+- **TreeGen Studio meshes** (`trees/treegen.js`, `trees/tg/`): all 11 species are now real TreeGen Studio trees (threejs-tree-gen v2.33.1, MIT), baked offline with the "mobile" LOD profile (about 2.5k-10k triangles near, 1k-4k mid; 4.6 MB for all 11), packed as 16-bit meshes + JPG/PNG textures (no blob: URLs, works with the site CSP). At load each card/frond gets our wind pivots so they use the same elastic wind and light; far impostors are re-baked from them. The procedural trees stay as the instant fallback; `?tg=0` forces them. Rain tree and ashoka are not in the TreeGen catalogue: Flat-crown Albizia and a narrow Mango-based stand-in. Re-bake: `tools/treegen/`.
+- **Species per map and spot** (`city_hook.js`): ashoka is no longer planted. Each of the 14 maps has its own mix (old city neem/peepal/tamarind, cantonment rain-tree and gulmohar avenues, riverside banyan and rain trees, palash/tamarind/mango on the Vetal, Pashan and Parvati hills, palms in Kalyani Nagar and Aga Khan lawns), weighted again by spot: within 30 m of water, within 9 m of a road, or 14 m above the map's low ground. Heights vary more: species factors plus saplings to grand old trees (about 0.4x to 1.8x).
+
+All 11 species and every `Prop_Tree_*` / `Grounds_Trees*` placement on all 14 maps go through this code, so no map keeps old trees.
+
 # v46: hyper-detailed Shaniwar Wada and Dagdusheth Mandir (procedural, CSP-safe)
 
 Changed files in `dist/pune-3d/` (deploy = copy these over the live folder):
