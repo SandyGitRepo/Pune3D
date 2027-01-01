@@ -6,6 +6,7 @@
 import { buildAgaKhanPalace } from "./agakhan_palace.js?v=47.0";
 import { buildShindeChhatri } from "./shinde_chhatri.js?v=47.0";
 import { buildParvatiTemples } from "./parvati_temples.js?v=47.0";
+import { buildCerebrumCampus, CAMPUS_CLIP, CYBAGE_CLIP } from "./kalyani_cerebrum.js?v=49.1";
 import { buildSarasbaugTemple } from "./sarasbaug_temple.js?v=48.2";
 import { buildPuneStation } from "./pune_station.js?v=49.0";
 import { buildSassoon, buildLalDeool, councilHallBuilder, buildCOEP, buildFergusson, buildStMarys } from "./colonial_buildings.js?v=49.0";
@@ -109,6 +110,14 @@ const PLACES = {
     clip: (x, z, y) => (x > 98.8 && x < 107 && z > -194.7 && z < -186.5 && y > -1.9) || (x > 80 && x < 125 && z > -213 && z < -168 && y > 2.2),
     footprint: () => { const p = []; for (let dx = -8; dx <= 8; dx += 4) for (let dz = -8; dz <= 8; dz += 4) p.push([102.9 + dx, -190.6 + dz]); return p; },
     place: (g, gy) => { g.position.set(102.9, gy, -190.6); g.rotation.y = Math.PI / 2; },
+  }],
+  kalyani: [{
+    name: "Cerebrum IT Park, Cybage and the societies of Kalyani Nagar",
+    build: (T, o) => buildCerebrumCampus(T, { ...o, groundH: window.__groundH }),
+    old: /^Old_(Cerebrum|DMart|Cybage)/,
+    clip: (x, z) => CAMPUS_CLIP(x, z) || CYBAGE_CLIP(x, z), // the old towers, their lamps, signs and forecourt pieces all go
+    footprint: null, // built in place coordinates, reads the ground itself
+    place: () => {},
   }],
 };
 
