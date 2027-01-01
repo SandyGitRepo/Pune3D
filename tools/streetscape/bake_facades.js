@@ -12,7 +12,12 @@ const fs = require('fs');
   await p.waitForFunction(() => window.__wadaHD && window.__wadaHD.groups.length && window.__groundH, null, { timeout: 240000 });
   await p.waitForTimeout(8000);
   const res = await p.evaluate(() => {
-    const ROAD = [[87.9,-65],[89.7,-24.1],[92.1,32.3],[95.2,94.8],[95.8,106.6],[95.9,128.7],[96.3,146.5],[97.2,187.6],[98,221.8],[98.3,247.9],[98.9,292.1],[99.1,356.3],[100,381.2]];
+    const ROADS = [
+      { name: 'shivaji', dmin: 3, dmax: 17, pts: [[87.9,-65],[89.7,-24.1],[92.1,32.3],[95.2,94.8],[95.8,106.6],[95.9,128.7],[96.3,146.5],[97.2,187.6],[98,221.8],[98.3,247.9],[98.9,292.1],[99.1,356.3],[100,381.2]] },
+      { name: 'kasba', dmin: 2, dmax: 9, pts: [[103.5,33.6],[131.2,36.9],[156.8,40],[175.2,43.5],[195,46.8]] },
+    ];
+    const ROAD = ROADS[0].pts; const allFronts = [];
+    for (const RD of ROADS) { const ROAD = RD.pts;
     const SKIP = [[-80,87,-90,104],[103,183,70,103],[38,89,110,156],[66,96,296,358],[100,126,352,374]]; // fort, Lal Mahal, Nana Wada, Dagdusheth + forecourt, Bhide Wada
     const skip = (x, z) => SKIP.some(([a, b, c, d]) => x > a && x < b && z > c && z < d);
     // cumulative station along the road
@@ -30,7 +35,7 @@ const fs = require('fs');
         const ux = B[0]-A[0], uy = B[1]-A[1], uz = B[2]-A[2], vx = C[0]-A[0], vy = C[1]-A[1], vz = C[2]-A[2];
         let nx = uy*vz-uz*vy, ny = uz*vx-ux*vz, nz = ux*vy-uy*vx; const l = Math.hypot(nx, ny, nz); if (l < 1e-6) continue; nx/=l; ny/=l; nz/=l;
         if (Math.abs(ny) > 0.08) continue;
-        const r = proj(cx, cz); if (r.d < 3 || r.d > 17 || r.t < 0 || r.t > 1) continue;
+        const r = proj(cx, cz); if (r.d < RD.dmin || r.d > RD.dmax || r.t < 0 || r.t > 1) continue;
         const tx = r.px - cx, tz = r.pz - cz, tl = Math.hypot(tx, tz); if ((nx*tx + nz*tz) / tl < 0.8) continue;
         if (skip(cx, cz)) continue;
         const ss = [A, B, C].map((v) => proj(v[0], v[2]).s);
@@ -58,9 +63,10 @@ const fs = require('fs');
       // perpendicular to the road (pointing to the side), distance d
       const pa = [A.x - A.uz * f.d * sg, A.z + A.ux * f.d * sg], pb = [B.x - B.uz * f.d * sg, B.z + B.ux * f.d * sg];
       const gy = Math.min(G(pa[0], pa[1]), G(pb[0], pb[1]));
-      return { side: f.side, s: [+f.s0.toFixed(1), +f.s1.toFixed(1)], a: pa.map((v) => +v.toFixed(2)), e: pb.map((v) => +v.toFixed(2)), n: [+(sg * -A.uz * -1).toFixed(3) * 0 + +(A.uz * sg).toFixed(3), +(-A.ux * sg).toFixed(3)], d: +f.d.toFixed(2), y0: +Math.min(gy, f.y0).toFixed(2), y1: +f.y1.toFixed(2) };
+      return { road: RD.name, side: f.side, s: [+f.s0.toFixed(1), +f.s1.toFixed(1)], a: pa.map((v) => +v.toFixed(2)), e: pb.map((v) => +v.toFixed(2)), n: [+(sg * -A.uz * -1).toFixed(3) * 0 + +(A.uz * sg).toFixed(3), +(-A.ux * sg).toFixed(3)], d: +f.d.toFixed(2), y0: +Math.min(gy, f.y0).toFixed(2), y1: +f.y1.toFixed(2) };
     });
-    return { road: ROAD, fronts: outF, pieces: pieces.length };
+    allFronts.push(...outF); }
+    return { road: ROAD, fronts: allFronts, pieces: 0 };
   });
   fs.writeFileSync(out, JSON.stringify({ road: res.road, fronts: res.fronts }));
   const F = res.fronts; console.log('pieces', res.pieces, 'fronts', F.length, 'E', F.filter(e => e.side === 'E').length, 'len', F.reduce((s, e) => s + e.s[1] - e.s[0], 0).toFixed(0));

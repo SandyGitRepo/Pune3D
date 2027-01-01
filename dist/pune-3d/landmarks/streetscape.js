@@ -333,7 +333,7 @@ export function buildStreetscape(T, { quality = 1, facades, groundH } = {}) {
     if (-uz * f.n[0] + ux * f.n[1] < 0) { [ax, az, ex, ez] = [ex, ez, ax, az]; ux = -ux; uz = -uz; }
     const yaw = Math.atan2(-uz, ux);
     const y0 = f.y0; let H = f.y1 - f.y0; if (H < 2.6) continue;
-    const kind = special((ax + ex) / 2, (az + ez) / 2);
+    const kind = f.road === "kasba" ? (f.n[1] > 0 ? "wada" : null) : special((ax + ex) / 2, (az + ez) / 2);
     const nb = Math.max(1, Math.round(L / 3.8)), bw = L / nb;
     b.push(Tr(ax, y0, az), RY(yaw), Tr(0, 0, 0.04)); // local: x along the front, z out to the road, y up from the lowest ground
     const gf = Math.min(3.5, H - 0.2);
@@ -347,6 +347,29 @@ export function buildStreetscape(T, { quality = 1, facades, groundH } = {}) {
       const [u0, v0, u1, v1] = sign(22); b.add("signs", uv(Geo.panel(Math.min(L - 1, 9), Math.min(L - 1, 9) / 4), u0, v0, u1, v1), Tr(L / 2, gf + 0.25, 0.45));
       b.box("tile", L - 0.4, 0.18, 1.2, Tr(L / 2, 0, 0.9)); b.box("tile", L - 0.4, 0.18, 0.6, Tr(L / 2, 0.18, 0.6)); // steps
       b.add("steel", Geo.tube([[0.4, 1.0, 1.5], [L - 0.4, 1.0, 1.5]], 0.025, 6));
+      b.pop(); bayCount += nb; continue;
+    }
+    if (kind === "wada") { // old timber-fronted wada: basalt plinth, carved teak posts, projecting balcony, tiled eaves
+      const one = H < 4.2, gfh = one ? H - 0.3 : Math.min(3.0, H * 0.48);
+      b.box("basalt", L, 0.5, 0.6, Tr(L / 2, 0, 0.3));
+      const np = Math.max(2, Math.round(L / 1.8));
+      for (let k = 0; k <= np; k++) { const x = (k * L) / np; b.box("carvedTeak", 0.2, gfh - 0.5, 0.2, Tr(x, 0.5, 0.45)); b.add("carvedTeak", Geo.lathe([[0.001, 0], [0.18, 0.02], [0.05, 0.3]], 6), Tr(x, gfh - 0.3, 0.45), RX(PI)); }
+      b.box("teak", L, 0.22, 0.5, Tr(L / 2, gfh, 0.3)); // beam
+      for (let k = 0; k < np; k++) { const x = ((k + 0.5) * L) / np, r = R();
+        if (r < 0.5) { b.add("teak", Geo.panel(L / np - 0.3, gfh - 0.7), Tr(x, 0.55, 0.05)); b.add("iron", Geo.frame(L / np - 0.3, gfh - 0.7, 0.03, L / np - 0.5, gfh - 0.9, { bottom: true }), Tr(x, 0.55, 0.08)); }
+        else { b.add("goods", uv(Geo.panel(L / np - 0.3, gfh - 0.7), (k % 4) / 4, 0, (k % 4 + 1) / 4, 1), Tr(x, 0.55, 0.05)); }
+      }
+      if (!one) { // first floor: projecting balcony and tall shutters
+        b.box("teak", L, 0.15, 0.9, Tr(L / 2, gfh + 0.22, 0.45));
+        b.add("carvedTeak", Geo.panel(L - 0.1, 0.75), Tr(L / 2, gfh + 0.37, 0.9));
+        b.box("teak", L, 0.08, 0.1, Tr(L / 2, gfh + 1.1, 0.88));
+        for (let k = 0; k <= np; k++) b.box("teak", 0.14, H - gfh - 0.8, 0.14, Tr((k * L) / np, gfh + 0.37, 0.85));
+        for (let k = 0; k < np; k++) { const x = ((k + 0.5) * L) / np; b.add("window", Geo.panel(L / np - 0.6, 1.6), Tr(x, gfh + 0.5, 0.04)); b.add("teak", Geo.panel((L / np - 0.6) / 2, 1.6), Tr(x - (L / np - 0.6) * 0.5 - 0.15, gfh + 0.5, 0.2), RY(0.5)); }
+      }
+      // tiled eave sloping to the lane
+      b.add("roof", { p: [0, H + 0.05, -0.2, L, H + 0.05, -0.2, L, H - 0.55, 1.5, 0, H - 0.55, 1.5], n: [0, 0.94, 0.33, 0, 0.94, 0.33, 0, 0.94, 0.33, 0, 0.94, 0.33], u: [0, 0, L, 0, L, 1.8, 0, 1.8], i: [0, 3, 2, 0, 2, 1] });
+      b.add("roof", { p: [0, H - 0.55, 1.5, L, H - 0.55, 1.5, L, H - 0.62, 1.5, 0, H - 0.62, 1.5], n: [0, 0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1], u: [0, 0, L, 0, L, 0.1, 0, 0.1], i: [0, 1, 2, 0, 2, 3] });
+      for (let k = 0; k <= np; k++) b.box("teak", 0.1, 0.12, 1.6, Tr((k * L) / np, H - 0.5, 0.75), RX(-0.34));
       b.pop(); bayCount += nb; continue;
     }
     if (kind === "steelFrame") { // RCC/steel frame rising a storey above the old roof, with scaffold and green net
@@ -367,8 +390,10 @@ export function buildStreetscape(T, { quality = 1, facades, groundH } = {}) {
       if (k === nb - 1) b.box(kind === "templeFront" ? "whitePaint" : "plaster", 0.3, gf, 0.25, Tr(L - 0.15, 0, 0.12));
       const ow = bw - 0.3, oh = gf - 0.85;
       const shutDown = r < 0.14;
+      const halfDown = !shutDown && r < 0.24;
       if (shutDown) b.add("shutter", uv(Geo.panel(ow, oh), 0, 0, ow, oh), Tr(cx, 0.05, 0.05));
-      else {
+      else if (halfDown) { b.add("goods", uv(Geo.panel(ow, oh), (si % 4) / 4 + 0.002, 0, ((si % 4) + 1) / 4 - 0.002, 1), Tr(cx, 0.05, 0.02)); b.add("shutter", uv(Geo.panel(ow, oh * 0.45), 0, 0, ow, oh * 0.45), Tr(cx, 0.05 + oh * 0.55, 0.06)); }
+      if (!shutDown && !halfDown) {
         b.add("goods", uv(Geo.panel(ow, oh), (si % 4) / 4 + 0.002, 0, ((si % 4) + 1) / 4 - 0.002, 1), Tr(cx, 0.05, 0.02));
         b.add("shutter", Geo.prism(0.16, 0.16, ow, 10), Tr(cx - ow / 2, oh - 0.05, 0.2), RZ(-PI / 2)); // rolled-up shutter drum
         if (r < 0.75) { b.box("teak", ow * 0.8, 0.9, 0.55, Tr(cx, 0, 0.35)); b.box("glass", ow * 0.75, 0.3, 0.45, Tr(cx, 0.9, 0.35)); }
@@ -460,6 +485,11 @@ export function buildStreetscape(T, { quality = 1, facades, groundH } = {}) {
     railing(k0[0], k0[1], k0[0] + (k1[0] - k0[0]) * t0, k0[1] + (k1[1] - k0[1]) * t0);
     railing(k0[0] + (k1[0] - k0[0]) * t1, k0[1] + (k1[1] - k0[1]) * t1, k1[0], k1[1]);
   }
+  for (let z = -20; z <= 380; z += 27) { // overhead cables strung across the road, some with bunting
+    const rx = roadX(z); if (rx == null || (z > 322 && z < 356)) continue; const gy = G(rx, z);
+    for (const [dy, sg] of [[7.6, 0.7], [7.1, 0.9]]) b.add("wireBlack", Geo.tube(catenary([rx - 9, gy + dy, z], [rx + 9, gy + dy + 0.2, z + 1.5], sg, 14), 0.018, 4));
+    if (hi && (z / 27) % 2 < 1 && z > 100) { const pts = catenary([rx - 9, gy + 6.6, z + 0.5], [rx + 9, gy + 6.8, z + 2], 0.8, 24); pts.forEach(([x, y, zz], k) => { if (k % 1 === 0 && k < pts.length - 1) b.add(["umbR", "umbY", "umbG", "umbB", "saffron"][k % 5], { p: [-0.18, 0, 0, 0.18, 0, 0, 0, -0.35, 0], n: [0, 0, 1, 0, 0, 1, 0, 0, 1], u: [0, 1, 1, 1, 0.5, 0], i: [0, 2, 1] }, Tr(x, y, zz)); }); }
+  }
   for (let z = -40; z <= 240; z += 32) { const rx = roadX(z); if (rx != null && !(z > 20 && z < 50)) ornateLamp(rx + 7.4, z, 0, 2); }
 
   // ---------------------------------------------------------------- Kasba Ganpati entrance arch at the lane mouth
@@ -516,10 +546,11 @@ export function buildStreetscape(T, { quality = 1, facades, groundH } = {}) {
     // red pleated canopy over the passage just north of the temple front, with the hanging red lantern
     const cz = 328.8, cw = 5.0, cd = 8.5, top = G(fx - 4, cz) + 5.2;
     b.with([Tr(fx - cd / 2 + 0.6, top, cz)], () => {
-      b.add("redCloth", pleats(cd, cw, 16, 0.32), RY(PI / 2));
-      b.add("saffron", pleats(cd, cw, 16, 0.32), Tr(0, -0.02, 0), RY(PI / 2), S(1, 1, 0.98));
+      const sl = Math.atan2(1.0, cd);
+      b.add("redCloth", pleats(cd, cw, 30, 0.1), RZ(-sl));
+      b.add("saffron", Geo.panel(cd, cw), Tr(0, 0.12, cw / 2), RZ(-sl), RX(-PI / 2)); // backing sheet seen from above
       // scalloped valance along the road
-      for (let k = 0; k < 10; k++) b.add("redCloth", Geo.lathe([[0.001, 0], [0.26, 0.001]], 10, { arc: PI }), Tr(cd / 2, -0.35, -cw / 2 + 0.25 + k * 0.5), RY(PI / 2), RX(PI / 2));
+      for (let k = 0; k < 10; k++) b.add("redCloth", Geo.lathe([[0.001, 0], [0.26, 0.001]], 10, { arc: PI }), Tr(cd / 2, -0.75, -cw / 2 + 0.25 + k * 0.5), RY(PI / 2), RX(PI / 2));
       b.box("steel", 0.08, 0.08, cw, Tr(cd / 2, 0, 0));
       for (const s of [-1, 1]) b.add("steel", Geo.prism(0.06, 0.06, 5.2, 8), Tr(cd / 2, -5.2, s * cw / 2));
       // lantern (akash kandil)
@@ -543,6 +574,7 @@ export function buildStreetscape(T, { quality = 1, facades, groundH } = {}) {
         b.box("steel", sd, 0.08, 0.06, Tr(0, (eave + ridge) / 2 - 0.1, z), RZ(-Math.atan2(ridge - eave, sd)));
       }
       b.box("plaster", 0.15, ridge, len, Tr(-sd / 2 + 0.08, 0, 0));
+      for (const [pz, v] of [[-3.5, 3], [4.5, 1], [8.5, 0]]) b.add("flex", uv(Geo.panel(2.6, 0.9), 0, v / 4, 1, (v + 1) / 4), Tr(-sd / 2 + 0.17, 2.6, pz), RY(PI / 2));
       b.box("tile", sd, 0.12, len, Tr(0, 0, 0)); // raised floor
       // front boards
       b.add("boards", uv(Geo.panel(6.5, 0.85), 0, 0.75, 1, 1), Tr(sd / 2 + 0.08, eave - 0.9, 3.5), RY(PI / 2));
