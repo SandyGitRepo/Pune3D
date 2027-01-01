@@ -43,6 +43,7 @@ ROAD = {  # highway -> (width, type, footpaths)
 }
 roads = []        # [x1,z1,x2,z2,w,type]
 road_ways = []    # (node ids, w, type, fp, tags)
+CAR_FREE = Polygon(P["car_free"]) if P.get("car_free") else None
 for wid, (nds, t) in WY.items():
     hw = t.get("highway")
     if hw not in ROAD or t.get("area") == "yes": continue
@@ -50,6 +51,9 @@ for wid, (nds, t) in WY.items():
     if "lanes" in t and ty == 0:
         try: w = max(w, min(24, float(t["lanes"].split(";")[0]) * 3.3))
         except ValueError: pass
+    if CAR_FREE is not None and ty == 0:  # service lanes inside a park become footpaths (no cars, no bridge decks over its pond)
+        xy = way_xy(nds)
+        if len(xy) >= 2 and CAR_FREE.contains(LineString(xy).interpolate(0.5, normalized=True)): w, ty, fp = 3.0, 1, 0
     road_ways.append((nds, w, ty, fp, t))
 
 def clip_seg(x1, z1, x2, z2, h=HALF):
@@ -136,6 +140,10 @@ if wl:
     extra = wu.difference(have) if have is not None else wu
     for g in clipped([(extra, {"waterway": "river"})], AREA.buffer(P.get("water_pad", 320), join_style=2)):
         if g[0].area > 200: water_polys.append(g)
+if P.get("extra_water"):  # a hand-drawn pond replaces the OSM water pieces it overlaps
+    ew = unary_union([Polygon(r).buffer(25) for r in P["extra_water"]])
+    water_polys = [(p, t) for p, t in water_polys if not p.intersects(ew)]
+for ring in P.get("extra_water", []): water_polys.append((Polygon(ring), {"natural": "water", "water": "pond"}))
 water_polys = [(p.simplify(1.5), t) for p, t in water_polys]
 water_union = unary_union([p for p, _ in water_polys]) if water_polys else Polygon()
 
@@ -205,6 +213,8 @@ def gh(x, z):
     u = np.clip((np.asarray(x, float) - X0) / CELL, 0, NX - 1.001); v = np.clip((np.asarray(z, float) - Z0) / CELL, 0, NZ - 1.001)
     i = np.floor(u).astype(int); j = np.floor(v).astype(int); a = u - i; b = v - j
     return (H[j, i] * (1 - a) + H[j, i + 1] * a) * (1 - b) + (H[j + 1, i] * (1 - a) + H[j + 1, i + 1] * a) * b
+if P.get("pond_level") is not None and P.get("extra_water"):  # hand-drawn ponds come last in water_levels
+    meta["water_levels"][-len(P["extra_water"]):] = [P["pond_level"]] * len(P["extra_water"]); json.dump(meta, open(tp + ".json", "w"))
 WLEV = meta.get("water_levels") or []
 mapj["terrain"] = {"x0": X0, "z0": Z0, "cell": CELL, "nx": NX, "nz": NZ, "h": [round(float(v), 2) for v in H.ravel()]}
 
@@ -487,11 +497,14 @@ from shapely.prepared import prep
 blocked_p = prep(blocked)
 trees = []
 TREE_HALF = HALF + P.get("tree_pad", 150)
+THIN = (prep(Polygon(P["tree_thin"]["poly"])), P["tree_thin"]["keep"]) if P.get("tree_thin") else None  # e.g. a formal garden: keep a few big trees
+if P.get("extra_water"): blocked_p = prep(blocked.union(unary_union([Polygon(r).buffer(7) for r in P["extra_water"]])))
 TX0, TX1, TZ0, TZ1 = X0 + 24, X0 + (NX - 1) * CELL - 24, Z0 + 24, Z0 + (NZ - 1) * CELL - 24
 def try_tree(x, z, kind=None):
     if abs(x) > TREE_HALF or abs(z) > TREE_HALF: return
     if not (TX0 < x < TX1 and TZ0 < z < TZ1): return
     if blocked_p.contains(Point(x, z)): return
+    if THIN is not None and THIN[0].contains(Point(x, z)) and (math.sin(x * 12.9898 + z * 78.233) * 43758.5453) % 1 > THIN[1]: return
     trees.append((x, z, kind))
 for nid, (la, lo, t) in N.items():
     if t.get("natural") == "tree":
