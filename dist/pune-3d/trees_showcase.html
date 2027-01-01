@@ -84,11 +84,14 @@ addEventListener("unhandledrejection", (ev) => { const el = document.getElementB
 <script type="module">
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { createWindController } from "./trees/wind.js?v=47.2";
-import { SPECIES_LIST, buildTreeBySpecies } from "./trees/species.js?v=47.2";
-import { loadTreeGenSpecies } from "./trees/treegen.js?v=47.2";
+import { createWindController } from "./trees/wind.js?v=51.1";
+import { SPECIES_LIST, buildTreeBySpecies } from "./trees/species.js?v=51.1";
+import { loadTreeGenSpecies } from "./trees/treegen.js?v=51.1";
 const USE_TG = new URLSearchParams(location.search).get("tg") !== "0";
 window.__tgReady = 0;
+// ?hero=<key> shows one baked hero tree on its own (e.g. ?hero=wadabanyan)
+const HERO = new URLSearchParams(location.search).get("hero");
+const LIST = HERO ? [{ key: HERO, base: "banyan" }] : SPECIES_LIST;
 import { createFallingLeaves } from "./trees/falling_leaves.js?v=47.2";
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -162,9 +165,9 @@ function loadAll(v) {
   built = [];
   const allSpots = [];
   let singleTex = null, totalTris = 0;
-  SPECIES_LIST.forEach((sp, i) => {
-    const t = buildTreeBySpecies(THREE, wind, sp.key, v, "high");
-    t.group.position.set(XPOS[i], 0, ZPOS[i]);
+  LIST.forEach((sp, i) => {
+    const t = buildTreeBySpecies(THREE, wind, sp.base || sp.key, v, "high");
+    t.group.position.set(HERO ? 0 : XPOS[i], 0, HERO ? 0 : ZPOS[i]);
     if (USE_TG) loadTreeGenSpecies(THREE, wind, sp.key).then((r) => {
       const [wm, lm] = t.group.children;
       wm.geometry = r.near.wood; wm.material = r.mats.barkMat; wm.customDepthMaterial = r.mats.barkDepth;

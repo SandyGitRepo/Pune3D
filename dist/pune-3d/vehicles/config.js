@@ -12,23 +12,33 @@ export const VEHICLE_CONFIG = {
     narrowSpeedFactor: 0.58, // Slower in narrow old-city lanes
   },
   counts: {
-    // Active street vehicles (v47: more of them, now that they drive by the rules)
-    auto: 22,
-    hatch: 20,
-    sedan: 12,
-    suv4x4: 6,
-    supercar: 3,
+    // Active street vehicles. v49: mix from Pune street photos: mostly scooters, motorbikes and autos
+    auto: 28,
+    hatch: 14,
+    sedan: 10,
+    suv4x4: 8,
+    supercar: 1,
     bus: 5,
-    scooter: 22,
-    motorbike: 15,
-    bicycle: 9,
+    scooter: 34,
+    motorbike: 24,
+    bicycle: 7,
+  },
+  // Body variants drawn by the detailed (HD) near models; physics stays that of the base kind
+  variants: {
+    suv4x4: [["offroad5", 0.45], ["van", 0.2]],  // rest: classic boxy 4x4
+    hatch: [["csuv", 0.35]],
+    sedan: [["taxi", 0.4]],
   },
   // Bus hubs: extra city buses spawned around these points on that map (map x/z in metres)
   busHubs: {
     south: [{ name: "Swargate", x: 658.7, z: -40.7, r: 240, extra: 9 }],
   },
   colors: {
-    hatch:    [0xd9483b, 0xedeff2, 0x3b6ea5, 0xc7ccd1, 0x2e8b7a, 0xe8a33a],
+    hatch:    [0xedeff2, 0xc7ccd1, 0xd9483b, 0x5b6168, 0x3b6ea5, 0xf1f1ee, 0x8f2828],
+    offroad5: [0x1f2630, 0x2b2d30, 0x6b1d1d, 0xe8e8e4, 0x4a5a3a, 0x1f2630],
+    csuv:     [0xc9c9c5, 0x8a1c1c, 0x1d3f72, 0x2a2a2a, 0xe9e9e6, 0x6c737a],
+    taxi:     [0xf1f1ee],
+    van:      [0xf3f3f0, 0xe9eaec],
     sedan:    [0xeef0f2, 0x454c54, 0x23446e, 0x8f2828, 0xc2b9a7],
     suv4x4:   [0x2e6b3f, 0xd8c9a8, 0x7a2b26, 0x3d434a, 0x1f5f7a],
     supercar: [0xe6392e, 0xf2b705, 0x0ea5e9, 0x272a2e],

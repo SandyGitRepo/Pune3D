@@ -178,7 +178,16 @@ export function buildSignalVisuals(THREE, G, net, root) {
   for (const m of [poles, bands, hdm, visors, ...lamps]) { m.castShadow = m !== visors; m.receiveShadow = true; root.add(m); }
 
   // Painted stop lines + zebra crossings on each approach (slightly above the road)
-  const paintMat = new THREE.MeshStandardMaterial({ color: 0xf2efe6, roughness: 0.85, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+  // worn road paint: blotchy canvas so stop lines and zebras look faded and scuffed by tyres
+  let wornMap = null;
+  if (typeof document !== "undefined" && THREE.CanvasTexture) {
+    const c = document.createElement("canvas"); c.width = c.height = 128;
+    const x = c.getContext("2d"); x.fillStyle = "#d8d6cf"; x.fillRect(0, 0, 128, 128);
+    let sd = 7; const r = () => ((sd = (sd * 16807) % 2147483647) / 2147483647);
+    for (let i = 0; i < 260; i++) { const g = 70 + Math.floor(r() * 70); x.fillStyle = `rgba(${g},${g},${g + 4},${0.25 + r() * 0.5})`; x.beginPath(); x.ellipse(r() * 128, r() * 128, 2 + r() * 9, 1 + r() * 4, r() * 3, 0, 7); x.fill(); }
+    wornMap = new THREE.CanvasTexture(c); wornMap.wrapS = wornMap.wrapT = THREE.RepeatWrapping; if (THREE.SRGBColorSpace) wornMap.colorSpace = THREE.SRGBColorSpace;
+  }
+  const paintMat = new THREE.MeshStandardMaterial({ color: 0xcfccc2, map: wornMap, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
   const stripeG = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
   const paints = [];
   for (const h of heads) {

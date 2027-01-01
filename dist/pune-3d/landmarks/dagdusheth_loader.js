@@ -8,8 +8,9 @@
 // classes it bundles (Group, Mesh, BufferGeometry, ...), the camera, controls and renderer.
 import { buildShaniwarWada } from "./shaniwarwada.js?v=48.3";
 import { buildDagdushethMandir } from "./dagdusheth_mandir.js?v=48.3";
-import { initTerrainGround } from "../terrain/terrain_ground.js?v=46.2";
-import { initPlaceLandmarks } from "./places_loader.js?v=47.0";
+import { initTerrainGround } from "../terrain/terrain_ground.js?v=51.5";
+import { initPlaceLandmarks } from "./places_loader.js?v=51.4";
+import { buildStreetscape } from "./streetscape.js?v=49.0";
 
 const HIDE_WADA = new Set(["Wada_Walls", "Wada_Bastions", "Wada_Parapet", "Wada_Details", "Gate_Block", "Gate_Doors", "Gate_Minor", "Gate_Nagarkhana", "Gate_Ornament", "Grounds_Palace", "Grounds_Fountains"]);
 const HIDE_MANDIR = new Set(["Grounds_Dagdusheth", "Statue_Ganesha", "Statue_Ganesha_Fine"]);
@@ -76,10 +77,32 @@ function initLandmarks(T, { scene, camera, controls, renderer, getNight, place }
 
   // cut the ground open over sunken parts of the HD model: clip the ground materials found under them to a box
   const holed = new Set();
+  // v51.1: each mesh is ray-tested once. Before, every call (every 20 frames for 2 minutes) re-tested all
+  // the city's meshes, which cost 0.5-2 s of frozen page each time.
+  const holeChecked = new WeakSet();
   const cutHoles = () => {
     if (!holes.length || !T.Plane || !T.Vector3 || !T.Raycaster || !renderer) return;
     const mine = new Set(); for (const g of state.groups) g.traverse((o) => mine.add(o));
-    const targets = []; scene.traverse((o) => { if (o.isMesh && !mine.has(o) && !o.isInstancedMesh) targets.push(o); });
+    // v51.3: only meshes whose bounding sphere reaches a hole at ground level get ray-tested (before, every city mesh,
+    // vehicle and person was ray-tested 25 times per hole: ~1.6 s of frozen page). Moving vehicles/crowd are skipped.
+    const moving = new Set(); for (const c of scene.children) if (c.name === "wada-real-vehicles" || c.name === "wada-crowd-system") c.traverse((o) => moving.add(o));
+    const cen = new T.Vector3();
+    const nearHole = (o) => {
+      const g = o.geometry; if (!g || !g.attributes || !g.attributes.position) return false;
+      if (!g.boundingSphere) g.computeBoundingSphere();
+      const bs = g.boundingSphere; if (!bs) return true;
+      cen.copy(bs.center).applyMatrix4(o.matrixWorld);
+      const r = bs.radius * (o.matrixWorld.getMaxScaleOnAxis ? o.matrixWorld.getMaxScaleOnAxis() : 1);
+      if (!Number.isFinite(r)) return true;
+      if (cen.y - r > 0.7 || cen.y + r < -0.8) return false;
+      for (const [x0, z0, x1, z1] of holes) {
+        const dx = Math.max(x0 - cen.x, 0, cen.x - x1), dz = Math.max(z0 - cen.z, 0, cen.z - z1);
+        if (dx * dx + dz * dz <= r * r) return true;
+      }
+      return false;
+    };
+    const targets = []; scene.traverse((o) => { if (o.isMesh && !mine.has(o) && !moving.has(o) && !o.isInstancedMesh && !holeChecked.has(o)) { holeChecked.add(o); if (nearHole(o)) targets.push(o); } });
+    if (!targets.length) return;
     const rc = new T.Raycaster(), down = new T.Vector3(0, -1, 0);
     for (const [x0, z0, x1, z1] of holes) {
       const planes = [new T.Plane(new T.Vector3(-1, 0, 0), x0), new T.Plane(new T.Vector3(1, 0, 0), -x1), new T.Plane(new T.Vector3(0, 0, -1), z0), new T.Plane(new T.Vector3(0, 0, 1), -z1)];
@@ -95,6 +118,7 @@ function initLandmarks(T, { scene, camera, controls, renderer, getNight, place }
       }
     }
     renderer.localClippingEnabled = true;
+    console.info(`landmarks: ground cut: ${targets.length} meshes ray-tested, ${holed.size} materials clipped`);
   };
 
   const t0 = performance.now();
@@ -105,7 +129,8 @@ function initLandmarks(T, { scene, camera, controls, renderer, getNight, place }
     console.info(`landmarks: Shaniwar Wada HD built, ${Math.round(w.tris / 1000)}k triangles, ${w.group.children.length} meshes`);
   } catch (e) { console.warn("Shaniwar Wada HD skipped:", e); }
   const t1 = performance.now();
-  try {
+  // v51.1: the temple and the ground cut are built in later tasks, so the page never freezes for the whole set at once
+  const buildMandir = () => { const t1 = performance.now(); try {
     const d = buildDagdushethMandir(T, { quality: q, onTextures: () => { if (renderer) renderer.shadowMap.needsUpdate = true; } });
     // Grounds_Dagdusheth centre; the front faces +x (the road). Stand on the lowest ground under the plinth.
     let gy = 0;
@@ -118,10 +143,26 @@ function initLandmarks(T, { scene, camera, controls, renderer, getNight, place }
     scene.add(d.group); state.groups.push(d.group); state.mats.push(d.mats); state.mandir = d;
     console.info(`landmarks: Dagdusheth Mandir HD built, ${Math.round(d.tris / 1000)}k triangles, ${d.group.children.length} meshes`);
   } catch (e) { console.warn("Dagdusheth Mandir HD skipped:", e); }
-  console.info(`landmarks: built in ${Math.round(t1 - t0)} + ${Math.round(performance.now() - t1)} ms`);
+  console.info(`landmarks: Dagdusheth built in ${Math.round(performance.now() - t1)} ms`);
+  hide(); if (renderer) renderer.shadowMap.needsUpdate = true; };
+  console.info(`landmarks: Shaniwar Wada built in ${Math.round(t1 - t0)} ms`);
+  setTimeout(buildMandir, 40);
+  // v49: the street from Shaniwar Wada to Dagdusheth (shopfronts, Kasba Ganpati arch, temple forecourt); ?street=0 = off
+  if (new URLSearchParams(location.search).get("street") !== "0") {
+    fetch(new URL("./streetscape_facades.json?v=49.0", import.meta.url)).then((r) => r.json()).catch(() => ({ fronts: [] })).then((facades) => {
+      try {
+        const t2 = performance.now();
+        const s = buildStreetscape(T, { quality: q, facades, groundH: window.__groundH });
+        scene.add(s.group); state.groups.push(s.group); state.mats.push(s.mats); state.lastNight = -1;
+        try { window.__wadaStreet = { stalls: s.stalls, group: s.group }; } catch {}
+        if (renderer) renderer.shadowMap.needsUpdate = true;
+        console.info(`landmarks: Streetscape HD built, ${Math.round(s.tris / 1000)}k triangles, ${s.group.children.length} meshes, ${s.bays} shop bays, ${Math.round(performance.now() - t2)} ms`);
+      } catch (e) { console.warn("Streetscape HD skipped:", e); }
+    });
+  }
   hide();
   try { clipInterior(); } catch (e) { console.warn("fence clip skipped:", e); }
-  try { scene.updateMatrixWorld(true); cutHoles(); } catch (e) { console.warn("ground hole skipped:", e); }
+  setTimeout(() => { try { scene.updateMatrixWorld(true); cutHoles(); } catch (e) { console.warn("ground hole skipped:", e); } }, 80);
   if (renderer) renderer.shadowMap.needsUpdate = true;
   try { window.__wadaHD = { scene, camera, controls, renderer, groups: state.groups }; } catch {}
 

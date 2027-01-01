@@ -9,7 +9,7 @@
 //  - the tall free-standing red signboard (cream and gold arched frame, five lines of white letters) at the south end.
 // Built in the facade frame of dagdusheth_mandir.js: local +x runs along the front toward the north (-z world),
 // local +z points to the street. The wall face is at z = D/2.
-import { Geo, M4, lowGeo, catenary } from "./heritage_kit.js?v=48.3";
+import { Geo, M4, lowGeo, catenary } from "./heritage_kit.js?v=51.3";
 
 const { T: Tr, RY, RX, RZ, S } = M4;
 const PI = Math.PI;

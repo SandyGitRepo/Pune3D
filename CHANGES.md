@@ -1,3 +1,19 @@
+# v49: Pune street life for vehicles (parked rows, waiting autos, new vehicle types, worn paint)
+
+Changed files in `dist/pune-3d/` (deploy = copy these over the live folder):
+- `index.html` (cache-bust `viewer.js?v=49.0`), `viewer.js` (one string: `vehicles/system.js?v=49.0`)
+- `vehicles/street_parking.js` (new), `vehicles/hd_models.js`, `vehicles/system.js`, `vehicles/config.js`, `vehicles/traffic_core.js`, `vehicles_hd_showcase.html`
+
+What is in it (from Sandeep's Street View shots of Shivaji Road by Shaniwar Wada and the Dagdusheth front):
+- **Parked two-wheelers:** rows of scooters and motorbikes parked at about 47 degrees, rear wheel to the kerb, leaning on side stands, along shop fronts of the wide roads (about 560 in the old city). Instanced per 100 m cell and shown within 170 m of the camera.
+- **Waiting autos:** clusters of 2-3 auto-rickshaws (drivers inside, a few green-hood CNG autos) at the kerb.
+- **Cars by the fort railing:** sedans, hatches and off-roaders parked along the Shaniwar Wada railing (uses the map's fort outline).
+- Parked vehicles are obstacles for moving traffic.
+- **New vehicle types** (original designs, no brand copies): 5-door off-roader (boxy roof, flared arches, tailgate spare, two-tone alloys), compact SUV, white app taxi with a yellow plate, large white van. They are body variants of the 4x4, hatch and sedan.
+- **Traffic mix:** mostly scooters (34), motorbikes (24) and autos (28); fewer cars (132 vehicles).
+- **Worn paint:** zebras and stop lines are scuffed and faded; the old-city white road markings are faded.
+- Checked: audit 0 overlaps, 0 people hit, 0 red-light runs; traffic update 3.3 ms median.
+
 # v47.1: hyper-detailed vehicles (procedural near LOD, CSP-safe)
 
 Changed files in `dist/pune-3d/` (deploy = copy these over the live folder):
@@ -73,6 +89,15 @@ What is in it:
 # v45 six visual layers (local only, not deployed; awaiting browser check)
 
 Open `v45/` (use `?layers=0`..`6` to compare layers, `?monsoon=1` to start in monsoon).
+
+## v51.3 (tree fix)
+- Wada banyan moved off Shivaji Road: it now stands inside the fort railing (x 80.6, z -54.7), turned so its root flare faces the wall. Earlier it stood at x 86, on the carriageway where cars park.
+- `city_hook.js` now leaves out any tree whose trunk is more than 0.4 m inside a map road (type 0), so vehicles never pass through trunks: 43 across Pashan, FTII and University, none in the other maps. viewer.js loads city_hook.js?v=51.3.
+
+## v48.2 (unreleased): Shaniwar Wada banyan
+- **Hero tree** (`trees/tg/wadabanyan`, `HERO_TREES` in `trees/city_hook.js`): the old fig/banyan on Shivaji Road outside Shaniwar Wada's east wall, recreated from Sandeep's Street View photo (Dec 2025). TreeGen Studio Sacred Fig base (18 m, thick trunk) plus `tools/treegen/hero.mjs`: curtain of about 500 hanging aerial roots, 26 root strands wrapped round the trunk, lime-wash white band on the lower trunk. Stands on the pavement against the fort railing at x 86, z -54.7 (replaces Prop_Tree_broad_9). About 80k triangles, 2.3 MB, one instance. Re-bake: `node export.mjs <tg dir> wadabanyan`.
+- **Street trees** from the same spot looking south (`STREET_TREES`): a big neem and a slim amaltas on the shop side, rain tree, neem and peepal canopy along the fort side.
+- `trees_showcase.html?hero=wadabanyan` shows the hero tree on its own.
 
 ## v46.2 — ground surfaces and basalt rocks
 
