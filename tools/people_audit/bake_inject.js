@@ -53,7 +53,9 @@ window.__bakeWalk = () => {
     const H = S.hits(m.x, m.z), ref = m.y;
     let top = null;
     for (const h of H) { if (h.water || h.ny < UP) continue; if (h.y > ref + 4.5 || h.y < ref - 10) continue; top = h; break; }
-    if (!top || waterAbove(H, top.y)) { still[m.pi] = null; sDrop++; continue; }
+    if (!top) top = H.find((h) => !h.water && h.ny >= UP) || null; // far off (e.g. generated maps): the top walkable surface
+    if (!top) continue;                                               // nothing under them at all: leave as is
+    if (waterAbove(H, top.y)) { still[m.pi] = null; sDrop++; continue; }
     still[m.pi] = Math.round(top.y * 100) / 100; sFix++; if (Math.abs(top.y - ref) > 0.5) sBig++;
   }
   const bin = new Uint8Array((ne + 1) * 4 + ne * 8 + hs.length * 2);
