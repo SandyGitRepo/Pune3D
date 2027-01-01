@@ -3,6 +3,29 @@ cams: eye/target [x, height above ground, z] (rel=True). clear: [x, z, r] circle
 dropped because an HD landmark is built there in the browser."""
 
 PLACES = {
+    "alandi": {
+        "lat": 18.67687, "lon": 73.89666, "half": 750,
+        "en": "Alandi, Sant Dnyaneshwar Samadhi", "old": "AlandiTemple", "mr": "आळंदी, संत ज्ञानेश्वर समाधी",
+        "landmarks": [{"name": "Dnyaneshwar Samadhi Mandir", "x": 0.0, "z": -10.0}, {"name": "Indrayani Ghat", "x": -95.0, "z": 20.0}],
+        "clear": [[0, -12, 30], [-38, -13, 13], [-50, -16, 10], [-77, 2, 26], [-100, -18, 16], [-60, 30, 12], [-90, 45, 14], [-150, 76, 14], [-178, 90, 12]], "no_trees": [[-77, 2, 30], [-100, -20, 18], [-60, 32, 14], [-95, 50, 16], [-150, 76, 16], [-180, 92, 12], [-11, -11, 24]], "flatten": [[0, -11, 26, 28, 0]],
+        "cams": [
+            {"name": "Cam_Aerial", "eye": [-560, 320, 520], "target": [-40, 0, 0]},
+            {"name": "Cam_Bridge", "eye": [-140, -1.5, 74], "target": [-10, 9, -12], "rel": False},
+            {"name": "Cam_Mahadwar", "eye": [-36, 1.7, -12.5], "target": [-18, 6, -11]},
+            {"name": "Cam_Ghat", "eye": [-95.5, -1.7, -32.6], "target": [-55, -3, 25], "rel": False},
+            {"name": "Cam_StreetView", "eye": [-6, 1.7, -8], "target": [9, 9, -11]},
+        ],
+        "palette": [0xe9dfc6, 0xf3c9a0, 0xcfe0d2, 0xf2d27a, 0xe6b9c9, 0xbfd3e6, 0xf1ece0, 0xe9a98a],
+        "avenue": 0.5, "open_trees": 1200, "palms": 0.06, "people": 300, "leash": 420, "max_trees": 2000,
+        "boards": [],
+        "blurb": "The pilgrim town on the Indrayani where Sant Dnyaneshwar took samadhi in 1296: the dark stone spire and pillared hall of his temple, the Mahadwar, stepped ghats, orange boats and the old arched bridge",
+        "start": "bridge",
+        "views": [["bridge", "Cam_Bridge", "From the bridge at sunrise"], ["mahadwar", "Cam_Mahadwar", "The Mahadwar"], ["ghat", "Cam_Ghat", "Along the ghats"], ["aerial", "Cam_Aerial", "Whole area"]],
+        "stops": [{"land": "Dnyaneshwar Samadhi Mandir", "mr": "संत ज्ञानेश्वर समाधी मंदिर", "en": "Sant Dnyaneshwar Samadhi Mandir", "bearing": 180, "r": 60, "h": 20,
+                   "note": "Dnyaneshwar, who wrote the Dnyaneshwari commentary on the Gita in Marathi, took sanjeevan samadhi here at 21 in 1296. Each year the Ashadhi wari palkhi sets out from Alandi for Pandharpur with lakhs of varkaris."},
+                  {"land": "Indrayani Ghat", "mr": "इंद्रायणी घाट", "en": "Indrayani ghats", "bearing": 45, "r": 70, "h": 18,
+                   "note": "Stone ghats step down to the Indrayani below the temple; pilgrims bathe here, and boats ferry people along the river."}],
+    },
     "chinchwad": {
         "lat": 18.62639, "lon": 73.77832, "half": 750,
         "en": "Chinchwad, Morya Gosavi Temple", "old": "MoryaGosavi", "mr": "चिंचवड, मोरया गोसावी मंदिर",
