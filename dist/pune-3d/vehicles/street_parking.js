@@ -1,12 +1,12 @@
 // Pune 3D street parking (v49): rows of scooters and motorbikes parked at an angle along shop
 // fronts, auto-rickshaws waiting at the kerb, and cars parked along the Shaniwar Wada railing.
 // Everything is instanced from the HD vehicle models (one InstancedMesh per material group per
-// 100 m cell), shown only near the camera. Parked spots are also registered as obstacles.
+// 50 m cell), shown only near the camera; light proxies further out (v51.2). Parked spots are also registered as obstacles.
 
 import { hdStaticParts } from "./hd_models.js?v=49.0";
 import { asphaltHalf } from "./traffic_core.js?v=49.0";
 
-const CELL = 100;
+const CELL = 50;
 const rnd = (() => { let s = 20270101; return () => ((s = (s * 1103515245 + 12345) >>> 0) / 4294967296); })();
 
 // distance from (x, z) to a closed polygon [x0,z0,x1,z1,...] and whether it lies inside
@@ -105,8 +105,45 @@ export function buildStreetParking(THREE, { graph: G, root, parkedArray, fortPol
     offroad5: [0x1f2630, 0x2b2d30, 0xe8e8e4],
   };
   const MODEL = { scooter: ["scooter", 0.13], motorbike: ["motorbike", 0.15], auto: ["auto", 0], carSedan: ["sedan", 0], carHatch: ["hatch", 0], offroad5: ["offroad5", 0] };
+  // v51.2: full HD models only within NEAR_R of the camera (50 m cells); further out, up to showR, each parked
+  // vehicle is a light proxy (body, glass and wheel blocks, ~40 triangles instead of ~2,500) in one instanced
+  // mesh per kind. Before, every parked vehicle in 170 m+ used the HD model: 1.3 million triangles.
+  const NEAR_R = opts.nearRadius || 55;
   const cells = new Map();
   const dummy = new THREE.Object3D(), col = new THREE.Color();
+  const far = [];
+  const spotColor = (k, kind, sp) => { const p = PAL[k]; return p[Math.floor(sp.col * p.length) % p.length]; };
+  function proxyGeo(st, kind) {
+    const two = kind === "scooter" || kind === "motorbike";
+    const box = (g) => { g.computeBoundingBox(); return g.boundingBox.clone(); };
+    const parts = [];
+    const paint = st.groups.get("paint") || st.groups.get("hood"), dark = st.groups.get("dark"), glass = st.groups.get("glass");
+    const car = !two && kind !== "auto" && glass;
+    if (paint) { const b = box(paint); if (car) b.max.y = b.min.y + (b.max.y - b.min.y) * 0.6; parts.push([b, 0xffffff, 0.96]); }
+    if (car) { const b = box(glass); parts.push([b, 0x27323b, 0.92]); }
+    if (dark) { const b = box(dark); b.max.y = Math.min(b.max.y, b.min.y + 0.5); parts.push([b, 0x1b1d20, 1]); }
+    const P = [], N = [], C = [];
+    for (const [b, hex, shrink] of parts) {
+      const sx = (b.max.x - b.min.x) * shrink, sy = b.max.y - b.min.y, sz = (b.max.z - b.min.z) * shrink;
+      if (!(sx > 0 && sy > 0 && sz > 0)) continue;
+      const g = new THREE.BoxGeometry(sx, sy, sz).toNonIndexed();
+      g.translate((b.min.x + b.max.x) / 2, (b.min.y + b.max.y) / 2, (b.min.z + b.max.z) / 2);
+      col.setHex(hex);
+      const pa = g.attributes.position.array, na = g.attributes.normal.array;
+      for (let i = 0; i < pa.length; i += 3) { P.push(pa[i], pa[i + 1], pa[i + 2]); N.push(na[i], na[i + 1], na[i + 2]); C.push(col.r, col.g, col.b); }
+      g.dispose();
+    }
+    if (!P.length) return null;
+    // the classes handed to this module have no BufferGeometry: borrow it from a box
+    const tmp = new THREE.BoxGeometry(1, 1, 1).toNonIndexed(), BG = tmp.constructor, BA = tmp.attributes.position.constructor;
+    tmp.dispose();
+    const g = new BG();
+    g.setAttribute("position", new BA(new Float32Array(P), 3));
+    g.setAttribute("normal", new BA(new Float32Array(N), 3));
+    g.setAttribute("color", new BA(new Float32Array(C), 3));
+    return g;
+  }
+  const proxyMat = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.6, metalness: 0.15 });
   for (const [k, list] of Object.entries(spots)) {
     if (!list.length) continue;
     const [kind, lean] = MODEL[k];
@@ -117,13 +154,14 @@ export function buildStreetParking(THREE, { graph: G, root, parkedArray, fortPol
     for (const [ck, arr] of byCell) {
       if (!cells.has(ck)) { const g = new THREE.Group(); g.visible = false; root.add(g); const [cx, cz] = ck.split(",").map(Number); cells.set(ck, { g, x: (cx + 0.5) * CELL, z: (cz + 0.5) * CELL }); }
       const cell = cells.get(ck);
+      for (const sp of arr) sp.cell = cell;
       for (const [grp, geo] of st.groups) {
         const im = new THREE.InstancedMesh(geo, mats[grp] || mats.dark, arr.length);
         im.castShadow = grp !== "glass"; im.receiveShadow = true;
         arr.forEach((sp, i) => {
           dummy.position.set(sp.x, sp.y, sp.z); dummy.rotation.set(0, sp.yaw, 0); dummy.updateMatrix();
           im.setMatrixAt(i, dummy.matrix);
-          if (grp === "paint") { const p = PAL[k]; im.setColorAt(i, col.setHex(p[Math.floor(sp.col * p.length) % p.length])); }
+          if (grp === "paint") im.setColorAt(i, col.setHex(spotColor(k, kind, sp)));
           if (grp === "hood" && kind === "auto") im.setColorAt(i, col.setHex(sp.col < 0.8 ? 0xf2c21a : 0x2f6b3a)); // a few green-hood CNG autos
         });
         if (im.instanceColor) im.instanceColor.needsUpdate = true;
@@ -131,13 +169,46 @@ export function buildStreetParking(THREE, { graph: G, root, parkedArray, fortPol
         cell.g.add(im);
       }
     }
+    const pg = proxyGeo(st, kind);
+    if (pg) {
+      const im = new THREE.InstancedMesh(pg, proxyMat, list.length);
+      im.castShadow = false; im.receiveShadow = true; im.frustumCulled = false; im.count = 0;
+      const mats16 = new Float32Array(list.length * 16);
+      list.forEach((sp, i) => {
+        dummy.position.set(sp.x, sp.y, sp.z); dummy.rotation.set(0, sp.yaw, 0); dummy.updateMatrix();
+        dummy.matrix.toArray(mats16, i * 16);
+        im.setColorAt(i, col.setHex(kind === "auto" ? 0xf2c21a : spotColor(k, kind, sp)));
+      });
+      root.add(im);
+      far.push({ im, list, mats16, colors: im.instanceColor.array.slice() });
+    }
   }
+  let lastX = 1e9, lastZ = 1e9;
   const stats = { bikes: nB, autos: nA, cars: nC, cells: cells.size };
   return {
     stats,
     update() {
       const c = camera.position;
-      for (const cell of cells.values()) cell.g.visible = Math.hypot(cell.x - c.x, cell.z - c.z) < showR + CELL * 0.71;
+      if (Math.hypot(c.x - lastX, c.z - lastZ) < 4) return;
+      lastX = c.x; lastZ = c.z;
+      for (const cell of cells.values()) cell.g.visible = Math.hypot(cell.x - c.x, cell.z - c.z) < NEAR_R + CELL * 0.71;
+      const r2 = showR * showR;
+      for (const f of far) {
+        const m = f.im.instanceMatrix.array, ca = f.im.instanceColor.array;
+        let n = 0;
+        for (let i = 0; i < f.list.length; i++) {
+          const sp = f.list[i];
+          if (sp.cell.g.visible) continue;
+          const dx = sp.x - c.x, dz = sp.z - c.z;
+          if (dx * dx + dz * dz > r2) continue;
+          m.set(f.mats16.subarray(i * 16, i * 16 + 16), n * 16);
+          ca[n * 3] = f.colors[i * 3]; ca[n * 3 + 1] = f.colors[i * 3 + 1]; ca[n * 3 + 2] = f.colors[i * 3 + 2];
+          n++;
+        }
+        f.im.count = n;
+        f.im.instanceMatrix.needsUpdate = true;
+        f.im.instanceColor.needsUpdate = true;
+      }
     },
   };
 }

@@ -22,7 +22,7 @@ import {
   computeCurvature, trimPath, samplePath, idm, B_EMERG, laneOffset,
 } from "./traffic_core.js?v=49.0";
 import { buildHDVehicle, hdSupported, hdPrewarm } from "./hd_models.js?v=49.0";
-import { buildStreetParking } from "./street_parking.js?v=49.0";
+import { buildStreetParking } from "./street_parking.js?v=51.2";
 
 export function initVehicleSystem(THREE, ctx) {
   const { scene, camera, controls, graph, parkedArray, wadaPush, wadaFencePush, isEdgeBlocked, getWalkPos, getNight, getPreset, getPedestrians, getCrowdObstacles, gltfLoader, isWalkMode, setWalkMode } = ctx;
