@@ -292,7 +292,9 @@ vec3 treeExtraLight(vec3 albedo, vec3 nView, vec3 wPos, float ao, float isLeaf) 
 export function patchTreeMaterial(THREE, mat, wind, speciesKey = "neem", options = {}) {
   const sp = SPECIES_WIND[speciesKey] || SPECIES_WIND.neem;
   const isLeaf = !!options.isLeaf;
-  const key = `wada-tree2-${speciesKey}-${isLeaf ? "leaf" : "bark"}-${options.depth ? "d" : "c"}`;
+  // One shader per leaf/bark/depth variant, shared by all species: the species values are uniforms,
+  // so a per-species key only made the GPU compile the same program 20 times.
+  const key = `wada-tree2-${isLeaf ? "leaf" : "bark"}-${options.depth ? "d" : "c"}`;
 
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, wind.uniforms, {

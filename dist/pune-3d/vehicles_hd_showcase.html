@@ -20,7 +20,7 @@
 <script type="module">
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { buildHDVehicle } from "./vehicles/hd_models.js?v=47.2";
+import { buildHDVehicle } from "./vehicles/hd_models.js?v=49.0";
 
 const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
 renderer.setPixelRatio(Math.min(2, devicePixelRatio));
@@ -51,10 +51,10 @@ const ground = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.MeshS
 ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
 
 const q = new URLSearchParams(location.search);
-const KINDS = [["hero", 0x2b3a2a], ["suv4x4", 0x7c1f1c], ["hatch", 0xc4302b], ["sedan", 0x1d3f72], ["supercar", 0xf2a20c], ["auto", null], ["bus", 0x2d6bb5], ["scooter", 0x3b7dd8], ["motorbike", 0x151515]];
+const KINDS = [["offroad5", 0x1f2630], ["csuv", 0xc9c9c5], ["taxi", 0xf1f1ee], ["van", 0xf3f3f0], ["hero", 0x2b3a2a], ["suv4x4", 0x7c1f1c], ["hatch", 0xc4302b], ["sedan", 0x1d3f72], ["supercar", 0xf2a20c], ["auto", null], ["bus", 0x2d6bb5], ["scooter", 0x3b7dd8], ["motorbike", 0x151515]];
 const rigs = [];
 let x = -14;
-const spacing = { hero: 5.5, suv4x4: 5.5, hatch: 4.6, sedan: 5.2, supercar: 5.2, auto: 3.6, bus: 11.5, scooter: 2.4, motorbike: 2.4 };
+const spacing = { offroad5: 5.5, csuv: 5, taxi: 5.2, van: 6.5, hero: 5.5, suv4x4: 5.5, hatch: 4.6, sedan: 5.2, supercar: 5.2, auto: 3.6, bus: 11.5, scooter: 2.4, motorbike: 2.4 };
 const only = q.get("kind");
 for (const [k, col] of KINDS) {
   if (only && only !== k) continue;

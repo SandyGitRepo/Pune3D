@@ -13,15 +13,17 @@
 //   - Auto-scales shadows, dust, and distant vehicle count if FPS dips; prefers-reduced-motion aware
 //   Audit tool: tools/vehicle_audit (counts overlaps, people hit, footpath use, jumps, red-light runs)
 
-import { VEHICLE_CONFIG } from "./config.js?v=47.2";
+import { VEHICLE_CONFIG } from "./config.js?v=49.0";
 import { getVehicleTextures } from "./textures.js?v=45.25";
 import { buildBoxy4x4, buildAuto, buildCar, buildBus, buildTwoWheeler } from "./models.js?v=45.25";
 import { loadVehicleGLB, mapKindToGlbKey, attachGlbToVehicle } from "./glb_loader.js?v=45.25";
 import {
   KIND_PHYS, TWO_WHEEL, roadLimit, buildNetwork, buildSignalVisuals, signalState, makePath, extendPath,
   computeCurvature, trimPath, samplePath, idm, B_EMERG, laneOffset,
-} from "./traffic_core.js?v=47.0";
-import { buildHDVehicle, hdSupported, hdPrewarm } from "./hd_models.js?v=47.2";
+} from "./traffic_core.js?v=49.0";
+import { buildHDVehicle, hdSupported, hdPrewarm } from "./hd_models.js?v=49.0";
+import { buildStreetParking } from "./street_parking.js?v=51.3";
+import { buildFarMerge, farMaterials } from "./far_merge.js?v=51.2";
 
 export function initVehicleSystem(THREE, ctx) {
   const { scene, camera, controls, graph, parkedArray, wadaPush, wadaFencePush, isEdgeBlocked, getWalkPos, getNight, getPreset, getPedestrians, getCrowdObstacles, gltfLoader, isWalkMode, setWalkMode } = ctx;
@@ -32,6 +34,8 @@ export function initVehicleSystem(THREE, ctx) {
   // Hyper-detailed procedural near LOD (hd_models.js); ?hd=0 falls back to the old near GLBs
   const HD_ON = !(typeof location !== "undefined" && /[?&]hd=0\b/.test(location.search));
   const HD_RADIUS = 32, HD_MAX = 10;
+  const FAR_R = window.__quality?.fast ? 40 : 60, FAR_ON = !/[?&#]farlod=0\b/.test(location.search + location.hash);
+  let farBuilt = 0;
   let hdBuiltThisFrame = 0, hdShown = 0;
   const tex = getVehicleTextures(THREE, cfg.hero.plateText, cfg.hero.spareNumber);
 
@@ -181,10 +185,15 @@ export function initVehicleSystem(THREE, ctx) {
         if (wadaPush) { const q = { x: p.x, z: p.z }; if (wadaPush(q, model.halfW + 1.15) && Math.hypot(q.x - p.x, q.z - p.z) < 2.8) { p.x = q.x; p.z = q.z; } }
         return p;
       };
+      // HD body variant (off-roader, van, compact SUV, taxi) drawn over the base kind's physics
+      const vars = cfg.variants && cfg.variants[kind];
+      if (vars) { let r = Math.random(); for (const [vk, w] of vars) { if (r < w) { vObj.hdKind = vk; break; } r -= w; } }
+      if (vObj.hdKind === "van") { model.halfL = 2.78; model.halfW = 1.04; model.body.scale.set(1.2, 1.18, 1.07); }
       if (kind === "hero") vObj.tintColor = cfg.hero.bodyColor;
       else if (kind === "hatch" || kind === "sedan" || kind === "supercar") vObj.tintColor = cfg.colors[kind][i % cfg.colors[kind].length];
       else if (kind === "suv4x4") vObj.tintColor = cfg.colors.suv4x4[i % cfg.colors.suv4x4.length];
       else if (kind === "scooter" || kind === "motorbike") { const pal = cfg.colors[kind === "motorbike" ? "bike" : kind]; vObj.tintColor = pal[i % pal.length]; }
+      if (vObj.hdKind && cfg.colors[vObj.hdKind]) { const pal = cfg.colors[vObj.hdKind]; vObj.tintColor = pal[i % pal.length]; }
       vObj.pool = pool;
       if (!pickSpawn(vObj, (nearPool.length && (hub || i % 2 === 0)) ? nearPool : pool) && !pickSpawn(vObj, pool)) {
         root.remove(model.root); continue;
@@ -207,7 +216,43 @@ export function initVehicleSystem(THREE, ctx) {
   const place = (typeof location !== "undefined" && new URLSearchParams(location.search).get("place")) || "oldcity";
   for (const hub of (cfg.busHubs && cfg.busHubs[place]) || []) spawns("bus", hub.extra, hub);
   vehicles.forEach((v, i) => { v.id = i; });
-  if (HD_ON) hdPrewarm(THREE, ["hero", ...new Set(vehicles.map((v) => v.kind))]);
+  // Worn, faded white road paint (the Grounds_Street markings look brand new otherwise)
+  let markingsFaded = false, markTry = 0;
+  function fadeRoadMarkings(sc) {
+    let done = false;
+    sc.traverse((o) => {
+      if (!o.isMesh || !/^Grounds_Street/.test(o.name + " " + (o.parent?.name || ""))) return;
+      const c = o.geometry?.attributes?.color, p = o.geometry?.attributes?.position;
+      if (!c || !p || o.geometry.userData.faded) return;
+      for (let i = 0; i < c.count; i++) {
+        const r = c.getX(i), g = c.getY(i), b = c.getZ(i);
+        if (r > 0.7 && g > 0.7 && b > 0.66 && Math.abs(r - b) < 0.09) {
+          const tri = Math.floor(i / 3), h = Math.abs(Math.sin(tri * 12.9898 + p.getX(i) * 0.37) * 43758.5453) % 1;
+          const k = 0.38 + 0.3 * h; // how much paint is left
+          c.setXYZ(i, 0.3 + (r - 0.3) * k, 0.3 + (g - 0.3) * k, 0.31 + (b - 0.31) * k);
+        }
+      }
+      c.needsUpdate = true; o.geometry.userData.faded = true; done = true;
+    });
+    return done;
+  }
+
+  // Parked two-wheeler rows, waiting autos and railing-side cars (instanced, near the camera only)
+  let parking = null;
+  if (HD_ON && parkedArray) {
+    const placeId = (typeof location !== "undefined" && new URLSearchParams(location.search).get("place")) || "oldcity";
+    const build = (fortPoly) => {
+      try {
+        parking = buildStreetParking(THREE, {
+          graph, root, parkedArray, camera, fortPoly,
+          shopTest: wadaPush ? (q) => wadaPush({ x: q.x, z: q.z }, 1.6) : null,
+        });
+      } catch (err) { console.warn("street parking failed", err); }
+    };
+    // the fort outline (cars park along its railing) comes from the map file, already in the browser cache
+    fetch((placeId === "oldcity" ? "" : placeId + "/") + "wada_map.json").then((r) => r.json()).then((m) => build(m.fort || null)).catch(() => build(null));
+  }
+  if (HD_ON) hdPrewarm(THREE, ["hero", ...new Set(vehicles.map((v) => v.hdKind || v.kind))]);
 
   // Async upgrade ALL curved Blender GLBs (near + <1.3k far LOD) once loaded!
   if (gltfLoader) {
@@ -706,7 +751,10 @@ export function initVehicleSystem(THREE, ctx) {
     let indCount = 0;
     const blinkOn = (time * 1.6) % 1 < 0.55;
 
-    hdBuiltThisFrame = 0; hdShown = 0;
+    hdBuiltThisFrame = 0; hdShown = 0; farBuilt = 0;
+    if (FAR_ON) farMaterials(THREE).lamp.color.setScalar(0.35 + night * 1.1);
+    if (parking) parking.update();
+    if (!markingsFaded && (markTry += 1) % 60 === 1) markingsFaded = fadeRoadMarkings(scene);
     if (HD_ON) { // the HD_MAX nearest supported vehicles (hero always) get the hyper-detailed model
       const cand = [];
       for (const v of vehicles) {
@@ -737,7 +785,7 @@ export function initVehicleSystem(THREE, ctx) {
         hdBuiltThisFrame++;
         const pair = v.kind === "bus" ? cfg.colors.bus[v.id % cfg.colors.bus.length] : null;
         try {
-          v.hd = buildHDVehicle(THREE, v.kind, {
+          v.hd = buildHDVehicle(THREE, v.hdKind || v.kind, {
             color: pair ? pair[0] : v.tintColor, color2: pair ? pair[1] : v.isHero ? 0xf1f3f5 : undefined,
             plate: v.isHero ? cfg.hero.plateText : undefined,
           });
@@ -778,6 +826,19 @@ export function initVehicleSystem(THREE, ctx) {
         if (v.glbFar) v.glbFar.group.visible = false;
       }
 
+      // v51.2: far LOD, one merged mesh instead of ~66 (?farlod=0 off)
+      if (v.far) v.far.group.visible = false;
+      if (FAR_ON && !v.isHero && !wantHD && distCam > FAR_R) {
+        if (v.far === undefined && farBuilt < 3) { farBuilt++; try { v.far = buildFarMerge(THREE, v); } catch (err) { console.warn("far LOD failed", v.kind, err); v.far = null; } }
+        if (v.far) {
+          v.model.body.visible = false;
+          for (const w of v.model.wheels) w.visible = false;
+          if (v.glbNear) v.glbNear.group.visible = false;
+          if (v.glbFar) v.glbFar.group.visible = false;
+          if (v.hd) v.hd.group.visible = false;
+          v.far.group.visible = true;
+        }
+      }
       v.model.root.position.set(v.x, v.y, v.z);
       v.model.root.rotation.set(v.lean, ang, v.slope);
       v.model.body.rotation.z = v.pitch;
@@ -975,7 +1036,7 @@ export function initVehicleSystem(THREE, ctx) {
 
   console.info(`vehicles: hero boxy 4x4 (MH 12 / 07) + ${vehicles.length - 1} Pune vehicles ready, ${net.signals.length} signals, ${net.junctions.size} junctions`);
   return {
-    root, hero, vehicles, update, startFollow, exitFollow, setEnabled, graph, net, stats, getPedestrians, getCrowdObstacles,
+    root, hero, vehicles, update, parking: () => parking, startFollow, exitFollow, setEnabled, graph, net, stats, getPedestrians, getCrowdObstacles,
     get fps() { return Math.round(fpsAvg); },
     get following() { return following; },
   };

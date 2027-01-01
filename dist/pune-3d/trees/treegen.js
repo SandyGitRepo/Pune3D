@@ -5,7 +5,7 @@
 // Here they get the same per-vertex wind data as our own trees, so they use the shared
 // elastic wind and tree lighting in wind.js. No blob: URLs (works with the site CSP).
 
-import { patchTreeMaterial } from "./wind.js?v=47.2";
+import { patchTreeMaterial } from "./wind.js?v=51.1";
 
 const BASE = new URL("./tg/", import.meta.url).href;
 let _index = null;
@@ -43,7 +43,8 @@ function decodePart(THREE, buf, p) {
   for (let i = 0; i < n * 2; i++) { const k = i % 2; uv[i] = p.uvMin[k] + (qu[i] / 65535) * p.uvScale[k]; }
   const qc = new Uint8Array(buf, p.col, n * 3);
   const col = new Float32Array(n * 3);
-  for (let i = 0; i < n * 3; i++) col[i] = qc[i] / 255;
+  const cs = (p.colScale || 1) / 255;
+  for (let i = 0; i < n * 3; i++) col[i] = qc[i] * cs;
   const idx = p.i32 ? new Uint32Array(buf, p.idx, p.index) : new Uint16Array(buf, p.idx, p.index);
   return { n, pos, nrm, uv, col, idx: Array.from(idx) };
 }
