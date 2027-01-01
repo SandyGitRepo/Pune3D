@@ -21,7 +21,7 @@ import {
   KIND_PHYS, TWO_WHEEL, roadLimit, buildNetwork, buildSignalVisuals, signalState, makePath, extendPath,
   computeCurvature, trimPath, samplePath, idm, B_EMERG, laneOffset,
 } from "./traffic_core.js?v=47.0";
-import { buildHDVehicle, hdSupported, hdPrewarm } from "./hd_models.js?v=47.1";
+import { buildHDVehicle, hdSupported, hdPrewarm } from "./hd_models.js?v=47.2";
 
 export function initVehicleSystem(THREE, ctx) {
   const { scene, camera, controls, graph, parkedArray, wadaPush, wadaFencePush, isEdgeBlocked, getWalkPos, getNight, getPreset, getPedestrians, getCrowdObstacles, gltfLoader, isWalkMode, setWalkMode } = ctx;

@@ -1,8 +1,8 @@
 # v47.1: hyper-detailed vehicles (procedural near LOD, CSP-safe)
 
 Changed files in `dist/pune-3d/` (deploy = copy these over the live folder):
-- `index.html` (cache-bust `viewer.js?v=47.6`)
-- `viewer.js` (one string: imports `vehicles/system.js?v=47.1`)
+- `index.html` (cache-bust `viewer.js?v=47.7`)
+- `viewer.js` (one string: imports `vehicles/system.js?v=47.2`)
 - `vehicles/system.js` (the 10 nearest vehicles within 32 m, plus the hero, use the HD models; near GLBs are no longer downloaded for those kinds)
 - `vehicles/hd_kit.js` (new: loft/sweep/lathe geometry helpers and canvas textures)
 - `vehicles/hd_models.js` (new: the HD models)
