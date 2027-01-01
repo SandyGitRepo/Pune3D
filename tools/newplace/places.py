@@ -3,6 +3,31 @@ cams: eye/target [x, height above ground, z] (rel=True). clear: [x, z, r] circle
 dropped because an HD landmark is built there in the browser."""
 
 PLACES = {
+    "koregaon": {
+        "lat": 18.5375, "lon": 73.8900, "half": 800,
+        "en": "Koregaon Park", "old": "KoregaonPark", "mr": "कोरेगाव पार्क",
+        "landmarks": [{"name": "Osho Teerth Park", "x": 127.0, "z": 146.0}, {"name": "German Bakery", "x": -278.0, "z": -240.0}],
+        "clear": [], "no_trees": [],
+        "tree_thin": {"poly": [[92, 467], [30, 466], [33, 354], [39, 272], [46, 217], [51, 140], [78, 45], [118, -20], [148, -87], [161, -150], [180, -229], [271, -225], [255, -181], [233, -114], [214, -57], [191, -5], [171, 9], [155, 36], [123, 75], [109, 117], [109, 151], [109, 213], [109, 262], [115, 327], [104, 378], [101, 403], [118, 427], [114, 465]], "keep": 0.35},
+        "cams": [
+            {"name": "Cam_Aerial", "eye": [-700, 380, -650], "target": [50, 0, 0]},
+            {"name": "Cam_Bamboo", "eye": [150, 1.7, -8], "target": [180, 3, -60]},
+            {"name": "Cam_Sage", "eye": [131, 1.7, -49], "target": [140, 2.2, -60]},
+            {"name": "Cam_Bakery", "eye": [-268, 1.7, -211], "target": [-283, 2.8, -229]},
+            {"name": "Cam_StreetView", "eye": [-120, 1.7, -232], "target": [-200, 3, -230]},
+        ],
+        "palette": [0xf0e6cf, 0xe8dcc0, 0xf3efe6, 0xdcc9a3, 0xcfd6d8, 0xe6c9a8, 0xd9d3c4],
+        "avenue": 0.9, "open_trees": 1600, "palms": 0.05, "people": 260, "leash": 420, "max_trees": 2600,
+        "tree_density": {"park": 70, "residential": 700},
+        "boards": [],
+        "blurb": "Pune's leafy bungalow quarter: rain-tree avenues over North Main Road, the German Bakery corner, and Osho Teerth, a bamboo-wrapped stream garden of rocks, little waterfalls and plank bridges",
+        "start": "bamboo",
+        "views": [["bamboo", "Cam_Bamboo", "The misty bamboo path"], ["sage", "Cam_Sage", "The seated sage"], ["bakery", "Cam_Bakery", "German Bakery"], ["aerial", "Cam_Aerial", "Whole area"]],
+        "stops": [{"land": "Osho Teerth Park", "mr": "ओशो तीर्थ उद्यान", "en": "Osho Teerth Park", "bearing": 160, "r": 90, "h": 30,
+                   "note": "A stream garden along the Muredha nala, laid out where there had been a rubbish-choked drain: thick bamboo, basalt rocks, little waterfalls and plank bridges, quiet enough for the morning walkers."},
+                  {"land": "German Bakery", "mr": "जर्मन बेकरी", "en": "German Bakery", "bearing": 20, "r": 40, "h": 12,
+                   "note": "The old travellers' cafe on the corner of North Main Road and A Lane, a Koregaon Park landmark since the late 1980s."}],
+    },
     "empress": {
         "lat": 18.5125, "lon": 73.8963, "half": 900,
         "en": "Empress Garden and the Race Course", "old": "EmpressGarden",
