@@ -3,7 +3,7 @@
 // temples (south map) in the browser and removes only the triangles of the simplified Old_* meshes that they
 // replace; compound walls, stairs, lawns and annexes of the old models stay. Canvas textures only (no blob:), so it
 // works under the live site's Content-Security-Policy. `?hd=0` keeps the old models.
-import { buildAgaKhanPalace } from "./agakhan_palace.js?v=47.0";
+import { buildAgaKhanPalace } from "./agakhan_palace.js?v=49.0";
 import { buildShindeChhatri } from "./shinde_chhatri.js?v=47.0";
 import { buildParvatiTemples } from "./parvati_temples.js?v=47.0";
 import { buildSarasbaugTemple } from "./sarasbaug_temple.js?v=48.2";

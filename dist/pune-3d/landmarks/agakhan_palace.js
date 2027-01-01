@@ -31,16 +31,18 @@ const VER = 2.5; // verandah depth
 export function buildAgaKhanPalace(T, { quality = 1 } = {}) {
   const mats = createMaterials(T, { quality });
   const hi = quality >= 1;
-  const stucco = mats.get("plaster").clone(); stucco.color.setHex(0xfdeecb); mats.register("stucco", stucco);
+  const stucco = mats.get("plaster").clone(); stucco.color.setHex(0xdcdddb); mats.register("stucco", stucco);
   const white = mats.get("plaster").clone(); white.color.setHex(0xfbf7ee); mats.register("whiteStucco", white);
   const green = new T.MeshStandardMaterial({ color: 0x2f5d4a, roughness: 0.7 }); mats.register("shutter", green);
+  mats.register("akColumn", new T.MeshStandardMaterial({ color: 0x1c1c1e, roughness: 0.4, metalness: 0.35 }));
+  const plinthStone = mats.get("basaltRough").clone(); plinthStone.color.setHex(0x8a4f3c); mats.register("akPlinth", plinthStone);
   const b = new Builder();
   const SAMP = hi ? 28 : 14;
 
   // ----------------------------------------------------------------- plinth of trap, with a moulded edge
   const plinthRect = (x0, z0, x1, z1) => {
     const w = x1 - x0, d = z1 - z0, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
-    b.box("basalt", w + 0.6, PLINTH + 2.5, d + 0.6, Tr(cx, -2.5, cz)); // foundation reaches below uneven ground
+    b.box("akPlinth", w + 0.6, PLINTH + 2.5, d + 0.6, Tr(cx, -2.5, cz)); // foundation reaches below uneven ground
     b.box("basalt", w + 0.8, 0.14, d + 0.8, Tr(cx, PLINTH - 0.14, cz));
   };
   for (const r of STOREYS[0].rects) plinthRect(...r);
@@ -73,7 +75,7 @@ export function buildAgaKhanPalace(T, { quality = 1 } = {}) {
           const jx = cx + sx * (open / 2 + colW / 2 - 0.05);
           const base = ground ? 0.5 : 1.0;
           b.box(ground ? "basalt" : "whiteStucco", 0.46, base, 0.46, Tr(jx, 0, 0.12));
-          b.add(ground ? "basalt" : "whiteStucco", col, Tr(jx, base, 0.12));
+          b.add("akColumn", col, Tr(jx, base, 0.12)); // Street View 2026: slender near-black cast columns on every floor
         }
         if (!ground) { b.with([Tr(cx - open / 2 + 0.05, 0, 0.05)], () => balustrade(b, "whiteStucco", open - 0.1, 1.0, { hi })); }
       }
