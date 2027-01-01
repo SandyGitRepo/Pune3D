@@ -1,3 +1,19 @@
+# v49: Pune street life for vehicles (parked rows, waiting autos, new vehicle types, worn paint)
+
+Changed files in `dist/pune-3d/` (deploy = copy these over the live folder):
+- `index.html` (cache-bust `viewer.js?v=49.0`), `viewer.js` (one string: `vehicles/system.js?v=49.0`)
+- `vehicles/street_parking.js` (new), `vehicles/hd_models.js`, `vehicles/system.js`, `vehicles/config.js`, `vehicles/traffic_core.js`, `vehicles_hd_showcase.html`
+
+What is in it (from Sandeep's Street View shots of Shivaji Road by Shaniwar Wada and the Dagdusheth front):
+- **Parked two-wheelers:** rows of scooters and motorbikes parked at about 47 degrees, rear wheel to the kerb, leaning on side stands, along shop fronts of the wide roads (about 560 in the old city). Instanced per 100 m cell and shown within 170 m of the camera.
+- **Waiting autos:** clusters of 2-3 auto-rickshaws (drivers inside, a few green-hood CNG autos) at the kerb.
+- **Cars by the fort railing:** sedans, hatches and off-roaders parked along the Shaniwar Wada railing (uses the map's fort outline).
+- Parked vehicles are obstacles for moving traffic.
+- **New vehicle types** (original designs, no brand copies): 5-door off-roader (boxy roof, flared arches, tailgate spare, two-tone alloys), compact SUV, white app taxi with a yellow plate, large white van. They are body variants of the 4x4, hatch and sedan.
+- **Traffic mix:** mostly scooters (34), motorbikes (24) and autos (28); fewer cars (132 vehicles).
+- **Worn paint:** zebras and stop lines are scuffed and faded; the old-city white road markings are faded.
+- Checked: audit 0 overlaps, 0 people hit, 0 red-light runs; traffic update 3.3 ms median.
+
 # v47.1: hyper-detailed vehicles (procedural near LOD, CSP-safe)
 
 Changed files in `dist/pune-3d/` (deploy = copy these over the live folder):
