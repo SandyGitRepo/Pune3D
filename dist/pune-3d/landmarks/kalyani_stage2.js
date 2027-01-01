@@ -22,7 +22,7 @@ const CY_EAST = [468, 147, 475, 84, 439, 80, 435, 113, 443, 114, 442, 125, 449, 
 const PLOTS = [
   [195, 360, 70, 70, "Satyam Apartments"], [270, 360, 70, 70, "Kumar City"], [480, 255, 70, 70, "Sopan Baug CHS"],
   [345, 400, 70, 70, "Gera Harmony"], [500, 180, 70, 70, "Marigold Residency"], [500, 105, 70, 70, "Kalyani Heights"],
-  [480, 330, 70, 70, "Sopan Park CHS"], [420, 405, 70, 70, "Jasmine Garden"], [500, 30, 70, 70, "Mulik Nagar CHS"],
+  [480, 330, 70, 70, "Sopan Park CHS"], [420, 405, 70, 70, "Jasmine Garden"], [500, 30, 70, 70, "Sunshine Park CHS"],
   [-10, 65, 70, 70, "Kumar Sophronia"], [110, 435, 70, 65, "Shubham Residency"], [185, 435, 70, 65, "Ganga Kingston"],
   [260, 435, 70, 65, "Sai Sadan CHS"], [-30, -10, 70, 70, "Riverview Towers"],
 ];

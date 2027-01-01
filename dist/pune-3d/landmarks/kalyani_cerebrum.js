@@ -27,7 +27,7 @@ export const TOWERS = [
   { name: "B2", poly: [228, 288, 238, 239, 297, 251, 287, 300], floors: 7, curved: false, pediments: true, dome: true },
   { name: "B3", poly: [314, 302, 328, 234, 386, 248, 376, 316], floors: 8, curved: false, pediments: true, dome: false, tower: true, dmart: true },
 ];
-export const BUNGALOW = { x: 406, z: 345 }; // Mulik villa
+export const BUNGALOW = { x: 406, z: 345 }; // the bungalow
 export const CAMPUS_CLIP = (x, z) => x > 120 && x < 400 && z > 185 && z < 350; // old Cerebrum + old DMart meshes
 const GF = 5.2, FH = 3.75, BAY = 4.2;
 
@@ -733,7 +733,7 @@ export function buildCerebrumCampus(T, { quality = 1, groundH } = {}) {
     for (let k = 0; k < 3; k++) { const x = 424 + k * 14, z = 310; lampPost(x, gh(x, z), z, 7, true); }
   }
 
-  // ------------------------------------------------------------ Mulik villa, the bungalow south-east of B3
+  // ------------------------------------------------------------ the bungalow south-east of B3
   // A walled compound about 70 x 50 m. The house stands at the west end (about 37 x 43 m), two to three stepped
   // storeys with terraces, cream walls and flat roofs; a lawn to the east, a 4 x 8 m pool near the east wall, and
   // a small outbuilding. Nothing of it is visible from a public street, so the details are typical of such homes.
