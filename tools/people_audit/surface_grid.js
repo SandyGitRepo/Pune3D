@@ -1,7 +1,7 @@
 // In-page helper: vertical ray queries against the walkable meshes of the loaded place, via a 2D triangle grid.
 // window.__surf.build() then window.__surf.hits(x, z) -> [{y, ny, water, name}] sorted top first.
 window.__surf = (() => {
-  const WALK = /^(Ground_Terrain_Tile|City_Roads|City_Green|City_Ground|City_Plinths|City_StreetDetails_Flyovers|Grounds_(Street|Temples|Palace|Amphitheatre|Fountains)|Gate_Steps|Market_(Bridge|RamMandir)|Metro_Entrances|Old_|River_Banks|Bridge_Piers|Railway_Platforms)/;
+  const WALK = /^(Ground_Terrain_Tile|City_Roads|City_Green|City_Ground|City_Plinths|City_StreetDetails_Flyovers|Grounds_(Street|Temples|Palace|Amphitheatre|Fountains)|Gate_Steps|Market_(Bridge|RamMandir)|Metro_Entrances|Old_|River_Banks|Bridge_Piers|Bridge_Decks|Railway_Platforms)/;
   const HD = /(_HD|^HD_|Shaniwar|Dagdusheth|AgaKhan|Aga_Khan|Shinde|Parvati_Temples)/;
   const PROP = /(umbrella|parasol|canopy|awning|tarp|cloth|roof|dome|shikhara|spire|kalash|flag|mast|lamp|bulb|car\d|bike|bus|auto|scooter|truck|tin|sheet|shade|banner|sign|marigold|garland|leaf|tree|cable|wire)/i;
   const CELL = 4;
