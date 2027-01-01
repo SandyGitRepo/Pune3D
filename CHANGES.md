@@ -1,7 +1,7 @@
 # v47: realistic traffic (vehicle physics, traffic rules, no collisions)
 
 Changed files in `dist/pune-3d/` (deploy = copy these over the live folder):
-- `index.html` (cache-bust `viewer.js?v=47.0`)
+- `index.html` (cache-bust `viewer.js?v=47.5`; PR 2 and PR 3 already use 47.0)
 - `viewer.js` (one string: imports `vehicles/system.js?v=47.0`)
 - `vehicles/system.js` (vehicle movement rewritten; models, GLB upgrade, lights, follow cam and buttons unchanged)
 - `vehicles/traffic_core.js` (new: lane paths, junctions, signals, IDM physics)
