@@ -21,6 +21,7 @@ import {
   KIND_PHYS, TWO_WHEEL, roadLimit, buildNetwork, buildSignalVisuals, signalState, makePath, extendPath,
   computeCurvature, trimPath, samplePath, idm, B_EMERG, laneOffset,
 } from "./traffic_core.js?v=47.0";
+import { buildHDVehicle, hdSupported, hdPrewarm } from "./hd_models.js?v=47.1";
 
 export function initVehicleSystem(THREE, ctx) {
   const { scene, camera, controls, graph, parkedArray, wadaPush, wadaFencePush, isEdgeBlocked, getWalkPos, getNight, getPreset, getPedestrians, getCrowdObstacles, gltfLoader, isWalkMode, setWalkMode } = ctx;
@@ -28,6 +29,10 @@ export function initVehicleSystem(THREE, ctx) {
 
   const reduced = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
   const cfg = VEHICLE_CONFIG;
+  // Hyper-detailed procedural near LOD (hd_models.js); ?hd=0 falls back to the old near GLBs
+  const HD_ON = !(typeof location !== "undefined" && /[?&]hd=0\b/.test(location.search));
+  const HD_RADIUS = 32, HD_MAX = 10;
+  let hdBuiltThisFrame = 0, hdShown = 0;
   const tex = getVehicleTextures(THREE, cfg.hero.plateText, cfg.hero.spareNumber);
 
   // Set real CC0 outdoor HDRI (urban_street_04) as scene.environment so paint, metal & glass reflect it across ALL maps!
@@ -198,12 +203,15 @@ export function initVehicleSystem(THREE, ctx) {
 
   for (const [k, n] of Object.entries(cfg.counts)) spawns(k, n);
   vehicles.forEach((v, i) => { v.id = i; });
+  if (HD_ON) hdPrewarm(THREE, ["hero", ...new Set(vehicles.map((v) => v.kind))]);
 
   // Async upgrade ALL curved Blender GLBs (near + <1.3k far LOD) once loaded!
   if (gltfLoader) {
     const uniqueKeys = [...new Set(vehicles.map((v) => mapKindToGlbKey(v.kind)).filter(Boolean))];
     for (const key of uniqueKeys) {
-      loadVehicleGLB(gltfLoader, key, "near").then((tpl) => {
+      // the procedural HD models replace the near GLBs (no download) unless ?hd=0
+      const nearByHD = HD_ON && vehicles.every((v) => mapKindToGlbKey(v.kind) !== key || hdSupported(v.kind));
+      if (!nearByHD) loadVehicleGLB(gltfLoader, key, "near").then((tpl) => {
         if (!tpl) return;
         for (const v of vehicles) {
           if (mapKindToGlbKey(v.kind) !== key) continue;
@@ -694,6 +702,18 @@ export function initVehicleSystem(THREE, ctx) {
     let indCount = 0;
     const blinkOn = (time * 1.6) % 1 < 0.55;
 
+    hdBuiltThisFrame = 0; hdShown = 0;
+    if (HD_ON) { // the HD_MAX nearest supported vehicles (hero always) get the hyper-detailed model
+      const cand = [];
+      for (const v of vehicles) {
+        v.hdWant = false;
+        if (!hdSupported(v.kind)) continue;
+        const dc = Math.hypot(v.x - camPos.x, v.z - camPos.z);
+        if (v.isHero ? dc < 90 : dc < HD_RADIUS * qualityScale) cand.push([v.isHero ? -1 : dc, v]);
+      }
+      cand.sort((a, b) => a[0] - b[0]);
+      for (let i = 0; i < Math.min(HD_MAX, cand.length); i++) cand[i][1].hdWant = true;
+    }
     for (let vi = 0; vi < vehicles.length; vi++) {
       const v = vehicles[vi];
       const accel = v.acc, ang = v.ang;
@@ -705,10 +725,35 @@ export function initVehicleSystem(THREE, ctx) {
       v.model.root.visible = vis;
       if (!vis) continue;
 
-      // Smooth curved-GLB NEAR (< 46m) vs FAR (< 1.3k tris) LOD switching!
+      // HD procedural NEAR (< 32 m, at most 10 at once) > curved-GLB NEAR (< 46 m) > FAR GLB (< 1.3k tris) > proc
       const useNear = v.isHero || distCam < 46 * qualityScale;
       let activeRig = v.model;
-      if (v.glbNear && useNear) {
+      const wantHD = !!v.hdWant;
+      if (wantHD && !v.hd && hdBuiltThisFrame < 1) {
+        hdBuiltThisFrame++;
+        const pair = v.kind === "bus" ? cfg.colors.bus[v.id % cfg.colors.bus.length] : null;
+        try {
+          v.hd = buildHDVehicle(THREE, v.kind, {
+            color: pair ? pair[0] : v.tintColor, color2: pair ? pair[1] : v.isHero ? 0xf1f3f5 : undefined,
+            plate: v.isHero ? cfg.hero.plateText : undefined,
+          });
+        } catch (err) { console.warn("HD vehicle build failed", v.kind, err); v.hd = false; }
+        if (v.hd) { v.hd.group.visible = false; v.model.root.add(v.hd.group); }
+      }
+      if (v.hd && wantHD) {
+        hdShown++;
+        v.model.body.visible = false;
+        for (const w of v.model.wheels) w.visible = false;
+        v.hd.group.visible = true;
+        if (v.glbNear) v.glbNear.group.visible = false;
+        if (v.glbFar) v.glbFar.group.visible = false;
+        activeRig = v.hd;
+        v.hd.body.rotation.z = v.pitch;
+        v.hd.body.rotation.x = v.roll;
+        v.hd.body.position.y = v.heave;
+      } else if (v.hd) v.hd.group.visible = false;
+      if (activeRig === v.hd) { /* HD rig active */ }
+      else if (v.glbNear && useNear) {
         v.model.body.visible = false;
         for (const w of v.model.wheels) w.visible = false;
         v.glbNear.group.visible = true;
@@ -741,8 +786,9 @@ export function initVehicleSystem(THREE, ctx) {
       for (const sp of activeRig.steerPivots) sp.rotation.y = v.steer;
 
       // Hero fluttering orange flag
-      if (v.model.flag) {
-        const fp = v.model.flag.geometry.attributes.position;
+      const flagMesh = activeRig.flag || v.model.flag;
+      if (flagMesh) {
+        const fp = flagMesh.geometry.attributes.position;
         const speedK = reduced ? 0.15 : 0.4 + v.v * 0.12;
         for (let k = 0; k < fp.count; k++) {
           const fx = fp.getX(k);

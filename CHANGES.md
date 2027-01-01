@@ -1,3 +1,22 @@
+# v47.1: hyper-detailed vehicles (procedural near LOD, CSP-safe)
+
+Changed files in `dist/pune-3d/` (deploy = copy these over the live folder):
+- `index.html` (cache-bust `viewer.js?v=47.6`)
+- `viewer.js` (one string: imports `vehicles/system.js?v=47.1`)
+- `vehicles/system.js` (the 10 nearest vehicles within 32 m, plus the hero, use the HD models; near GLBs are no longer downloaded for those kinds)
+- `vehicles/hd_kit.js` (new: loft/sweep/lathe geometry helpers and canvas textures)
+- `vehicles/hd_models.js` (new: the HD models)
+- `vehicles_hd_showcase.html` (new test page: all 9 models side by side, `?kind=sedan` for one)
+
+What is in it:
+- Hatch, sedan, supercar, 4x4, hero 4x4, auto-rickshaw, city bus, scooter and motorbike, all original designs with no logos.
+- Curved lofted bodies with wheel arches, glass cabin with painted roof, A/B/C pillars, window frames and chrome belt line; lamp lenses that follow the body; grille, bumpers, fog lamps, mirrors, wipers, door handles, side skirts, exhaust.
+- Wheels: tyre with sidewall bulge and tread texture, alloy, steel or wire-spoke rims, lug nuts, brake disc and caliper (red on the supercar); front wheels steer.
+- Indian number plates (yellow for the auto and bus), Devanagari + English bus destination boards, auto fare meter and canvas hood, bus doors on the kerb side, seats, poles and roof AC.
+- Interiors: dashboard, seats, right-hand steering wheel and a driver; scooter and motorbike riders wear helmets.
+- Brake lights, headlamps and indicators keep working (per-vehicle lamp materials). Suspension pitch/roll/heave and the hero flag work on the HD rig.
+- Canvas textures only (no blob: URLs). About 7k-27k triangles per model; a per-vehicle build takes under 1 ms after the shared per-kind template is prebuilt at idle time. `?hd=0` returns the old near models.
+
 # v47: realistic traffic (vehicle physics, traffic rules, no collisions)
 
 Changed files in `dist/pune-3d/` (deploy = copy these over the live folder):
