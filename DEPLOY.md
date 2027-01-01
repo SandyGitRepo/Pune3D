@@ -1,3 +1,14 @@
+# v48.2 fixes on top of v48.1
+
+Build archive: `pune-3d-v48.2.zip` (top-level `pune-3d/` folder). Cache-bust: `viewer.js?v=48.2`. Deploy exactly like v48.1. The map data files (`*/wada_*.glb.txt`, `*/wada_map.json`, `terrain/*.bin`) have no version in their URLs, so do a hard refresh (Ctrl+F5) after deploying.
+
+- Parvati: people no longer float on the west-slope path (19 path points were 2 to 12 m above the ground in the original data).
+- Sarasbaug: the temple court is no longer under water. The Ganpati temple is rebuilt in high detail: an 11 m spire with 68 arches, a red-pillared hall, elephants, a mushak and a Ganesha relief (`landmarks/sarasbaug_temple.js`).
+- Bridges: Fitzgerald (bund), Sangam and the Sangam railway bridge (coep) are re-laid with a straight deck from bank to bank. The old stretched pier blocks are removed.
+- 259 pieces on 10 maps that the terrain bake had bent (gables, kiosks, building parts) now move as one piece.
+
+Smoke test 2027-01-01: all 14 maps load with zero console errors and zero missing files (empress is still empty, as on live).
+
 # v48.1 production release: everything since v45.36 in one build
 
 Build archive: `pune-3d-v48.1.zip` (top-level `pune-3d/` folder, same layout as before). Cache-bust: `viewer.js?v=48.1`.
