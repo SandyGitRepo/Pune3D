@@ -241,7 +241,7 @@ export function initTerrainGround(T, { scene, renderer, place, dir = "", ground 
     if (!map || !walk) return;
     // one level per water polygon (meta.water_levels, same order as map.water) or a single meta.water
     const levels = meta.water_levels;
-    const rivers = (map.water || []).map((w, k) => ({ w, lv: levels ? levels[k] : meta.water })).filter((r) => r.w.length >= 20 && Number.isFinite(r.lv));
+    const rivers = (map.water || []).map((w, k) => ({ w, lv: levels ? levels[k] : meta.water })).filter((r) => r.w.length >= 6 && Number.isFinite(r.lv));
     const inPoly = (x, z, p) => {
       let c = false;
       for (let i = 0, j = p.length - 2; i < p.length; j = i, i += 2)
@@ -285,11 +285,11 @@ export function initTerrainGround(T, { scene, renderer, place, dir = "", ground 
       part(hw, hw + 0.35, -1.25, 0.95);
     };
     for (const r of map.roads) {
-      if (r[5] !== 0) continue;
+      if (r[5] !== 0 && r[5] !== 1) continue; // roads and footpaths
       const [ax, az, bx, bz, w] = r, L = Math.hypot(bx - ax, bz - az);
-      if (L < 4) continue;
+      if (L < 2) continue;
       const ux = (bx - ax) / L, uz = (bz - az) / L, S = [];
-      for (let s = 0; s <= L; s += 2) S.push(s);
+      for (let s = 0; s <= L; s += 1) S.push(s);
       if (S[S.length - 1] < L) S.push(L);
       const up = S.map((s) => walk(ax + ux * s, az + uz * s) - gnd(ax + ux * s, az + uz * s) > 0.6);
       const wet = S.map((s) => !!wetAt(ax + ux * s, az + uz * s));
@@ -299,10 +299,10 @@ export function initTerrainGround(T, { scene, renderer, place, dir = "", ground 
         let e = k; while (e + 1 < S.length && up[e + 1]) e++;
         let anyWet = false; for (let q = k; q <= e; q++) anyWet ||= wet[q];
         if (anyWet) {
-          const s0 = Math.max(0, S[k] - 2), s1 = Math.min(L, S[e] + 2); // reach into the bank a little
+          const s0 = Math.max(0, S[k] - 1.5), s1 = Math.min(L, S[e] + 1.5); // reach into the bank a little
           for (let s = s0; s < s1; s += 6) {
             const t = Math.min(s + 6.1, s1), xa = ax + ux * s, za = az + uz * s, xb = ax + ux * t, zb = az + uz * t;
-            slab(xa, za, xb, zb, walk(xa, za), walk(xb, zb), w + 0.6); nd++;
+            slab(xa, za, xb, zb, walk(xa, za), walk(xb, zb), Math.max(w, 2) + 0.6); nd++;
           }
         }
         k = e + 1;
