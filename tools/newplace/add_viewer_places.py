@@ -7,7 +7,7 @@ dist = sys.argv[1]; want = sys.argv[2:]
 vp = f"{dist}/viewer.js"; s = open(vp).read()
 ANCHOR = 'landView:{"Mahatma Phule Wada":"phulewada"}}'
 m = re.search(r"/\*newplaces\*/(.*?)/\*/newplaces\*/", s, re.S)
-have = re.findall(r',(\w+):\{dir:"', m.group(1)) if m else []
+have = re.findall(r',(\w+):\{"dir":"', m.group(1)) if m else []
 keys = [k for k in PLACES if k in set(want) | set(have)]
 def entry(k):
     P = PLACES[k]; d = f"{dist}/{k}/"

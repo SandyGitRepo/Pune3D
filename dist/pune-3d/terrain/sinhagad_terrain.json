@@ -1,0 +1,1 @@
+{"x0": -960, "z0": -816, "cell": 8.0, "nx": 241, "nz": 223, "base_asl": 1294.0, "water": null, "water_levels": [], "min": -464.26, "max": 17.16, "origin_flattened": false, "src": "Copernicus DEM GLO-30 tile N18 E073; bare-earth estimate (25th pct, 150 m, hills kept) + river carve from OSM water; built by tools/newplace/build_place.py", "baked": true}

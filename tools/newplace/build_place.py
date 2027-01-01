@@ -162,7 +162,7 @@ mapj = {
     "buildings": [flat(p) for p, _ in bld_polys],
     "water": [flat(p) for p, _ in water_polys],
     "green": [flat(p) for p, _ in green_polys],
-    "fort": [flat(Polygon(f)) for f in P.get("fort", [])],
+    "fort": [flat(Polygon(f)) for f in P.get("fort", [])] + [flat(Polygon(way_xy(WY[w][0]))) for w in P.get("fort_ways", []) if w in WY],
     "landmarks": [{"name": l["name"], "x": l["x"], "z": l["z"]} for l in P["landmarks"]],
 }
 
@@ -172,6 +172,24 @@ tmp = f"/tmp/np/{place}_map2d.json"; json.dump(mapj, open(tmp, "w"))
 tp = f"{dist}/terrain/{place}_terrain"
 subprocess.run([sys.executable, f"{dist}/terrain/make_place_terrain.py", dem_path, tmp, str(lat0), str(lon0), tp, str(P.get("margin", 120))], check=True)
 meta = json.load(open(tp + ".json")); Hq = np.load(tp + ".npy"); os.remove(tp + ".npy")
+# hill forts: the bare-earth filter rounds off the cliff edges, so inside the fort (+ a rim) use the raw DSM
+if P.get("raw_fort") and mapj["fort"]:
+    from scipy import ndimage as nd
+    from shapely.prepared import prep as _prep
+    dem = np.load(dem_path).astype(np.float64)
+    gx = X0_ = meta["x0"] + np.arange(meta["nx"]) * meta["cell"]; gz = meta["z0"] + np.arange(meta["nz"]) * meta["cell"]
+    GX, GZ = np.meshgrid(gx, gz)
+    col = ((lon0 + GX / MLON) - 73) * 3600; row = (19 - (lat0 - GZ / MLAT)) * 3600
+    demS = nd.gaussian_filter(dem, 0.6)
+    raw = nd.map_coordinates(demS, [row, col], order=1) - meta["base_asl"] - P.get("raw_fort_sink", 2.5)
+    fp = unary_union([Polygon(list(zip(f[0::2], f[1::2]))).buffer(0) for f in mapj["fort"]])
+    inside = np.array([[fp.contains(Point(x, z)) for x in gx] for z in gz])
+    dist_out = nd.distance_transform_edt(~inside) * meta["cell"]
+    w = np.clip(1 - dist_out / P.get("raw_fort_rim", 90), 0, 1); w = w * w * (3 - 2 * w)
+    Hq = Hq * (1 - w) + raw * w
+    if not P.get("shape"):
+        lo_, hi_ = float(Hq.min()), float(Hq.max()); meta["min"], meta["max"] = round(lo_, 2), round(hi_, 2)
+        open(tp + ".bin", "wb").write(np.round((Hq - lo_) / max(hi_ - lo_, 1e-6) * 65535).astype("<u2").tobytes())
 # a place's own extra shaping (e.g. a dam crest cut, a fort plateau), applied to the grid then re-saved
 if P.get("shape"):
     import importlib; sh = importlib.import_module("shape_" + place); Hq = sh.shape(Hq, meta)
@@ -465,8 +483,10 @@ from shapely.prepared import prep
 blocked_p = prep(blocked)
 trees = []
 TREE_HALF = HALF + P.get("tree_pad", 150)
+TX0, TX1, TZ0, TZ1 = X0 + 24, X0 + (NX - 1) * CELL - 24, Z0 + 24, Z0 + (NZ - 1) * CELL - 24
 def try_tree(x, z, kind=None):
     if abs(x) > TREE_HALF or abs(z) > TREE_HALF: return
+    if not (TX0 < x < TX1 and TZ0 < z < TZ1): return
     if blocked_p.contains(Point(x, z)): return
     trees.append((x, z, kind))
 for nid, (la, lo, t) in N.items():
