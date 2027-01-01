@@ -59,7 +59,7 @@ const PLACES = {
 
 export function initPlaceLandmarks(T, { scene, camera, controls, renderer, getNight, place }) {
   const list = PLACES[place];
-  if (!list) return null;
+  if (!list) { try { window.__placeHD = { place, scene, camera, controls, renderer, groups: [] }; } catch {} return null; }
   let q = 1;
   try {
     const p = new URLSearchParams(location.search);
