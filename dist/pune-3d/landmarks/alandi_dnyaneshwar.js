@@ -3,7 +3,7 @@
 // columns; a walled court; the white Mahadwar with a scalloped parapet and a Marathi name board; stone ghats that step
 // down to the 60-80 m wide river with little platforms and orange boats; an old multi-arch stone bridge. The best view
 // is from the bridge at sunrise.
-import { Builder, Geo, M4, createMaterials } from "./heritage_kit.js?v=46.0";
+import { Builder, Geo, M4, createMaterials } from "./heritage_kit.js?v=51.3";
 import { shikhara, mandovara } from "./temple_kit.js?v=47.0";
 import { ground as gh, stdMats, waterLevels, deepmal, lampPost, seeded } from "./newplace_kit.js?v=50.0";
 

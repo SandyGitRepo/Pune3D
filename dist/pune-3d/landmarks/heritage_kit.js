@@ -459,6 +459,17 @@ export class Builder {
 
 // ---------------------------------------------------------------- texture painting
 const TEX_CACHE = new Map();
+// full-size texture painting, one job per task (v51.3)
+const PAINT_Q = [];
+function queuePaint(job) {
+  PAINT_Q.push(job);
+  if (PAINT_Q.length === 1) setTimeout(runPaint, 120);
+}
+function runPaint() {
+  const job = PAINT_Q.shift();
+  try { job && job(); } catch (e) { console.warn("landmark texture skipped:", e); }
+  if (PAINT_Q.length) setTimeout(runPaint, 16);
+}
 function canvas(w, h = w) { const c = document.createElement("canvas"); c.width = w; c.height = h; return c; }
 
 // paint(px,py,u,v) => [r,g,b,height(0..1)]
@@ -762,16 +773,28 @@ export function createMaterials(T, { quality = 1 } = {}) {
     const k = name + size;
     let t = TEX_CACHE.get(k);
     if (!t) {
-      const { c, H } = PAINTERS[name](size);
+      // v51.3: paint a 16 px preview now (right average colours) and the full-size texture later in its own task,
+      // one texture per task, so building a landmark no longer freezes the page for every texture at once.
+      const lo = PAINTERS[name](16);
+      const c = canvas(size), nc = canvas(size);
+      const cx = c.getContext("2d"); cx.imageSmoothingEnabled = true; cx.drawImage(lo.c, 0, 0, size, size);
+      const nx = nc.getContext("2d"); nx.fillStyle = "rgb(128,128,255)"; nx.fillRect(0, 0, size, size);
       const map = new T.CanvasTexture(c); map.colorSpace = T.SRGBColorSpace; map.wrapS = map.wrapT = T.RepeatWrapping; map.anisotropy = 8;
-      const nc = normalFromHeight(H, size, normalStrength);
       const nmap = new T.CanvasTexture(nc); nmap.wrapS = nmap.wrapT = T.RepeatWrapping; nmap.anisotropy = 8;
-      t = { map, nmap };
+      t = { map, nmap, users: [] };
       TEX_CACHE.set(k, t);
+      const tt = t;
+      queuePaint(() => {
+        const { c: full, H } = PAINTERS[name](size);
+        cx.drawImage(full, 0, 0);
+        nx.drawImage(normalFromHeight(H, size, normalStrength), 0, 0);
+        for (const u of tt.users) u.needsUpdate = true;
+      });
     }
     const map = t.map.clone(), nmap = t.nmap.clone();
     map.repeat.set(1 / tile, 1 / tile); nmap.repeat.set(1 / tile, 1 / tile);
     map.needsUpdate = nmap.needsUpdate = true;
+    t.users.push(map, nmap);
     return { map, nmap };
   };
   const std = (o) => new T.MeshStandardMaterial(o);

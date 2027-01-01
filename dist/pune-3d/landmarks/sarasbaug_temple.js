@@ -7,7 +7,7 @@
 //  - marble floor and steps, hanging lanterns and bells, a mushak (Ganesha's mouse) facing the sanctum,
 //    elephants flanking the steps and deity figures in the wall niches.
 // Local frame: y = 0 is the court floor, origin = sanctum centre, the door faces +z (the loader turns it east).
-import { Builder, Geo, M4, createMaterials, cuspedArch, lowGeo } from "./heritage_kit.js?v=46.0";
+import { Builder, Geo, M4, createMaterials, cuspedArch, lowGeo } from "./heritage_kit.js?v=51.3";
 import { shikhara, mandovara, planRing, figure, chhatriKiosk, kalashGeo, flagGeo } from "./temple_kit.js?v=47.0";
 
 const { T: Tr, RY, RX, RZ, S } = M4;

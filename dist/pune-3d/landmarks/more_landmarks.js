@@ -12,7 +12,7 @@
 //  - Savitribai Phule Pune University main building (1864-71): Italian Gothic, warm grey-brown ashlar with buff
 //    dressings, central square tower with an octagonal top stage, pyramidal cap and spire, hipped red-tile corner
 //    pavilions, ground-floor arcade of round arches on paired columns, round-headed upper windows.
-import { Builder, Geo, M4, createMaterials, pointedArch } from "./heritage_kit.js?v=46.0";
+import { Builder, Geo, M4, createMaterials, pointedArch } from "./heritage_kit.js?v=51.3";
 import { shikhara, balustrade, hipRoofGeo, chhatriKiosk } from "./temple_kit.js?v=47.0";
 import { createGothic } from "./gothic_kit.js?v=49.0";
 

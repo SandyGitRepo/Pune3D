@@ -10,7 +10,7 @@
 //  - the Nagara shikhara over the sanctum with its offset (ratha) plan, tiers, gilt bands, urushringas, amalaka,
 //    kalash and flag, outlined in lights;
 //  - side wings and the rear block.
-import { Builder, Geo, M4, X, rng, cuspedArch, pointedArch, rectOpening, createMaterials, catenary, lowGeo } from "./heritage_kit.js?v=48.3";
+import { Builder, Geo, M4, X, rng, cuspedArch, pointedArch, rectOpening, createMaterials, catenary, lowGeo } from "./heritage_kit.js?v=51.3";
 import { buildFrontHall } from "./dagdusheth_front.js?v=48.3";
 
 const { T: Tr, RY, RX, RZ, S } = M4;

@@ -2,7 +2,7 @@
 //  - Mhatoba Mandir, the village temple the IT park grew around: a dark stone sanctum with a Nagara spire about
 //    15 m tall, a pillared mandap, all on a green-painted plinth; a deepmal and frangipani trees in the court;
 //  - the IT campuses' flat roofs carry solar arrays (from roof_solar.json written by the generator).
-import { Builder, Geo, M4, createMaterials } from "./heritage_kit.js?v=46.0";
+import { Builder, Geo, M4, createMaterials } from "./heritage_kit.js?v=51.3";
 import { shikhara, mandovara } from "./temple_kit.js?v=47.0";
 import { ground as gh, stdMats, seeded, deepmal, frangipani, lampPost } from "./newplace_kit.js?v=50.0";
 

@@ -8,7 +8,7 @@
 //    bust, a bronze statue and a carved relief wall;
 //  - the plateau: stone-lined water tank, rubble walls of old buildings, the TV mast, pithla-bhakri stalls;
 //  - valley mist: drifting cloud sheets far below the cliffs.
-import { Builder, Geo, M4, createMaterials, pointedArch, cuspedArch } from "./heritage_kit.js?v=46.0";
+import { Builder, Geo, M4, createMaterials, pointedArch, cuspedArch } from "./heritage_kit.js?v=51.3";
 import { kalashGeo, flagGeo } from "./temple_kit.js?v=47.0";
 import { ground as gh, stdMats, stall, bike, lampPost, fortWall, mistLayers } from "./newplace_kit.js?v=50.0";
 

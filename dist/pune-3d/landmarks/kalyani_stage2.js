@@ -9,7 +9,7 @@
 //    and others): stilt-parking towers with balconies, grilled sliding windows, AC units, stair cores with jali,
 //    overhead tanks, compound walls with a named gate arch and guard cabin, paved courts with parked cars and a
 //    small garden with swings and a slide. Towers are instanced (four types), so they cost little to build.
-import { Builder, Geo, M4, rng } from "./heritage_kit.js?v=46.0";
+import { Builder, Geo, M4, rng } from "./heritage_kit.js?v=51.3";
 import { hipRoofGeo } from "./temple_kit.js?v=47.0";
 
 const { T: Tr, RY, RX, RZ } = M4;

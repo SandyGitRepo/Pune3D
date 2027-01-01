@@ -3,7 +3,7 @@
 //    seating in coloured blocks, the white curved cantilever roof over the west stand on tapered back masts,
 //    four lattice floodlight masts at the corners;
 //  - the equestrian statue of Shivaji Maharaj on a red granite plinth at the main roundabout.
-import { Builder, Geo, M4, createMaterials } from "./heritage_kit.js?v=46.0";
+import { Builder, Geo, M4, createMaterials } from "./heritage_kit.js?v=51.3";
 import { ground as gh, stdMats, lampPost } from "./newplace_kit.js?v=50.0";
 
 const { T: Tr, RY, RX, RZ, S } = M4;

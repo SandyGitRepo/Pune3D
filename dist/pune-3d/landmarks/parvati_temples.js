@@ -9,7 +9,7 @@
 //    Kartikeya temple at the west end of the summit, with a deepmala (lamp tower) inside the east gate.
 // World coordinates of the south scene (metres, north = -z). Each temple stands on the lowest ground under its
 // plinth, read from the terrain height function passed in by the loader.
-import { Builder, Geo, M4, createMaterials } from "./heritage_kit.js?v=46.0";
+import { Builder, Geo, M4, createMaterials } from "./heritage_kit.js?v=51.3";
 import { shikhara, mandovara, planRing, chhatriKiosk, kalashGeo, figure } from "./temple_kit.js?v=47.0";
 
 const { T: Tr, RY, S } = M4;

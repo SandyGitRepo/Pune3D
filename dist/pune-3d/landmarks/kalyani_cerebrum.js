@@ -13,7 +13,7 @@
 // and a terrace with steps runs along the lawn side. Forecourts, parking, gates, guard cabins, lamps, benches,
 // planters, a tea stall, bike stands and a bus shelter fill the empty ground around them.
 // World coordinates of the place (metres, north = -z). Canvas textures only (no blob:), fine under the site CSP.
-import { Builder, Geo, M4, pointedArch, createMaterials, rng } from "./heritage_kit.js?v=46.0";
+import { Builder, Geo, M4, pointedArch, createMaterials, rng } from "./heritage_kit.js?v=51.3";
 import { balustrade, hipRoofGeo, chhatriKiosk } from "./temple_kit.js?v=47.0";
 import { buildKalyaniStage2, CYBAGE_CLIP } from "./kalyani_stage2.js?v=49.1";
 export { CYBAGE_CLIP };

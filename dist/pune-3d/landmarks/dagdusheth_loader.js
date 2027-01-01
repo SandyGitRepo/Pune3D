@@ -83,7 +83,25 @@ function initLandmarks(T, { scene, camera, controls, renderer, getNight, place }
   const cutHoles = () => {
     if (!holes.length || !T.Plane || !T.Vector3 || !T.Raycaster || !renderer) return;
     const mine = new Set(); for (const g of state.groups) g.traverse((o) => mine.add(o));
-    const targets = []; scene.traverse((o) => { if (o.isMesh && !mine.has(o) && !o.isInstancedMesh && !holeChecked.has(o)) { targets.push(o); holeChecked.add(o); } });
+    // v51.3: only meshes whose bounding sphere reaches a hole at ground level get ray-tested (before, every city mesh,
+    // vehicle and person was ray-tested 25 times per hole: ~1.6 s of frozen page). Moving vehicles/crowd are skipped.
+    const moving = new Set(); for (const c of scene.children) if (c.name === "wada-real-vehicles" || c.name === "wada-crowd-system") c.traverse((o) => moving.add(o));
+    const cen = new T.Vector3();
+    const nearHole = (o) => {
+      const g = o.geometry; if (!g || !g.attributes || !g.attributes.position) return false;
+      if (!g.boundingSphere) g.computeBoundingSphere();
+      const bs = g.boundingSphere; if (!bs) return true;
+      cen.copy(bs.center).applyMatrix4(o.matrixWorld);
+      const r = bs.radius * (o.matrixWorld.getMaxScaleOnAxis ? o.matrixWorld.getMaxScaleOnAxis() : 1);
+      if (!Number.isFinite(r)) return true;
+      if (cen.y - r > 0.7 || cen.y + r < -0.8) return false;
+      for (const [x0, z0, x1, z1] of holes) {
+        const dx = Math.max(x0 - cen.x, 0, cen.x - x1), dz = Math.max(z0 - cen.z, 0, cen.z - z1);
+        if (dx * dx + dz * dz <= r * r) return true;
+      }
+      return false;
+    };
+    const targets = []; scene.traverse((o) => { if (o.isMesh && !mine.has(o) && !moving.has(o) && !o.isInstancedMesh && !holeChecked.has(o)) { holeChecked.add(o); if (nearHole(o)) targets.push(o); } });
     if (!targets.length) return;
     const rc = new T.Raycaster(), down = new T.Vector3(0, -1, 0);
     for (const [x0, z0, x1, z1] of holes) {
@@ -100,6 +118,7 @@ function initLandmarks(T, { scene, camera, controls, renderer, getNight, place }
       }
     }
     renderer.localClippingEnabled = true;
+    console.info(`landmarks: ground cut: ${targets.length} meshes ray-tested, ${holed.size} materials clipped`);
   };
 
   const t0 = performance.now();

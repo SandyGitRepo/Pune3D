@@ -4,7 +4,7 @@
 // mounds, tall narrow columnar conifers, thick bamboo groves, a single fountain jet, a pavilion with a dark
 // pyramid roof, a black granite plaque boulder, a red brick building with round arches near the entrance,
 // red laterite (murum) paths and stone lanterns.
-import { Builder, Geo, M4, createMaterials } from "./heritage_kit.js?v=46.0";
+import { Builder, Geo, M4, createMaterials } from "./heritage_kit.js?v=51.3";
 import { ground as gh, stdMats, lampPost, waterLevels } from "./newplace_kit.js?v=50.0";
 
 const { T: Tr, RY, RZ, S } = M4;
