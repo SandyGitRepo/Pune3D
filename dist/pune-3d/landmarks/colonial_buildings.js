@@ -88,3 +88,26 @@ export function buildStMarys(T, { quality = 1 } = {}) {
   k.porch({ x: -118, z: 856, rot: -PI / 2, w: 5, d: 4, h: 4.6, style: "tuscan" });
   return k.build("HD_StMarys");
 }
+
+// District Court, Shivajinagar (coep map): 2-storey grey-brown dressed basalt ashlar blocks, tall sash windows with
+// stone lintels and sills, heavy cornice and parapet, corner pilasters; one block's front is a green vertical garden
+// with a flag on the roof, in front of a formal garden with round clipped-hedge beds and a small fountain.
+const DC = 0.71; // the court ranges run NW-SE along the old model
+export function buildDistrictCourt(T, { quality = 1 } = {}) {
+  const k = createGothic(T, { quality, palette: "court", prefix: "dc" });
+  const st = [{ h: 5.2, type: "sash" }, { h: 4.8, type: "sash" }];
+  const c = Math.cos(DC), s = -Math.sin(DC);
+  const at = (lx, lz) => [82 + lx * c + lz * Math.sin(DC), 251 + lx * s + lz * Math.cos(DC)];
+  for (const [lx, lz, L, Dp] of [[-30, 0, 56, 16], [30, 0, 52, 16], [0, -20, 18, 14]]) {
+    const [x, z] = at(lx, lz);
+    k.range({ x, z, rot: DC, L, Dp, storeys: st, roof: 0, top: "balustrade", bw: 3.6, rose: false, buttress: false });
+  }
+  // the green wall: a living facade over the middle of the SE block, and a flag on its roof
+  const [gx, gz] = at(30, 8.4);
+  k.greenWall({ x: gx, z: gz, rot: DC, w: 24, h: 10.6 });
+  k.flag({ x: gx, z: gz - 2, h: 8, y0: 11.4 });
+  // the formal garden in front: round hedge beds, palms and a fountain
+  const [fx, fz] = at(30, 22);
+  k.garden({ x: fx, z: fz, rot: DC, w: 36, d: 14 });
+  return k.build("HD_DistrictCourt");
+}

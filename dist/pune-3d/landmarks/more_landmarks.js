@@ -340,3 +340,89 @@ export function buildPhuleWada(T, { quality = 1 } = {}) {
   for (const sx of [-1, 1]) b.box("basalt", 0.6, 2.4, 0.6, Tr(sx * 1.2, 0, -14.8));
   return { group: b.build(T, (k) => mats.get(k), "HD_PhuleWada"), mats, tris: b.tris };
 }
+
+// ===================================================================== FTII campus (ftii map)
+// Street View / photo notes: the old Prabhat Studio blocks are 2-floor colonial-industrial buildings with brick-red
+// walls and cream window and door frames, a long upper verandah on slim posts with a white and blue-green timber
+// railing, a low-pitched grey tin roof with wide eaves, tall cream shuttered windows below, red kerbs and planters.
+// A newer 4-5 floor brick-red block with white bands stands behind a lawn whose centrepiece is a tall twisted bronze
+// film-strip sculpture on a round black plinth. Positions are on the open campus ground (no imagery of the layout).
+function studioBlock(b, { len, d, hi }) {
+  const nb = Math.max(3, Math.round(len / 3.6)), bw = len / nb, G = 4.4, U = 3.8;
+  b.box("ftRed", len, G + U, d, Tr(0, 0, -1.2));
+  b.box("ftCream", len + 0.2, 0.5, d + 0.2, Tr(0, 0, -1.2));                      // plinth band
+  for (let k = 0; k < nb; k++) {
+    const x = -len / 2 + (k + 0.5) * bw;
+    // tall shuttered ground-floor windows / doors in cream frames
+    b.box("ftCream", 1.5, 3.1, 0.1, Tr(x, 0.6, d / 2 - 1.15));
+    b.box("window", 1.1, 2.7, 0.05, Tr(x, 0.8, d / 2 - 1.08));
+    if (hi) for (let l = 1; l < 8; l++) b.box("ftCream", 1.1, 0.04, 0.06, Tr(x, 0.8 + l * 0.33, d / 2 - 1.04));
+    // upper doors onto the verandah
+    b.box("ftCream", 1.3, 2.6, 0.1, Tr(x, G + 0.2, d / 2 - 1.15));
+    b.box("window", 0.9, 2.2, 0.05, Tr(x, G + 0.35, d / 2 - 1.08));
+  }
+  // upper verandah: slab, slim posts, white rails with blue-green balusters
+  b.box("ftCream", len, 0.22, 2.4, Tr(0, G, d / 2 - 0.2 + 0.0));
+  for (let k = 0; k <= nb; k++) {
+    const x = -len / 2 + k * bw;
+    b.box("ftCream", 0.18, U, 0.18, Tr(x, G + 0.22, d / 2 + 0.8));
+    b.box("ftCream", 0.22, G, 0.22, Tr(x, 0, d / 2 + 0.8));
+  }
+  b.box("ftCream", len, 0.08, 0.14, Tr(0, G + 1.15, d / 2 + 0.85));
+  if (hi) { const n = Math.floor(len / 0.18); const g = Geo.box(0.05, 0.85, 0.05); for (let k = 0; k < n; k++) b.add("ftTeal", g, Tr(-len / 2 + (k + 0.5) * (len / n), G + 0.3, d / 2 + 0.85)); }
+  else b.box("ftTeal", len, 0.85, 0.05, Tr(0, G + 0.3, d / 2 + 0.85));
+  // low-pitched grey tin roof with wide eaves (corrugation as ribs)
+  b.add("ftTin", hipRoofGeo(len + 2.4, d + 3.6, 1.4), Tr(0, G + U, 0));
+  // red kerb and low red planter walls along the front
+  b.box("ftRed", len + 2, 0.45, 0.35, Tr(0, 0, d / 2 + 2.6));
+  b.box("leaf", len, 0.5, 0.9, Tr(0, 0.2, d / 2 + 3.3));
+}
+export function buildFTII(T, { quality = 1 } = {}) {
+  const mats = createMaterials(T, { quality }), hi = quality >= 1, b = new Builder();
+  tint(mats, "plaster", 0xa8432f, "ftRed"); tint(mats, "plaster", 0xf3e7c9, "ftCream");
+  mats.register("ftTeal", new T.MeshStandardMaterial({ color: 0x3f8f86, roughness: 0.6 }));
+  mats.register("ftTin", new T.MeshStandardMaterial({ color: 0x8e9499, roughness: 0.45, metalness: 0.55 }));
+  const gh = window.__groundH || (() => 0);
+  const g0 = Math.min(gh(745, 745), gh(792, 705), gh(700, 760), gh(765, 760));
+  const at = (x, z, r, fn) => b.with([Tr(x, gh(x, z) - g0, z), RY(r)], fn);
+  at(745, 745, 0, () => studioBlock(b, { len: 42, d: 13, hi }));
+  at(792, 705, PI / 2, () => studioBlock(b, { len: 32, d: 13, hi }));
+  // the newer 5-floor academic / hostel block
+  at(700, 760, 0, () => {
+    const L = 40, D = 15, fh = 3.3, n = 5;
+    b.box("ftRed", L, fh * n + 0.6, D);
+    for (let f = 0; f <= n; f++) b.box("ftCream", L + 0.2, 0.3, D + 0.2, Tr(0, f * fh, 0));
+    for (let f = 0; f < n; f++) for (let k = 0; k < 12; k++) for (const s of [-1, 1]) {
+      const x = -L / 2 + (k + 0.5) * (L / 12);
+      b.box("window", 1.4, 1.6, 0.05, Tr(x, f * fh + 0.9, s * (D / 2 + 0.02)));
+      b.box("ftCream", 1.6, 0.12, 0.2, Tr(x, f * fh + 0.8, s * (D / 2 + 0.05)));
+    }
+    b.box("ftCream", L + 0.4, 0.9, D + 0.4, Tr(0, fh * n + 0.6, 0));
+  });
+  // the lawn with the twisted bronze film-strip sculpture on a round black plinth
+  at(765, 760, 0, () => {
+    b.add("lawn", Geo.lathe([[0.001, 0], [9, 0], [9, 0.1], [0.001, 0.1]], hi ? 40 : 20));
+    b.add("leaf", Geo.lathe([[4.2, 0], [4.2, 0.5], [3.9, 0.55], [3.6, 0.5], [3.6, 0]], hi ? 32 : 16));
+    b.add("black", Geo.lathe([[0.001, 0], [2.0, 0], [2.0, 0.9], [1.8, 1.0], [0.001, 1.0]], 24));
+    const strip = [], n = hi ? 60 : 30;
+    for (let k = 0; k <= n; k++) { const t = k / n, a = t * PI * 3.2, r = 0.9 * (1 - t * 0.5); strip.push([Math.cos(a) * r, 1 + t * 7.5, Math.sin(a) * r]); }
+    b.add("bronze", Geo.tube(strip, 0.22, 6));
+    const strip2 = strip.map(([x, y, z]) => [-x * 0.8, y * 0.92 + 0.3, -z * 0.8]);
+    b.add("bronze", Geo.tube(strip2, 0.16, 6));
+    for (let k = 0; k < 10; k++) { const p = strip[k * 6] || strip[n]; b.box("bronze", 0.5, 0.36, 0.06, Tr(p[0], p[1], p[2]), RY(k * 0.9)); } // film frames
+    b.add("bronze", lowGeo2(0.45), Tr(0, 8.7, 0));
+  });
+  // black granite memorial stone and the arrow-and-reel sculpture in front of the old studio
+  at(735, 756, 0, () => {
+    b.box("black", 1.6, 1.2, 0.35, Tr(0, 0, 0), RX(-0.2));
+    b.with([Tr(5, 0, 0)], () => {
+      b.add("iron", Geo.lathe([[1.0, -0.08], [1.08, 0], [1.08, 0.16], [1.0, 0.24]], 24), Tr(0, 1.9, 0), RX(PI / 2));
+      for (let k = 0; k < 5; k++) b.box("iron", 0.06, 1.0, 0.06, Tr(0, 1.9, 0), RZ((k / 5) * 2 * PI), Tr(0, 0, 0));
+      b.box("iron", 0.08, 3.4, 0.08, Tr(0.8, 0, 0), RZ(-0.5));
+      b.add("iron", Geo.lathe([[0.2, 0], [0.001, 0.5]], 4), Tr(-0.9, 3.0, 0), RZ(-0.5));
+      b.box("basalt", 1.2, 0.4, 1.2);
+    });
+  });
+  return { group: b.build(T, (k) => mats.get(k), "HD_FTII"), mats, tris: b.tris, g0 };
+}
+const lowGeo2 = (r) => Geo.lathe([[0.001, -r], [r, -r * 0.2], [r * 0.8, r * 0.5], [0.001, r]], 8);

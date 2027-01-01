@@ -48,6 +48,7 @@ export const PALETTES = {
   basaltDark: { wall: ["basaltRough", 0x9a948c], dress: ["paleStone", 0xd9c8a8], roof: ["roof", 0xffb89c], trim: 0xe8e0d0 },
   coep: { wall: ["paleStone", 0x9f9284], dress: ["paleStone", 0xe7c3b0], roof: ["roof", 0xffb89c], trim: 0xf2ead8 },
   brick: { wall: ["brick", 0xd06a4e], dress: ["paleStone", 0xf0e2c4], roof: ["roof", 0xffb89c], trim: 0xf6eee0 },
+  court: { wall: ["paleStone", 0x9a8e80], dress: ["paleStone", 0xc9bca8], roof: ["roof", 0xffb89c], trim: 0xd8ccb8 },
   blue: { wall: ["plaster", 0xa9c6dc], dress: ["plaster", 0xffffff], roof: ["roof", 0xf0a888], trim: 0xffffff },
 };
 
@@ -130,6 +131,17 @@ export function createGothic(T, { quality = 1, palette = "basalt", prefix = "g" 
           if (st.type === "verandah") { // upper verandah: timber balustrade between the piers
             b.with([Tr(cx - ow / 2, y, -0.05)], () => balustrade(b, prefix + "Wood", ow, 0.95, { spacing: 0.22, hi }));
           }
+        } else if (st.type === "sash") {
+          // colonial sash window: rectangular opening, stone lintel with keystone and sill, glazing bars
+          const ow = Math.min(1.5, bw * 0.4), oh = h * 0.62, y1 = y + h * 0.18;
+          b.add(W, Geo.frame(bw, h, 0.6, ow, oh + h * 0.18), Tr(cx, y, -0.3));
+          b.box("window", ow, oh, 0.05, Tr(cx, y1, -0.45));
+          for (let g = 1; g < 3; g++) b.box(prefix + "Wood", ow, 0.05, 0.07, Tr(cx, y1 + (g * oh) / 3, -0.4));
+          b.box(prefix + "Wood", 0.05, oh, 0.07, Tr(cx, y1, -0.4));
+          b.box(D, ow + 0.5, 0.35, 0.3, Tr(cx, y1 + oh, 0.02));
+          b.box(D, 0.3, 0.45, 0.34, Tr(cx, y1 + oh - 0.05, 0.04));
+          b.box(D, ow + 0.3, 0.14, 0.4, Tr(cx, y1 - 0.14, -0.05));
+          b.box(W, ow, h * 0.18, 0.6, Tr(cx, y, -0.3));
         } else {
           // window bays: single, twin or triple lancets in dressed surrounds
           const n = st.type === "triple" ? 3 : st.type === "twin" ? 2 : 1;
@@ -178,14 +190,14 @@ export function createGothic(T, { quality = 1, palette = "basalt", prefix = "g" 
   // { x, z, rot, L, Dp, storeys, top, roof: rise (0 = flat), gables: every n bays cross-gables on the front (+z)
   //   and back, ends: [west?, east?] gable walls with rose windows, hide: { f, b, e, w }, backRich }
   const range = (o) => {
-    const { x, z, rot = 0, L, Dp, storeys, roof = 5, gables = 0, rose = true, hide = {}, bw = 4.2, top = "eave", backRich = true, y0 = 0 } = o;
+    const { x, z, rot = 0, L, Dp, storeys, roof = 5, gables = 0, rose = true, hide = {}, bw = 4.2, top = "eave", backRich = true, y0 = 0, buttress = true } = o;
     foot.push([x, z, rot, L / 2, Dp / 2]);
     b.with([Tr(x, y0, z), RY(rot)], () => {
       let H = 0;
-      if (!hide.f) b.with([Tr(-L / 2, 0, Dp / 2)], () => { H = facade(L, { storeys, bw, top }); });
-      if (!hide.b) b.with([Tr(L / 2, 0, -Dp / 2), RY(PI)], () => { H = facade(L, { storeys, bw, top, rich: backRich }); });
-      if (!hide.e) b.with([Tr(L / 2, 0, Dp / 2), RY(PI / 2)], () => { H = facade(Dp, { storeys, bw, top }); });
-      if (!hide.w) b.with([Tr(-L / 2, 0, -Dp / 2), RY(-PI / 2)], () => { H = facade(Dp, { storeys, bw, top }); });
+      if (!hide.f) b.with([Tr(-L / 2, 0, Dp / 2)], () => { H = facade(L, { storeys, bw, top, buttress }); });
+      if (!hide.b) b.with([Tr(L / 2, 0, -Dp / 2), RY(PI)], () => { H = facade(L, { storeys, bw, top, rich: backRich, buttress }); });
+      if (!hide.e) b.with([Tr(L / 2, 0, Dp / 2), RY(PI / 2)], () => { H = facade(Dp, { storeys, bw, top, buttress }); });
+      if (!hide.w) b.with([Tr(-L / 2, 0, -Dp / 2), RY(-PI / 2)], () => { H = facade(Dp, { storeys, bw, top, buttress }); });
       if (!H) H = 0.8 + storeys.reduce((a, q) => a + q.h, 0);
       b.box("dark", L - 1.2, H - 0.4, Dp - 1.2, Tr(0, 0.2, 0));
       b.box(W, L - 0.3, 0.3, Dp - 0.3, Tr(0, H - 0.3, 0));
@@ -327,6 +339,36 @@ export function createGothic(T, { quality = 1, palette = "basalt", prefix = "g" 
     }
   };
 
+  // a living green wall (vertical garden) panel, facing +z of its frame
+  const greenWall = ({ x, z, rot = 0, w, h, y0 = 0.8 }) => b.with([Tr(x, y0, z), RY(rot)], () => {
+    b.box("leaf", w, h, 0.35, Tr(0, 0, 0.2));
+    if (hi) for (let k = 0; k < Math.floor(w * h / 1.5); k++) { const u = (Math.sin(k * 12.9898) * 43758.5453) % 1, v = (Math.sin(k * 78.233) * 12345.678) % 1;
+      b.add(k % 7 ? "leaf" : "marigold", lowGenBall(0.35 + Math.abs(u) * 0.3), Tr((Math.abs(u) - 0.5) * w, Math.abs(v) * h, 0.45)); }
+  });
+  const lowGenBall = (r) => Geo.lathe([[0.001, -r], [r, -r * 0.2], [r * 0.8, r * 0.5], [0.001, r]], 5);
+  // a flag on a mast (India)
+  const flag = ({ x, z, h = 8, y0 = 0 }) => {
+    b.add("spike", Geo.lathe([[0.07, 0], [0.04, h], [0.001, h + 0.15]], 6), Tr(x, y0, z));
+    b.box("saffron", 1.8, 0.4, 0.03, Tr(x + 0.95, y0 + h - 0.45, z));
+    b.box("cloth", 1.8, 0.4, 0.03, Tr(x + 0.95, y0 + h - 0.85, z));
+    b.box("greenPaint", 1.8, 0.4, 0.03, Tr(x + 0.95, y0 + h - 1.25, z));
+  };
+  // a formal garden: lawn, round clipped-hedge beds, red-and-white kerbs, palms, a small fountain
+  const garden = ({ x, z, rot = 0, w, d }) => b.with([Tr(x, 0, z), RY(rot)], () => {
+    b.box("lawn", w, 0.12, d);
+    for (let i = -1; i <= 1; i++) {
+      b.add("leaf", Geo.lathe([[2.2, 0], [2.2, 0.7], [1.6, 0.9], [0.001, 0.9]], hi ? 20 : 10), Tr(i * (w / 3.2), 0.12, 0));
+      for (let k = 0; k < 16; k++) b.box(k % 2 ? "cloth" : "redCloth", 0.9, 0.18, 0.2, Tr(i * (w / 3.2), 0.12, 0), RY((k / 16) * 2 * PI), Tr(0, 0, 2.5));
+    }
+    b.add("paleStone", Geo.lathe([[0.001, 0], [1.6, 0], [1.6, 0.5], [1.4, 0.5], [1.4, 0.2], [0.001, 0.2]], 16), Tr(0, 0.12, d / 2 - 2));
+    b.add("jet", Geo.lathe([[0.2, 0], [0.05, 1.4], [0.001, 1.5]], 6), Tr(0, 0.3, d / 2 - 2));
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+      const px = sx * (w / 2 - 1.5), pz = sz * (d / 2 - 1.2);
+      b.add("teak", Geo.tube([[px, 0, pz], [px + 0.2, 6, pz + 0.1]], 0.16, 6));
+      for (let f = 0; f < 9; f++) b.add("leaf", Geo.tube([[px + 0.2, 6, pz + 0.1], [px + 0.2 + Math.cos(f * 0.7) * 1.4, 6.5, pz + 0.1 + Math.sin(f * 0.7) * 1.4], [px + 0.2 + Math.cos(f * 0.7) * 2.6, 5.6, pz + 0.1 + Math.sin(f * 0.7) * 2.6]], 0.1, 3));
+    }
+  });
+
   const build = (name) => ({ group: b.build(T, (k) => mats.get(k), name), mats, tris: b.tris, foot });
-  return { b, mats, hi, foot, range, tower, porch, railingWall, gableRoof, gableWall, lancet, pinnacle, battlement, build, keys: { W, D, R, TR } };
+  return { b, mats, hi, foot, greenWall, flag, garden, range, tower, porch, railingWall, gableRoof, gableWall, lancet, pinnacle, battlement, build, keys: { W, D, R, TR } };
 }

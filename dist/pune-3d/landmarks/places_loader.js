@@ -3,15 +3,15 @@
 // temples (south map) in the browser and removes only the triangles of the simplified Old_* meshes that they
 // replace; compound walls, stairs, lawns and annexes of the old models stay. Canvas textures only (no blob:), so it
 // works under the live site's Content-Security-Policy. `?hd=0` keeps the old models.
-import { buildAgaKhanPalace } from "./agakhan_palace.js?v=47.0";
+import { buildAgaKhanPalace } from "./agakhan_palace.js?v=49.0";
 import { buildShindeChhatri } from "./shinde_chhatri.js?v=47.0";
 import { buildParvatiTemples } from "./parvati_temples.js?v=47.0";
 import { buildCerebrumCampus, CAMPUS_CLIP, CYBAGE_CLIP } from "./kalyani_cerebrum.js?v=49.1";
 import { buildSarasbaugTemple } from "./sarasbaug_temple.js?v=48.2";
 import { buildPuneStation } from "./pune_station.js?v=49.0";
-import { buildSassoon, buildLalDeool, councilHallBuilder, buildCOEP, buildFergusson, buildStMarys } from "./colonial_buildings.js?v=49.0";
+import { buildSassoon, buildLalDeool, councilHallBuilder, buildCOEP, buildFergusson, buildStMarys, buildDistrictCourt } from "./colonial_buildings.js?v=49.0";
 
-import { buildWarMemorial, buildOmkareshwar, buildPataleshwar, buildUniversity, buildKesariWada, buildPhuleWada } from "./more_landmarks.js?v=49.0";
+import { buildWarMemorial, buildOmkareshwar, buildPataleshwar, buildUniversity, buildKesariWada, buildPhuleWada, buildFTII } from "./more_landmarks.js?v=49.0";
 
 // a landmark built in its own local frame and placed at (x, z, rot); clips the old model inside a hw x hd rect
 function placedEntry(name, fn, old, x, z, rot, hw, hd, foot = null) {
@@ -82,6 +82,7 @@ const PLACES = {
   ],
   coep: [
     kitEntry("COEP main building", buildCOEP, /^Old_COEP/, 14),
+    kitEntry("District Court", buildDistrictCourt, /^Old_DistrictCourt/, 6),
     placedEntry("Pataleshwar caves", buildPataleshwar, /^Old_Pataleshwar/, -574.5, 318.5, 0, 24, 19, [14, 10]),
   ],
   deccan: [
@@ -90,8 +91,13 @@ const PLACES = {
     placedEntry("Pataleshwar caves", buildPataleshwar, /^Old_Pataleshwar/, 404, -787.5, 0, 24, 19, [14, 10]),
     placedEntry("Kesari Wada", buildKesariWada, /^Old_KesariWada/, 254.5, 454.5, 0, 27, 28, [24, 26]),
   ],
+  // FTII parts sit in world x/z; the group is lifted to the lowest ground under them (they follow the slope)
+  ftii: [{ name: "FTII campus", old: /^$^/, build: buildFTII, clip: () => false,
+    footprint: () => [[745, 745], [792, 705], [700, 760], [765, 760]], place: (g, y) => { g.position.y = y; } }],
   phule: [placedEntry("Mahatma Phule Wada", buildPhuleWada, /^Old_PhuleWada/, 41, -4, 0, 7, 14, [6, 13])],
-  university: [kitEntry("University main building", buildUniversity, /^Old_University/, 4)],
+  university: [
+    kitEntry("University main building", buildUniversity, /^Old_University/, 4),
+  ],
   agakhan: [{
     name: "Aga Khan Palace",
     build: buildAgaKhanPalace,
