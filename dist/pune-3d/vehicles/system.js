@@ -23,6 +23,7 @@ import {
 } from "./traffic_core.js?v=49.0";
 import { buildHDVehicle, hdSupported, hdPrewarm } from "./hd_models.js?v=49.0";
 import { buildStreetParking } from "./street_parking.js?v=51.2";
+import { buildFarMerge, farMaterials } from "./far_merge.js?v=51.2";
 
 export function initVehicleSystem(THREE, ctx) {
   const { scene, camera, controls, graph, parkedArray, wadaPush, wadaFencePush, isEdgeBlocked, getWalkPos, getNight, getPreset, getPedestrians, getCrowdObstacles, gltfLoader, isWalkMode, setWalkMode } = ctx;
@@ -33,6 +34,8 @@ export function initVehicleSystem(THREE, ctx) {
   // Hyper-detailed procedural near LOD (hd_models.js); ?hd=0 falls back to the old near GLBs
   const HD_ON = !(typeof location !== "undefined" && /[?&]hd=0\b/.test(location.search));
   const HD_RADIUS = 32, HD_MAX = 10;
+  const FAR_R = 60, FAR_ON = !/[?&#]farlod=0\b/.test(location.search + location.hash);
+  let farBuilt = 0;
   let hdBuiltThisFrame = 0, hdShown = 0;
   const tex = getVehicleTextures(THREE, cfg.hero.plateText, cfg.hero.spareNumber);
 
@@ -748,7 +751,8 @@ export function initVehicleSystem(THREE, ctx) {
     let indCount = 0;
     const blinkOn = (time * 1.6) % 1 < 0.55;
 
-    hdBuiltThisFrame = 0; hdShown = 0;
+    hdBuiltThisFrame = 0; hdShown = 0; farBuilt = 0;
+    if (FAR_ON) farMaterials(THREE).lamp.color.setScalar(0.35 + night * 1.1);
     if (parking) parking.update();
     if (!markingsFaded && (markTry += 1) % 60 === 1) markingsFaded = fadeRoadMarkings(scene);
     if (HD_ON) { // the HD_MAX nearest supported vehicles (hero always) get the hyper-detailed model
@@ -822,6 +826,19 @@ export function initVehicleSystem(THREE, ctx) {
         if (v.glbFar) v.glbFar.group.visible = false;
       }
 
+      // v51.2: far LOD, one merged mesh instead of ~66 (?farlod=0 off)
+      if (v.far) v.far.group.visible = false;
+      if (FAR_ON && !v.isHero && !wantHD && distCam > FAR_R) {
+        if (v.far === undefined && farBuilt < 3) { farBuilt++; try { v.far = buildFarMerge(THREE, v); } catch (err) { console.warn("far LOD failed", v.kind, err); v.far = null; } }
+        if (v.far) {
+          v.model.body.visible = false;
+          for (const w of v.model.wheels) w.visible = false;
+          if (v.glbNear) v.glbNear.group.visible = false;
+          if (v.glbFar) v.glbFar.group.visible = false;
+          if (v.hd) v.hd.group.visible = false;
+          v.far.group.visible = true;
+        }
+      }
       v.model.root.position.set(v.x, v.y, v.z);
       v.model.root.rotation.set(v.lean, ang, v.slope);
       v.model.body.rotation.z = v.pitch;
