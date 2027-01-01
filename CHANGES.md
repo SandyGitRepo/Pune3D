@@ -15,7 +15,8 @@ What is in it:
 - Indian number plates (yellow for the auto and bus), Devanagari + English bus destination boards, auto fare meter and canvas hood, bus doors on the kerb side, seats, poles and roof AC.
 - Interiors: dashboard, seats, right-hand steering wheel and a driver; scooter and motorbike riders wear helmets.
 - Brake lights, headlamps and indicators keep working (per-vehicle lamp materials). Suspension pitch/roll/heave and the hero flag work on the HD rig.
-- Canvas textures only (no blob: URLs). About 7k-27k triangles per model; a per-vehicle build takes under 1 ms after the shared per-kind template is prebuilt at idle time. `?hd=0` returns the old near models.
+- Bus (v47.1b): rounded domed front and rear, raked curved windscreen with centre split and pantograph wipers, twin headlamps, DRL strips, fog lamps, roof marker lamps, long mirror arms plus kerb mirror; side window frames with sliding panes, rain gutters, rubbing strips, arch flares, side marker lamps, emergency-exit band; two glazed double doors with grab handles, steps and header lamps on the kerb side; side route boards; rear window, engine louvres, stacked tail clusters and high brake lamps; roof AC pod with fans and vents, escape hatches, antenna; inside, floor, driver cab, seats with grab bars, yellow poles, overhead rails, hanging straps, ceiling lights and seated passengers (about 44k triangles).
+- Canvas textures only (no blob: URLs). About 7k-27k triangles per model (bus 44k); a per-vehicle build takes under 1 ms after the shared per-kind template is prebuilt at idle time. `?hd=0` returns the old near models.
 
 # v47: realistic traffic (vehicle physics, traffic rules, no collisions)
 
