@@ -24,6 +24,11 @@ function getBarkTextures(THREE, style) {
     raintree: { r: [62, 62], g: [52, 52], b: [44, 42], furrows: 30, seed: 409, roughBase: 248, ring: false },
     gulmohar: { r: [96, 56], g: [88, 52], b: [76, 44], furrows: 16, seed: 503, roughBase: 222, ring: false },
     palm:     { r: [92, 58], g: [78, 50], b: [60, 42], furrows: 12, seed: 613, roughBase: 244, ring: true },
+    mango:    { r: [58, 56], g: [50, 50], b: [42, 40], furrows: 26, seed: 701, roughBase: 246, ring: false },
+    tamarind: { r: [52, 58], g: [44, 50], b: [38, 42], furrows: 34, seed: 809, roughBase: 250, ring: false },
+    palash:   { r: [88, 54], g: [80, 50], b: [70, 44], furrows: 18, seed: 907, roughBase: 236, ring: false },
+    amaltas:  { r: [104, 58], g: [96, 54], b: [84, 46], furrows: 10, seed: 1009, roughBase: 220, ring: false },
+    ashoka:   { r: [74, 52], g: [66, 48], b: [56, 42], furrows: 20, seed: 1103, roughBase: 238, ring: false },
   }[style];
   const W = 256, H = 256, rng = mulberry32(cfg.seed);
   const hData = new Float32Array(W * H);
@@ -143,7 +148,7 @@ function drawGulmoharBlossom(ctx, rng, cx, cy, size) {
 
 function getLeafTexture(THREE, style) {
   if (_leafCache.has(style)) return _leafCache.get(style);
-  const rng = mulberry32({ banyan: 811, peepal: 919, raintree: 1021, gulmohar: 1123, palm: 1229 }[style]);
+  const rng = mulberry32({ banyan: 811, peepal: 919, raintree: 1021, gulmohar: 1123, palm: 1229, mango: 1301, tamarind: 1409, palash: 1511, amaltas: 1613, ashoka: 1709 }[style]);
 
   if (style === "palm") {
     // Long pinnate Coconut Palm frond strip (alpha-cut feather leaflets)
@@ -226,6 +231,86 @@ function getLeafTexture(THREE, style) {
         const bx = (rng() - 0.5) * 360, by = -90 - rng() * 280;
         drawGulmoharBlossom(ctx, rng, bx, by, 26 + rng() * 22);
       }
+    }
+  } else if (style === "mango") {
+    // Long lance-shaped glossy leaves in whorls; some coppery-red young flush
+    const n = 46;
+    for (let i = 0; i < n; i++) {
+      const a = -1.45 + (i / (n - 1)) * 2.9 + (rng() - 0.5) * 0.3;
+      const dist = 20 + rng() * 230;
+      const young = rng() < 0.12;
+      ctx.save(); ctx.translate(Math.sin(a) * dist * 0.95, -Math.cos(a) * dist - 12); ctx.rotate(a + (rng() - 0.5) * 0.8);
+      drawOvalLeaf(ctx, 130 + rng() * 40, 24 + rng() * 8, young ? "#7a3a22" : "#1f4a1c", young ? "#b0603a" : "#3d7a2a", rng() < 0.03);
+      ctx.restore();
+    }
+  } else if (style === "tamarind" || style === "amaltas") {
+    const tam = style === "tamarind";
+    const sprigs = tam ? 22 : 14;
+    for (let sp = 0; sp < sprigs; sp++) {
+      const a = -1.45 + (sp / (sprigs - 1)) * 2.9 + (rng() - 0.5) * 0.18;
+      const len = 200 + rng() * 130;
+      ctx.save(); ctx.rotate(a);
+      ctx.strokeStyle = "#4e4424"; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(0, 0); ctx.lineTo(0, -len); ctx.stroke();
+      const pairs = tam ? 15 : 5;
+      for (let i = 1; i <= pairs; i++) {
+        const y = -(i / (pairs + 0.5)) * len;
+        for (const sd of [-1, 1]) {
+          ctx.save(); ctx.translate(0, y); ctx.rotate(sd * (tam ? 1.25 : 0.95));
+          if (tam) drawOvalLeaf(ctx, 30, 11, "#34642a", "#5e9238", rng() < 0.05);
+          else drawOvalLeaf(ctx, 46 + rng() * 10, 19 + rng() * 4, "#3b7326", "#79ad3a", rng() < 0.05);
+          ctx.restore();
+        }
+      }
+      ctx.restore();
+    }
+    if (!tam) {
+      // Amaltas: long hanging bunches of bright yellow flowers (drawn from the card tip down)
+      for (let c = 0; c < 11; c++) {
+        const x = (rng() - 0.5) * 360, y = -200 - rng() * 190;
+        const L = 150 + rng() * 110;
+        for (let k = 0; k < 26; k++) {
+          const f = k / 25, fx = x + Math.sin(f * 3 + c) * 6 + (rng() - 0.5) * 22 * (1 - f * 0.6), fy = y + f * L;
+          ctx.fillStyle = rng() < 0.55 ? "#ffd61f" : "#f2b50a";
+          ctx.beginPath(); ctx.arc(fx, fy, 13 - f * 6 + rng() * 4, 0, Math.PI * 2); ctx.fill();
+        }
+      }
+    }
+  } else if (style === "palash") {
+    // Flame of the forest: big rounded trifoliate leaves + dense curved orange-red flowers
+    for (let i = 0; i < 12; i++) {
+      const a = -1.4 + (i / 11) * 2.8 + (rng() - 0.5) * 0.3;
+      const dist = 60 + rng() * 170;
+      ctx.save(); ctx.translate(Math.sin(a) * dist, -Math.cos(a) * dist); ctx.rotate(a);
+      for (const r of [-0.8, 0, 0.8]) {
+        ctx.save(); ctx.rotate(r); drawOvalLeaf(ctx, 70 + rng() * 16, 48 + rng() * 10, "#4b7a2c", "#86ae48", rng() < 0.1); ctx.restore();
+      }
+      ctx.restore();
+    }
+    for (let b = 0; b < 70; b++) {
+      const bx = (rng() - 0.5) * 400, by = -40 - rng() * 330, sz = 18 + rng() * 14;
+      ctx.save(); ctx.translate(bx, by); ctx.rotate((rng() - 0.5) * 1.6);
+      ctx.beginPath(); ctx.moveTo(0, 0);
+      ctx.quadraticCurveTo(sz * 0.9, -sz * 0.2, sz * 0.5, -sz * 1.2);
+      ctx.quadraticCurveTo(sz * 0.2, -sz * 0.6, 0, 0);
+      ctx.fillStyle = rng() < 0.6 ? "#ff5a14" : "#e8380c"; ctx.fill();
+      ctx.fillStyle = "#3a2a1a"; ctx.beginPath(); ctx.arc(0, 0, 3, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+    }
+  } else if (style === "ashoka") {
+    // False ashoka: long narrow drooping leaves with wavy edges, dark glossy green
+    const n = 40;
+    for (let i = 0; i < n; i++) {
+      const a = -1.3 + (i / (n - 1)) * 2.6 + (rng() - 0.5) * 0.2;
+      const dist = 15 + rng() * 200;
+      ctx.save(); ctx.translate(Math.sin(a) * dist * 0.7, -Math.cos(a) * dist * 0.9 - 10); ctx.rotate(Math.PI - a * 0.6 + (rng() - 0.5) * 0.4);
+      const len = 150 + rng() * 60, wid = 16 + rng() * 5;
+      ctx.beginPath(); ctx.moveTo(0, 0);
+      for (let k = 1; k <= 10; k++) { const t = k / 10; ctx.lineTo(Math.sin(t * Math.PI) * wid * (1 + 0.25 * Math.sin(k * 2.7)), -t * len); }
+      for (let k = 9; k >= 0; k--) { const t = k / 10; ctx.lineTo(-Math.sin(t * Math.PI) * wid * (1 + 0.25 * Math.cos(k * 2.3)), -t * len); }
+      ctx.closePath();
+      ctx.fillStyle = rng() < 0.5 ? "#1f4d1e" : "#2f6a26"; ctx.fill();
+      ctx.restore();
     }
   }
   ctx.restore();
@@ -399,6 +484,11 @@ const BROADLEAF_CFG = {
   banyan:   { height: 13.0, fork: 0.25, baseR: 0.95, flare: 0.72, limbs: 7, mLen: 0.72, elev: [0.22, 0.56], droop: 0.9, cards: 6, cardSize: 3.35, subs: 3, twigs: 3, aerialRoots: true, seed: 1111 },
   peepal:   { height: 12.2, fork: 0.32, baseR: 0.56, flare: 0.52, limbs: 6, mLen: 0.58, elev: [0.44, 0.84], droop: 0.45, cards: 6, cardSize: 2.85, subs: 3, twigs: 3, aerialRoots: false, seed: 2221 },
   raintree: { height: 12.6, fork: 0.30, baseR: 0.66, flare: 0.58, limbs: 7, mLen: 0.80, elev: [0.28, 0.54], droop: 0.85, cards: 6, cardSize: 3.35, subs: 3, twigs: 3, aerialRoots: false, seed: 3331 },
+  mango:    { height: 11.0, fork: 0.28, baseR: 0.62, flare: 0.55, limbs: 7, mLen: 0.55, elev: [0.50, 0.90], droop: 0.55, cards: 6, cardSize: 2.9, subs: 3, twigs: 3, aerialRoots: false, seed: 5551, dome: 0.55 },
+  tamarind: { height: 13.0, fork: 0.30, baseR: 0.78, flare: 0.62, limbs: 7, mLen: 0.62, elev: [0.40, 0.80], droop: 0.7, cards: 6, cardSize: 3.2, subs: 3, twigs: 3, aerialRoots: false, seed: 6661, dome: 0.45 },
+  palash:   { height: 8.2, fork: 0.34, baseR: 0.36, flare: 0.40, limbs: 5, mLen: 0.70, elev: [0.30, 0.75], droop: 0.35, cards: 5, cardSize: 2.6, subs: 3, twigs: 2, aerialRoots: false, seed: 7771, crooked: 0.9, dome: 0.2 },
+  amaltas:  { height: 9.0, fork: 0.38, baseR: 0.34, flare: 0.40, limbs: 5, mLen: 0.62, elev: [0.50, 0.95], droop: 0.40, cards: 5, cardSize: 2.7, subs: 3, twigs: 3, aerialRoots: false, seed: 8881, dome: 0.3 },
+  ashoka:   { height: 13.5, fork: 0.9, baseR: 0.30, flare: 0.30, limbs: 14, mLen: 0.16, elev: [-0.35, 0.05], droop: 0.5, cards: 8, cardSize: 2.7, subs: 2, twigs: 3, aerialRoots: false, seed: 9991, columnar: true },
   gulmohar: { height: 9.6,  fork: 0.31, baseR: 0.42, flare: 0.45, limbs: 6, mLen: 0.76, elev: [0.24, 0.48], droop: 0.65, cards: 6, cardSize: 3.05, subs: 3, twigs: 3, aerialRoots: false, seed: 4441 },
 };
 
@@ -420,8 +510,9 @@ function buildBroadleaf(THREE, wind, speciesKey, variant = 0, lod = "high") {
   const tSegs = isMid ? 4 : 8;
   for (let i = 0; i <= tSegs; i++) {
     const f = i / tSegs;
-    trunkPts.push(new THREE.Vector3(leanX * f + Math.sin(f * Math.PI) * 0.25, -0.2 + (forkY + 0.4) * f, leanZ * f));
-    trunkR.push(baseR * (1 - 0.4 * Math.pow(f, 0.85)));
+    const crook = c.crooked ? Math.sin(f * Math.PI * 2.2 + variant) * c.crooked * f : 0;
+    trunkPts.push(new THREE.Vector3(leanX * f + Math.sin(f * Math.PI) * 0.25 + crook, -0.2 + (forkY + 0.4) * f, leanZ * f + crook * 0.6));
+    trunkR.push(baseR * (1 - (c.columnar ? 0.7 : 0.4) * Math.pow(f, 0.85)));
   }
   const canopyCenter = new THREE.Vector3(leanX, height * 0.64, leanZ);
   wood.addTube(THREE, trunkPts, trunkR, isMid ? 6 : 11, {
@@ -433,11 +524,11 @@ function buildBroadleaf(THREE, wind, speciesKey, variant = 0, lod = "high") {
 
   for (let m = 0; m < mainCount; m++) {
     const ph = m * 1.9 + variant * 2.2 + rng();
-    const idxF = Math.min(trunkPts.length - 1, Math.round((0.68 + (m / mainCount) * 0.3) * (trunkPts.length - 1)));
+    const idxF = Math.min(trunkPts.length - 1, Math.round(((c.columnar ? 0.22 + (m / mainCount) * 0.78 : 0.68 + (m / mainCount) * 0.3)) * (trunkPts.length - 1)));
     const p1 = trunkPts[idxF].clone();
     const az = (m / mainCount) * Math.PI * 2 + (rng() - 0.5) * 0.42;
     const el = c.elev[0] + rng() * (c.elev[1] - c.elev[0]);
-    const mLen = height * c.mLen * (0.85 + rng() * 0.25);
+    const mLen = height * c.mLen * (0.85 + rng() * 0.25) * (c.columnar ? 1.5 - (m / mainCount) * 1.0 : 1);
     const mR0 = trunkR[idxF] * (0.48 + rng() * 0.14);
 
     const mPts = [], mRad = [];
@@ -480,7 +571,7 @@ function buildBroadleaf(THREE, wind, speciesKey, variant = 0, lod = "high") {
       const p2 = mPts[si].clone();
       const sAz = az + (sb % 2 ? 1 : -1) * (0.45 + rng() * 0.55);
       const sEl = 0.15 + rng() * 0.52;
-      const sLen = 2.0 + rng() * 1.5;
+      const sLen = c.columnar ? 0.9 + rng() * 0.6 : 2.0 + rng() * 1.5;
       const sEnd = p2.clone().add(new THREE.Vector3(
         Math.cos(sAz) * Math.cos(sEl) * sLen, Math.sin(sEl) * sLen - 0.35, Math.sin(sAz) * Math.cos(sEl) * sLen,
       ));
@@ -520,9 +611,9 @@ function buildBroadleaf(THREE, wind, speciesKey, variant = 0, lod = "high") {
   }
 
   addCrownFill(THREE, leaves, crownSpots, rng, {
-    count: isMid ? 22 : 44,
+    count: (isMid ? 22 : 44) + (c.columnar ? (isMid ? 36 : 80) : 0),
     cardSize: c.cardSize * (isMid ? 1.45 : 1.0),
-    domeBias: speciesKey === "raintree" || speciesKey === "banyan" ? 0.15 : 0.35,
+    domeBias: c.columnar ? 1.0 : c.dome != null ? c.dome : speciesKey === "raintree" || speciesKey === "banyan" ? 0.15 : 0.35,
     shell: speciesKey === "raintree" ? 0.82 : 0.72,
     tintFn: (t, r) => t.setRGB(0.94 + r() * 0.12, 0.98 + r() * 0.10, 0.88 + r() * 0.10),
   });
@@ -605,6 +696,11 @@ export const SPECIES_LIST = [
   { key: "raintree", label: "Rain Tree (पर्जन्यवृक्ष)" },
   { key: "gulmohar", label: "Gulmohar (गुलमोहर)" },
   { key: "palm",     label: "Coconut Palm (नारळ)" },
+  { key: "mango",    label: "Mango (आंबा)" },
+  { key: "tamarind", label: "Tamarind (चिंच)" },
+  { key: "palash",   label: "Palash (पळस)" },
+  { key: "amaltas",  label: "Amaltas (बहावा)" },
+  { key: "ashoka",   label: "Ashoka (अशोक)" },
 ];
 
 export function buildTreeBySpecies(THREE, wind, speciesKey, variant = 0, lod = "high") {

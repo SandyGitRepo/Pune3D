@@ -36,7 +36,8 @@ function variedSize(r1, r2, species, isFortBanyan) {
   else if (r1 < 0.72) { sy = 0.86 + r2 * 0.28; sx = 0.88 + r2 * 0.27; }
   else if (r1 < 0.95) { sy = 1.20 + r2 * 0.26; sx = 1.10 + r2 * 0.24; }
   else                { sy = 1.48 + r2 * 0.20; sx = 1.26 + r2 * 0.22; }
-  if (species === "banyan" || species === "raintree") sx *= 1.10;
+  if (species === "banyan" || species === "raintree" || species === "tamarind") sx *= 1.10;
+  if (species === "ashoka") sx *= 0.8;
   return { sx, sy };
 }
 
@@ -85,9 +86,12 @@ export function initCityTrees(THREE, scene, camera, propsData, mapData, oldPropM
           if (!fortBanyanPlaced && r < 0.25) { species = "banyan"; fortBanyanPlaced = true; }
           else species = r < 0.45 ? "neem" : r < 0.75 ? "peepal" : "raintree";
         } else if (isRound) {
-          species = r < 0.42 ? "peepal" : r < 0.78 ? "neem" : "raintree";
+          species = r < 0.32 ? "peepal" : r < 0.60 ? "neem" : r < 0.74 ? "raintree" : r < 0.88 ? "mango" : "ashoka";
         } else {
-          species = r < 0.34 ? "neem" : r < 0.60 ? "raintree" : r < 0.80 ? "gulmohar" : r < 0.92 ? "peepal" : "banyan";
+          // Pune street/garden mix: 11 species
+          species = r < 0.24 ? "neem" : r < 0.40 ? "raintree" : r < 0.52 ? "gulmohar" : r < 0.60 ? "peepal"
+            : r < 0.65 ? "banyan" : r < 0.75 ? "mango" : r < 0.82 ? "tamarind" : r < 0.87 ? "palash"
+            : r < 0.93 ? "amaltas" : "ashoka";
         }
         const isFortBanyan = species === "banyan" && insideFort;
         const vSz = variedSize(hashRand(idx + 31), hashRand(idx + 53), species, isFortBanyan);
@@ -132,7 +136,7 @@ export function initCityTrees(THREE, scene, camera, propsData, mapData, oldPropM
       const insideFort = inPoly(f.x, f.z, fortPoly);
       let species;
       if (insideFort && !fortBanyanPlaced) { species = "banyan"; fortBanyanPlaced = true; }
-      else species = r < 0.42 ? "neem" : r < 0.70 ? "peepal" : r < 0.90 ? "raintree" : "gulmohar";
+      else species = r < 0.36 ? "neem" : r < 0.58 ? "peepal" : r < 0.74 ? "raintree" : r < 0.84 ? "gulmohar" : r < 0.93 ? "mango" : "ashoka";
       const vSz = variedSize(hashRand(gIdx + 41), hashRand(gIdx + 67), species, species === "banyan" && insideFort);
       placements.push({
         x: f.x, y: window.__groundH ? window.__groundH(f.x, f.z) : 0, z: f.z, species,
@@ -164,7 +168,7 @@ export function initCityTrees(THREE, scene, camera, propsData, mapData, oldPropM
   // Add Wind control (Calm / Breeze / Windy / Storm) cleanly inside #wadaWind slot (docked by scifi_hud.js)
   addWindControl(wind);
 
-  console.info(`trees: replaced ${placements.length} trees (6 Pune species, 3-tier LOD, lowQ=${lowQuality})`);
+  console.info(`trees: replaced ${placements.length} trees (11 Pune species, 3-tier LOD, lowQ=${lowQuality})`);
   return {
     forest,
     wind,

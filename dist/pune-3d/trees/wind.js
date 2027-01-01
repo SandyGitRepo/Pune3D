@@ -17,6 +17,11 @@ export const SPECIES_WIND = {
   banyan:   { trunkFlex: 0.016, branchFlex: 0.055, twigFlex: 0.12, leafFlutter: 0.16, damp: 0.75 },
   raintree: { trunkFlex: 0.028, branchFlex: 0.090, twigFlex: 0.18, leafFlutter: 0.22, damp: 0.9 },
   gulmohar: { trunkFlex: 0.035, branchFlex: 0.115, twigFlex: 0.22, leafFlutter: 0.30, damp: 1.0 },
+  mango:    { trunkFlex: 0.030, branchFlex: 0.095, twigFlex: 0.19, leafFlutter: 0.24, damp: 0.95 },
+  tamarind: { trunkFlex: 0.024, branchFlex: 0.085, twigFlex: 0.20, leafFlutter: 0.20, damp: 0.9 },
+  palash:   { trunkFlex: 0.040, branchFlex: 0.125, twigFlex: 0.22, leafFlutter: 0.30, damp: 1.0 },
+  amaltas:  { trunkFlex: 0.042, branchFlex: 0.130, twigFlex: 0.26, leafFlutter: 0.34, damp: 1.05 },
+  ashoka:   { trunkFlex: 0.055, branchFlex: 0.110, twigFlex: 0.20, leafFlutter: 0.36, damp: 1.0 },
   palm:     { trunkFlex: 0.065, branchFlex: 0.120, twigFlex: 0.0, leafFlutter: 0.045, damp: 0.90, isPalm: 1.0 },
 };
 

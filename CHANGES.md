@@ -8,7 +8,9 @@ Changed files in `dist/pune-3d/` (deploy = copy these over the live folder):
 - `trees/forest.js`: far-tree impostors are now baked at load time from the real mid-detail tree (every leaf quad drawn with its own texture and crown light) into a side-view + top-view atlas. Three cards per far tree (two upright, one flat through the crown), sized from the real tree instead of fixed 10-13 m boxes.
 - `trees_showcase.html`: test hook `window.__trees.renderAt(t)` for frame-exact wind recordings.
 
-All 6 species (neem, peepal, banyan, rain tree, gulmohar, coconut palm) and every `Prop_Tree_*` / `Grounds_Trees*` placement on all 14 maps go through this code, so no map keeps old trees.
+- 5 new species from the 11-tree list (path-a-all-11-trees.html): **mango** (dense dome, long leaves, coppery new flush), **tamarind** (wide crown, fine feathery leaves), **palash** (crooked trunk, orange-red flowers), **amaltas** (yellow hanging flower bunches), **ashoka** (tall narrow column of drooping leaves). All procedural, same wind and light, no downloads. Added to the street/garden mix in `city_hook.js` and to `trees_showcase.html` (back row).
+
+All 11 species and every `Prop_Tree_*` / `Grounds_Trees*` placement on all 14 maps go through this code, so no map keeps old trees.
 
 # v46: hyper-detailed Shaniwar Wada and Dagdusheth Mandir (procedural, CSP-safe)
 
