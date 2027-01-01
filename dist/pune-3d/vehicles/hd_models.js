@@ -5,9 +5,9 @@
 // lamps (for brake lights / indicators) and plate. Model space: +X forward, +Y up, +Z right.
 
 import {
-  kitInit, loft, sweep, lathe, flipZ, Parts, circleProfile, rrectProfile,
+  kitInit, loft, sweep, lathe, flipZ, Parts, mergeGeos, circleProfile, rrectProfile,
   tyreTex, grilleTex, bodyDetailTex, plateTex, randomPlate, tailTex, headTex, destTex, fabricTex, grainTex,
-} from "./hd_kit.js?v=47.1";
+} from "./hd_kit.js?v=49.0";
 
 const lerp = (a, b, t) => a + (b - a) * t;
 const smooth = (t) => t * t * (3 - 2 * t);
@@ -182,6 +182,30 @@ const CAR = {
   },
 };
 CAR.hero = { ...CAR.suv4x4, hero: true };
+// Five-door off-roader: long boxy body, upright glass, flared black arches, tailgate spare, two-tone alloys
+CAR.offroad5 = {
+  ...CAR.suv4x4, L: 4.43, W: 1.87, H: 1.92, wr: 0.41, tw: 0.26, wx: [1.42, -1.42], wz: 0.8, style: "alloy",
+  gh: { x0: 0.5, xA: 0.37, xC: -0.9, x1: -0.93, roof: 1.92, wRoofK: 0.9 },
+  seams: [0.3, 0.52, 0.74], bullbar: false, step: true, darkRoof: true,
+};
+// Compact crossover SUV: tall hatch body, black arch cladding, roof rails
+CAR.csuv = {
+  L: 3.99, W: 1.79, H: 1.62, wr: 0.35, tw: 0.22, wx: [1.26, -1.26], wz: 0.78, clr: 0.24, style: "alloy",
+  top: [[-1, 0.74], [-0.96, 1.02], [-0.9, 1.08], [-0.2, 1.06], [0.35, 1.05], [0.52, 0.98], [0.92, 0.86], [1, 0.68]],
+  wid: [[-1, 0.74], [-0.93, 0.86], [-0.6, 0.88], [0.6, 0.88], [0.93, 0.84], [1, 0.7]],
+  gh: { x0: 0.5, xA: 0.18, xC: -0.78, x1: -0.9, roof: 1.62, wRoofK: 0.8 },
+  seams: [0.33, 0.55, 0.77], hood: 0.78, boot: 0.07, rearGlassSteep: true, cladding: true, rails: true,
+};
+// App taxi: a white sedan with a yellow (commercial) plate
+CAR.taxi = { ...CAR.sedan, taxi: true };
+// Large white van: short bonnet, tall roof, sliding side door
+CAR.van = {
+  L: 5.4, W: 1.98, H: 2.34, wr: 0.38, tw: 0.24, wx: [1.82, -1.62], wz: 0.86, clr: 0.24, style: "steel",
+  top: [[-1, 1.0], [-0.98, 1.2], [-0.5, 1.22], [0.5, 1.22], [0.64, 1.18], [0.9, 1.02], [1, 0.78]],
+  wid: [[-1, 0.88], [-0.97, 0.92], [0.85, 0.92], [1, 0.84]],
+  gh: { x0: 0.66, xA: 0.5, xC: -0.96, x1: -0.975, roof: 2.34, wRoofK: 0.92 },
+  seams: [0.28, 0.5, 0.78], hood: 0.82, boot: 0.02, boxy: true, bullbar: false, spare: false, step: false, rails: false, van: true,
+};
 
 function buildCarTemplate(THREE, kind) {
   const C = CAR[kind];
@@ -304,7 +328,7 @@ function buildCarTemplate(THREE, kind) {
     // B pillar (black) and C pillar panel
     const xB = lerp(xA, xC, C.boxy ? 0.42 : 0.48);
     sidePlate(xB - 0.045, xB + 0.045, "black", s);
-    const cEnd = kind === "hatch" ? xC + 0.02 : kind === "sedan" ? xC - 0.1 : kind === "supercar" ? xC - 0.02 : x1 + 0.14;
+    const cEnd = kind === "hatch" || kind === "csuv" ? xC + 0.02 : kind === "sedan" || kind === "taxi" ? xC - 0.1 : kind === "supercar" ? xC - 0.02 : x1 + 0.14;
     sidePlate(x1 + 0.005, cEnd, C.hero ? "paint" : "paint", s);
     if (C.boxy) sidePlate(lerp(xB, xC, 0.55) - 0.03, lerp(xB, xC, 0.55) + 0.03, "black", s);
     const wb0 = secAt(x0).wb + 0.006, wb1 = secAt(x1).wb + 0.006;
@@ -390,18 +414,25 @@ function buildCarTemplate(THREE, kind) {
     for (const s of [-1, 1]) P.box("black", 0.16, 0.3, 0.04, -hl + 0.22, kf(C.top, -1) + 0.16, s * 0.6, 0, 0, 0.15, THREE);
     for (const s of [-1, 1]) P.box("black", 0.5, 0.08, 0.02, X(0.05), C.clr + 0.4, s * (wAt(0) * 0.97), 0, 0, 0, THREE); // side intakes
   }
+  if (C.rails || C.cladding) for (const s of [-1, 1]) {
+    if (C.rails) P.add("black", sweep([[X(G.xC) + 0.05, G.roof + 0.015, s * (wAt(0) * G.wRoofK - 0.08)], [X(G.xA) - 0.05, G.roof + 0.015, s * (wAt(0) * G.wRoofK - 0.08)]], rrectProfile(0.03, 0.04, 0.01)));
+    if (C.cladding) for (const wxp of C.wx) { const arch = []; for (let i = 0; i <= 14; i++) { const a = Math.PI * (i / 14); arch.push([wxp + Math.cos(a) * archR * 1.02, C.wr + Math.sin(a) * archR * 1.02, s * (wAt(wxp) * 0.97 + 0.015)]); } P.add("black", sweep(arch, rrectProfile(0.07, 0.03, 0.01))); }
+  }
   if (C.boxy) {
     // roof rails, snorkel-free rugged bits, bull bar, side step, spare wheel
     for (const s of [-1, 1]) {
-      P.add("black", sweep([[X(G.xC) + 0.05, G.roof + 0.06, s * (wAt(0) * G.wRoofK - 0.05)], [X(G.xA) - 0.05, G.roof + 0.06, s * (wAt(0) * G.wRoofK - 0.05)]], circleProfile(0.02, 6)));
-      for (const t of [0.1, 0.5, 0.9]) P.box("black", 0.04, 0.06, 0.04, lerp(X(G.xC), X(G.xA), t), G.roof + 0.03, s * (wAt(0) * G.wRoofK - 0.05), 0, 0, 0, THREE);
-      P.box("black", 1.6, 0.04, 0.16, 0, C.clr + 0.02, s * (wAt(0) * 0.97 + 0.04), 0, 0, 0, THREE);
+      if (C.rails !== false) P.add("black", sweep([[X(G.xC) + 0.05, G.roof + 0.06, s * (wAt(0) * G.wRoofK - 0.05)], [X(G.xA) - 0.05, G.roof + 0.06, s * (wAt(0) * G.wRoofK - 0.05)]], circleProfile(0.02, 6)));
+      if (C.rails !== false) for (const t of [0.1, 0.5, 0.9]) P.box("black", 0.04, 0.06, 0.04, lerp(X(G.xC), X(G.xA), t), G.roof + 0.03, s * (wAt(0) * G.wRoofK - 0.05), 0, 0, 0, THREE);
+      if (C.step !== false) P.box("black", 1.6, 0.04, 0.16, 0, C.clr + 0.02, s * (wAt(0) * 0.97 + 0.04), 0, 0, 0, THREE);
+      if (C.van && s < 0) { P.box("black", 0.9, 0.015, 0.02, X(-1 + 2 * 0.5) + 0.1, belt(0) - 0.05, s * (wAt(0) * 0.985 + 0.006), 0, 0, 0, THREE); P.box("black", 0.015, 1.1, 0.02, X(-1 + 2 * 0.36), (C.clr + G.roof) / 2 - 0.1, s * (wAt(0) * 0.985 + 0.006), 0, 0, 0, THREE); } // sliding-door rail + shut line
       for (const wxp of C.wx) { // flared arch trims
         const arch = []; for (let i = 0; i <= 14; i++) { const a = Math.PI * (i / 14); arch.push([wxp + Math.cos(a) * archR * 1.02, C.wr + Math.sin(a) * archR * 1.02, s * (wAt(wxp) * 0.99 + 0.02)]); }
         P.add("black", sweep(arch, rrectProfile(0.08, 0.04, 0.01)));
       }
     }
-    P.add("chrome", sweep([[xf + 0.12, C.clr + 0.18, -wN * 0.6], [xf + 0.16, C.clr + 0.5, -wN * 0.5], [xf + 0.16, C.clr + 0.5, wN * 0.5], [xf + 0.12, C.clr + 0.18, wN * 0.6]], circleProfile(0.025, 8)));
+    if (C.bullbar !== false) P.add("chrome", sweep([[xf + 0.12, C.clr + 0.18, -wN * 0.6], [xf + 0.16, C.clr + 0.5, -wN * 0.5], [xf + 0.16, C.clr + 0.5, wN * 0.5], [xf + 0.12, C.clr + 0.18, wN * 0.6]], circleProfile(0.025, 8)));
+  }
+  if (C.boxy && C.spare !== false) {
     const spare = lathe([[0.25, -0.12], [0.36, -0.13], [0.38, 0], [0.36, 0.13], [0.25, 0.12]], 24); spare.rotateZ(Math.PI / 2); spare.translate(-hl - 0.15, C.clr + 0.62, 0); P.add("rubber", spare);
     const cover = new THREE.CylinderGeometry(0.33, 0.33, 0.03, 28).rotateZ(Math.PI / 2).translate(-hl - 0.28, C.clr + 0.62, 0); P.add("spare", cover);
   }
@@ -421,7 +452,7 @@ function buildCarTemplate(THREE, kind) {
     wheels: C.wx.flatMap((x, i) => [[x, C.wr, C.wz + C.tw * 0.5 - 0.02, i === 0], [x, C.wr, -(C.wz + C.tw * 0.5 - 0.02), i === 0]]),
     wheelGeo: buildWheelGeos(THREE, C.wr, C.tw, C.style),
     flag: C.hero ? { x: X(G.xA) + 0.1, y: G.roof + 0.1, z: 0.64 } : null,
-    detail: { key: kind === "hero" ? "suv4x4" : kind, seams: C.seams, hood: C.hood, boot: C.boot },
+    detail: { key: kind === "hero" ? "suv4x4" : kind === "taxi" ? "sedan" : kind, seams: C.seams, hood: C.hood, boot: C.boot },
   };
 }
 
@@ -869,7 +900,7 @@ export function hdPrewarm(THREE, kinds) {
   idle(step);
 }
 
-export function hdSupported(kind) { return ["hero", "suv4x4", "hatch", "sedan", "supercar", "auto", "bus", "scooter", "motorbike"].includes(kind); }
+export function hdSupported(kind) { return ["hero", "suv4x4", "hatch", "sedan", "supercar", "auto", "bus", "scooter", "motorbike", "offroad5", "csuv", "taxi", "van"].includes(kind); }
 
 const HELMETS = [0xf2f2f2, 0x1d1f22, 0xc0282a, 0x2a5db0, 0xf2c21a];
 const SHIRTS = [0xe9e4da, 0x5d7ea6, 0x9b3a3a, 0x3f6b4a, 0xd9a441, 0x6b4f8a, 0x222222];
@@ -896,7 +927,7 @@ export function buildHDVehicle(THREE, kind, opts = {}) {
   const head = new THREE.MeshStandardMaterial({ color: 0xf6f8fa, map: headTex(THREE), emissive: 0xfff1cf, emissiveMap: headTex(THREE), emissiveIntensity: 0.4, roughness: 0.08, metalness: 0.3, envMap: env });
   const tail = new THREE.MeshStandardMaterial({ color: 0xffffff, map: tailTex(THREE), emissive: 0xff2616, emissiveMap: tailTex(THREE), emissiveIntensity: 0.4, roughness: 0.15 });
   const amber = new THREE.MeshStandardMaterial({ color: 0xffa31f, emissive: 0xff8c10, emissiveIntensity: 0.3, roughness: 0.2 });
-  const commercial = kind === "auto" || kind === "bus";
+  const commercial = kind === "auto" || kind === "bus" || kind === "taxi";
   const plateM = new THREE.MeshStandardMaterial({ map: plateTex(THREE, opts.plate || randomPlate(), commercial), roughness: 0.5 });
   const skin = new THREE.MeshStandardMaterial({ color: SKIN[Math.floor(Math.random() * SKIN.length)], roughness: 0.7 });
   const cloth = new THREE.MeshStandardMaterial({ color: SHIRTS[Math.floor(Math.random() * SHIRTS.length)], roughness: 0.9 });
@@ -942,4 +973,38 @@ export function buildHDVehicle(THREE, kind, opts = {}) {
     flag.position.set(t.flag.x, t.flag.y + 0.5, t.flag.z); body.add(flag);
   }
   return { group, body, wheels, steerPivots, lights: { head, amber, tail }, flag, dims: t.dims };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Static (parked) versions for instancing: one merged geometry per material group, wheels
+// included, people left out unless asked. Groups: paint, paint2, dark, metal, glass, lampW,
+// lampR, lampA, plate, hood.
+// ---------------------------------------------------------------------------------------------
+const PEOPLE_KEYS = new Set(["skin", "hair", "cloth1", "khaki", "jacket", "trousers", "shoe", "helmet", "visor", "clothA", "clothB", "clothC", "clothD"]);
+const GROUP_OF = (k) => k === "paint" ? "paint" : k === "paint2" || k === "stripe2" ? "paint2" : k === "hood" ? "hood"
+  : ["chrome", "rim", "disc", "engine", "mirror", "pole"].includes(k) ? "metal"
+  : k === "glass" || k === "doorGlass" ? "glass" : k === "head" || k === "lens" || k === "lightStrip" ? "lampW"
+  : k === "tail" || k === "emergency" ? "lampR" : k === "amber" || k === "stripe" ? "lampA" : k === "plate" ? "plate" : "dark";
+const STATIC = new Map();
+export function hdStaticParts(THREE, kind, { people = false, lean = 0 } = {}) {
+  const key = kind + (people ? "+p" : "") + ":" + lean;
+  if (STATIC.has(key)) return STATIC.get(key);
+  const t = template(THREE, kind);
+  if (!t) return null;
+  const lists = new Map();
+  const add = (g, geo) => { if (!lists.has(g)) lists.set(g, []); lists.get(g).push(geo); };
+  for (const [k, geo] of t.parts) { if (!people && PEOPLE_KEYS.has(k)) continue; add(GROUP_OF(k), geo.clone()); }
+  const WG = t.wheelGeo;
+  for (const [x, y, z] of t.wheels) {
+    const side = z >= 0 ? WG.R : WG.L;
+    const place = (g) => g.clone().translate(x, y, z);
+    add("dark", place(side.tyre));
+    for (const [k, g] of side.rim) add(GROUP_OF(k), place(g));
+    if (!t.two) for (const [k, g] of side.brake) add(GROUP_OF(k), place(g));
+  }
+  const out = new Map();
+  for (const [g, list] of lists) { const m = mergeGeos(list); if (lean) m.rotateX(lean); out.set(g, m); }
+  const res = { groups: out, dims: t.dims };
+  STATIC.set(key, res);
+  return res;
 }
