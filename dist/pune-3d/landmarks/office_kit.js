@@ -14,8 +14,8 @@ const PI = Math.PI;
 
 // wall: base colour, glass colour, spandrel colour, mullion colour, bay width (m), floor height (m), glass share of the floor
 export const STYLES = {
-  skyblue:   { glass: "#6f9fcb", glass2: "#5a8cbc", band: "#4f80b0", mull: "#cfd8e0", bay: 1.5, floor: 3.8, share: 0.9, cap: 0xd8dde2, rough: 0.3, metal: 0.4, signCol: "#0e3a6b" }, // Magarpatta: sky-blue reflective glass
-  infosys:   { glass: "#44707c", glass2: "#3a626e", band: "#d9ccb2", mull: "#8e8778", bay: 3.0, floor: 3.9, share: 0.55, cap: 0xd9ccb2, rough: 0.5, metal: 0.15, signCol: "#0f5aa6" },
+  skyblue:   { glass: "#5b8cc4", glass2: "#44709f", band: "#3f6a98", mull: "#cfd8e0", bay: 1.5, floor: 3.8, share: 0.9, cap: 0xd8dde2, rough: 0.3, metal: 0.4, signCol: "#0e3a6b" }, // Magarpatta: sky-blue reflective glass
+  infosys:   { glass: "#5d96a3", glass2: "#4b8190", band: "#e6e0d2", mull: "#a9a79f", bay: 1.8, floor: 3.9, share: 0.72, cap: 0xd9ccb2, rough: 0.5, metal: 0.15, signCol: "#0f5aa6" },
   whiteglass:{ glass: "#2f4a5c", glass2: "#28404f", band: "#eeeeea", mull: "#d4d6d4", bay: 2.4, floor: 3.9, share: 0.6, cap: 0xf0f0ec, rough: 0.35, metal: 0.25, signCol: "#1a3a6e" },
   blueglass: { glass: "#2e5c8a", glass2: "#26507a", band: "#27486b", mull: "#a9b4bf", bay: 1.5, floor: 3.9, share: 0.85, cap: 0xb8c0c8, rough: 0.18, metal: 0.5, signCol: "#ffffff" },
   greyglass: { glass: "#35444f", glass2: "#2c3a44", band: "#b8bcc0", mull: "#9ca3a8", bay: 2.0, floor: 3.9, share: 0.62, cap: 0xc2c5c8, rough: 0.3, metal: 0.3, signCol: "#f07f1e" },
@@ -103,6 +103,8 @@ export function buildOffices(T, b, mats, place, { quality = 1 } = {}) {
   reg("bedFlower", { color: 0xd23a7a, roughness: 0.7 });
   reg("bedFlower2", { color: 0xf2b531, roughness: 0.7 });
   reg("totem", { color: 0x2a3440, roughness: 0.4, metalness: 0.4 });
+  reg("eggGlass", { color: 0x6a9ad4, roughness: 0.15, metalness: 0.5 });
+  reg("finConcrete", { color: 0xd9d8d2, roughness: 0.75 });
   reg("domeGlass", { color: 0x8fb4c8, roughness: 0.08, metalness: 0.6, transparent: true, opacity: 0.75 });
   for (const [k, st] of Object.entries(STYLES)) if (recs.some((r) => (r.style || "beige") === k)) {
     std("fac_" + k, { map: facadeTex(T, st, small), roughness: st.rough, metalness: st.metal });
@@ -112,6 +114,21 @@ export function buildOffices(T, b, mats, place, { quality = 1 } = {}) {
     const st = STYLES[r.style] || STYLES.beige, key = r.style in STYLES ? r.style : "beige";
     const ring = r.ring, sgn = area2(ring) > 0 ? 1 : -1;
     const floor = r.g1 + 0.6, levels = r.levels || 6, top = floor + levels * st.floor, par = 1.1;
+    if (r.egg) { // an ovoid blue-glass building (Infosys Phase 1): ellipsoid fitted to the footprint's main axes
+      const [cx, cz] = centroid(ring); let sxx = 0, szz = 0, sxz = 0;
+      for (const [x, z] of ring) { sxx += (x - cx) ** 2; szz += (z - cz) ** 2; sxz += (x - cx) * (z - cz); }
+      const ang = 0.5 * Math.atan2(2 * sxz, sxx - szz), ux = Math.cos(ang), uz = Math.sin(ang);
+      let ea = 1, eb = 1; for (const [x, z] of ring) { const a_ = Math.abs((x - cx) * ux + (z - cz) * uz), b_ = Math.abs(-(x - cx) * uz + (z - cz) * ux); ea = Math.max(ea, a_); eb = Math.max(eb, b_); }
+      ea *= 0.92; eb *= 0.92; const H = r.egg;
+      const prof = Array.from({ length: 13 }, (_, k) => { const t = -0.35 + (k / 12) * (PI / 2 + 0.35); return [Math.max(0.001, Math.cos(t)), Math.sin(t) - Math.sin(-0.35)]; });
+      const hy = 1 - Math.sin(-0.35);
+      b.add("plinthGranite", Geo.lathe([[1.06, 0], [1.06, 1], [0.001, 1]], 32), Tr(cx, r.g0 - 0.4, cz), RY(-ang), M4.S(ea, floor - r.g0 + 0.4, eb)); // oval podium
+      b.add("eggGlass", Geo.lathe(prof, small ? 20 : 36), Tr(cx, floor, cz), RY(-ang), M4.S(ea, H / hy, eb));
+      for (let k = 0; k < (small ? 6 : 12); k++) { const t = (k / (small ? 6 : 12)) * PI * 2; b.add("canopySteel", Geo.tube(prof.map(([q, y]) => [Math.cos(t) * q * 1.004, y, Math.sin(t) * q * 1.004]), 0.012, 4), Tr(cx, floor, cz), RY(-ang), M4.S(ea, H / hy, eb)); }
+      if (r.totem !== false) { /* the gate sign still goes out below */ }
+      r._egg = true;
+    }
+    if (!r._egg) {
     // walls: granite plinth, facade, parapet (both faces), roof
     b.add("plinthGranite", wallBand(ring, r.g0 - 0.4, floor, 0, false, sgn));
     b.add("fac_" + key, wallBand(ring, floor, top, floor - st.floor * 0.35, false, sgn));
@@ -129,6 +146,15 @@ export function buildOffices(T, b, mats, place, { quality = 1 } = {}) {
       b.add("fac_" + key, wallBand(cr, top, top + 3.6, top, false, sgn));
       b.add("roofGrey", Geo.slab(cr.map(([x, z]) => [x, -z]), 0, { back: false, sides: false }), Tr(0, top + 3.6, 0), RX(-PI / 2));
     }
+    if (r.fins) { // a concrete column frame standing in front of the glass (Magarpatta Cybercity double skin)
+      for (let j = 0; j < ring.length; j++) {
+        const p0 = ring[j], p1 = ring[(j + 1) % ring.length], ex = p1[0] - p0[0], ez = p1[1] - p0[1], L = Math.hypot(ex, ez); if (L < 4) continue;
+        const nx = sgn * ez / L, nz = -sgn * ex / L, cnt = Math.max(1, Math.round(L / r.fins)), rot = Math.atan2(nx, nz);
+        for (let k = 0; k <= cnt; k++) { const t = k / cnt, x = p0[0] + ex * t + nx * 0.9, z = p0[1] + ez * t + nz * 0.9; b.box("finConcrete", 0.9, top + par - floor + 0.6, 1.3, Tr(x, floor - 0.6, z), RY(rot)); }
+        b.box("finConcrete", L + 0.9, 1.4, 1.3, Tr((p0[0] + p1[0]) / 2 + nx * 0.9, top + par - 1.4, (p0[1] + p1[1]) / 2 + nz * 0.9), RY(rot)); // the top beam
+      }
+    }
+    } // !egg
     // the entrance edge
     const a = ring[r.door % ring.length], c = ring[(r.door + 1) % ring.length], ex = c[0] - a[0], ez = c[1] - a[1], L = Math.hypot(ex, ez) || 1;
     const nx = sgn * ez / L, nz = -sgn * ex / L, mx = (a[0] + c[0]) / 2, mz = (a[1] + c[1]) / 2, rot = Math.atan2(nx, nz);
@@ -151,10 +177,12 @@ export function buildOffices(T, b, mats, place, { quality = 1 } = {}) {
       }
     });
     // plain-text name letters on the parapet facing the road
+    if (!r._egg) {
     const s = signTex(T, r.sign || r.name, st.signCol, small);
     const sh = Math.min(r.signH || 3.6, (L * 0.9) / s.aspect), sw = sh * s.aspect;
     std("sign_" + i, { map: s.t, transparent: true, alphaTest: 0.2, roughness: 0.5, emissive: 0xffffff, emissiveMap: s.t, emissiveIntensity: 0.25, side: T.DoubleSide });
     b.add("sign_" + i, Geo.panel(sw, sh), Tr(mx + nx * 0.4, top + par + 0.15, mz + nz * 0.4), RY(rot));
+    }
     // a gate sign / totem near the road
     if (r.totem !== false) {
       const off = r.totemAt || [mx + nx * 12 + (ex / L) * (L * 0.35), mz + nz * 12 + (ez / L) * (L * 0.35)];
