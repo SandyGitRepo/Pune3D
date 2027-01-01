@@ -6,6 +6,7 @@
 import { buildAgaKhanPalace } from "./agakhan_palace.js?v=47.0";
 import { buildShindeChhatri } from "./shinde_chhatri.js?v=47.0";
 import { buildParvatiTemples } from "./parvati_temples.js?v=47.0";
+import { buildSarasbaugTemple } from "./sarasbaug_temple.js?v=48.2";
 
 // region(x, z) -> true where old triangles are replaced. Centroid test, in world coordinates of the place.
 const rect = (x0, z0, x1, z1) => (x, z) => x > x0 && x < x1 && z > z0 && z < z1;
@@ -54,6 +55,14 @@ const PLACES = {
     ),
     footprint: null, // each temple reads the ground itself
     place: () => {},
+  }, {
+    name: "Sarasbaug Ganpati temple",
+    build: buildSarasbaugTemple,
+    old: /^Old_Sarasbaug/,
+    // the old sanctum and spire, and the bunting strings above the court (the court floor and arcades stay)
+    clip: (x, z, y) => (x > 98.8 && x < 107 && z > -194.7 && z < -186.5 && y > -1.9) || (x > 80 && x < 125 && z > -213 && z < -168 && y > 2.2),
+    footprint: () => { const p = []; for (let dx = -8; dx <= 8; dx += 4) for (let dz = -8; dz <= 8; dz += 4) p.push([102.9 + dx, -190.6 + dz]); return p; },
+    place: (g, gy) => { g.position.set(102.9, gy, -190.6); g.rotation.y = Math.PI / 2; },
   }],
 };
 
@@ -83,12 +92,13 @@ export function initPlaceLandmarks(T, { scene, camera, controls, renderer, getNi
       const n = idx ? idx.length : pos.count;
       const wx = (i) => e[0] * pos.getX(i) + e[4] * pos.getY(i) + e[8] * pos.getZ(i) + e[12];
       const wz = (i) => e[2] * pos.getX(i) + e[6] * pos.getY(i) + e[10] * pos.getZ(i) + e[14];
+      const wy = (i) => e[1] * pos.getX(i) + e[5] * pos.getY(i) + e[9] * pos.getZ(i) + e[13];
       const keep = [];
       for (let k = 0; k < n; k += 3) {
         const a = idx ? idx[k] : k, b = idx ? idx[k + 1] : k + 1, c = idx ? idx[k + 2] : k + 2;
         // drop a triangle when its centroid is inside the replaced region
         const cx = (wx(a) + wx(b) + wx(c)) / 3, cz = (wz(a) + wz(b) + wz(c)) / 3;
-        if (!entry.clip(cx, cz)) keep.push(a, b, c);
+        if (!entry.clip(cx, cz, (wy(a) + wy(b) + wy(c)) / 3)) keep.push(a, b, c);
       }
       if (keep.length !== n) g.setIndex(keep);
     });
