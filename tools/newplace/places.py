@@ -3,6 +3,29 @@ cams: eye/target [x, height above ground, z] (rel=True). clear: [x, z, r] circle
 dropped because an HD landmark is built there in the browser."""
 
 PLACES = {
+    "hinjewadi": {
+        "lat": 18.5905, "lon": 73.7360, "half": 850,
+        "en": "Hinjewadi IT Park, Phase 1", "old": "HinjewadiPhase1", "mr": "हिंजवडी आयटी पार्क",
+        "landmarks": [{"name": "Mhatoba Mandir", "x": -42.0, "z": 71.0}, {"name": "Rajiv Gandhi Infotech Park", "x": -165.0, "z": 326.0}],
+        "clear": [[-42, 71, 22]], "no_trees": [], "roof_solar": 1400, "flatten": [[-38, 71, 27, 19, 0]],
+        "cams": [
+            {"name": "Cam_Aerial", "eye": [-700, 420, -650], "target": [-50, 0, 200]},
+            {"name": "Cam_Temple", "eye": [-6, 1.7, 76], "target": [-45, 6, 71]},
+            {"name": "Cam_Campus", "eye": [-300, 40, 180], "target": [-160, 10, 330]},
+            {"name": "Cam_Dusk", "eye": [160, 70, -120], "target": [-120, 0, 200]},
+            {"name": "Cam_StreetView", "eye": [40, 1.7, 60], "target": [-40, 4, 70]},
+        ],
+        "palette": [0xdfe4e6, 0xe9e6df, 0xc9d3d9, 0xf0ece4, 0xd8d2c4, 0xbac7d0, 0xe6c9a8],
+        "avenue": 0.8, "open_trees": 1300, "palms": 0.08, "people": 260, "leash": 420, "max_trees": 2400, "valley_water": -30,
+        "boards": [],
+        "blurb": "Pune's IT capital: office campuses of glass and stone with solar roofs and lawns, and in the middle of it the old village temple of Mhatoba that Hinjewadi grew around",
+        "start": "temple",
+        "views": [["temple", "Cam_Temple", "Mhatoba Mandir"], ["campus", "Cam_Campus", "The IT campuses"], ["dusk", "Cam_Dusk", "Over the IT park"], ["aerial", "Cam_Aerial", "Whole area"]],
+        "stops": [{"land": "Mhatoba Mandir", "mr": "म्हातोबा मंदिर", "en": "Mhatoba Mandir", "bearing": 90, "r": 45, "h": 14,
+                   "note": "The temple of Mhatoba, the guardian deity of Hinjewadi village: a dark stone sanctum and spire on a green-painted plinth, with frangipani trees in the court. The village fair still fills the lanes here among the office towers."},
+                  {"land": "Rajiv Gandhi Infotech Park", "mr": "राजीव गांधी इन्फोटेक पार्क", "en": "Rajiv Gandhi Infotech Park, Phase 1", "bearing": 200, "r": 260, "h": 120,
+                   "note": "Phase 1 of the IT park that MIDC began in 1998 on village farmland; hundreds of thousands now work in its three phases."}],
+    },
     "balewadi": {
         "lat": 18.5738, "lon": 73.7612, "half": 800,
         "en": "Balewadi Sports Complex", "old": "BalewadiStadium", "mr": "बालेवाडी क्रीडा संकुल",

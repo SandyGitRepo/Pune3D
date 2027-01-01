@@ -520,6 +520,16 @@ for bi, (p, t) in enumerate(bld_polys):
                     s_ = spot()
                     if s_: props[name].append([round(s_[0], 2), round(-s_[1], 2), round(top, 2), round(-rot, 3), 1.0, 1.0, 1.0])
     bld_records.append((p, top))
+# big flat roofs for the browser to dress (solar arrays on IT campuses): [cx, cz, w, d, rot, top]
+if P.get("roof_solar"):
+    rs = []
+    for p, top in bld_records:
+        if p.area < P["roof_solar"]: continue
+        rr = np.array(p.minimum_rotated_rectangle.exterior.coords)[:4]; e1, e2 = rr[1] - rr[0], rr[3] - rr[0]
+        w, d = float(np.linalg.norm(e1)), float(np.linalg.norm(e2))
+        if p.area / max(w * d, 1) < 0.8: continue  # only near-rectangular roofs
+        c = rr.mean(0); rs.append([round(float(c[0]), 2), round(float(c[1]), 2), round(w, 2), round(d, 2), round(math.atan2(-e1[1], e1[0]), 4), round(float(top), 2)])
+    json.dump(rs, open(f"{dist}/{place}/roof_solar.json", "w"))
 write_glb(f"{dist}/{place}/wada_city.glb.txt", [{"name": "City_Buildings_Zone1", "mesh": zone1}, {"name": "City_Buildings_Zone2", "mesh": zone2},
                                                {"name": "City_Plinths"}, {"name": "City_StreetDetails"}], MATS)
 
