@@ -10,7 +10,7 @@ import { buildSarasbaugTemple } from "./sarasbaug_temple.js?v=48.2";
 import { buildPuneStation } from "./pune_station.js?v=49.0";
 import { buildSassoon, buildLalDeool, councilHallBuilder, buildCOEP, buildFergusson, buildStMarys, buildDistrictCourt } from "./colonial_buildings.js?v=49.0";
 
-import { buildWarMemorial, buildOmkareshwar, buildPataleshwar, buildUniversity, buildKesariWada, buildPhuleWada, buildFTII } from "./more_landmarks.js?v=49.0";
+import { buildWarMemorial, buildOmkareshwar, buildPataleshwar, buildUniversity, buildKesariWada, buildPhuleWada, buildFTII, buildEmpressGarden, buildGrandstand } from "./more_landmarks.js?v=49.0";
 
 // a landmark built in its own local frame and placed at (x, z, rot); clips the old model inside a hw x hd rect
 function placedEntry(name, fn, old, x, z, rot, hw, hd, foot = null) {
@@ -47,6 +47,7 @@ function kitEntry(name, fn, old, margin = 1.2) {
 }
 
 // region(x, z) -> true where old triangles are replaced. Centroid test, in world coordinates of the place.
+const PI = Math.PI;
 const rect = (x0, z0, x1, z1) => (x, z) => x > x0 && x < x1 && z > z0 && z < z1;
 const any = (...fs) => (x, z) => fs.some((f) => f(x, z));
 
@@ -92,6 +93,12 @@ const PLACES = {
   // FTII parts sit in world x/z; the group is lifted to the lowest ground under them (they follow the slope)
   ftii: [{ name: "FTII campus", old: /^$^/, build: buildFTII, clip: () => false,
     footprint: () => [[745, 745], [792, 705], [700, 760], [765, 760]], place: (g, y) => { g.position.y = y; } }],
+  empress: [
+    { name: "Empress Garden", old: /^$^/, build: buildEmpressGarden, clip: () => false,
+      footprint: () => [[162, -111]], place: (g, y) => { g.position.y = y; } },
+    // the grandstand faces east across the home straight (local +z -> world +x)
+    placedEntry("Race Course grandstand", buildGrandstand, /^$^/, -657, -43, PI / 2, 0, 0, [30, 10]),
+  ],
   phule: [placedEntry("Mahatma Phule Wada", buildPhuleWada, /^Old_PhuleWada/, 41, -4, 0, 7, 14, [6, 13])],
   university: [
     kitEntry("University main building", buildUniversity, /^Old_University/, 4),

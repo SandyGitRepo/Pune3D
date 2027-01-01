@@ -426,3 +426,110 @@ export function buildFTII(T, { quality = 1 } = {}) {
   return { group: b.build(T, (k) => mats.get(k), "HD_FTII"), mats, tris: b.tris, g0 };
 }
 const lowGeo2 = (r) => Geo.lathe([[0.001, -r], [r, -r * 0.2], [r * 0.8, r * 0.5], [0.001, r]], 8);
+
+// ===================================================================== Empress Garden and the Race Course (empress map)
+// Photo notes (2021-22): a long low colonial nursery pavilion with a red Mangalore-tile gable roof, a raised
+// clerestory tier, a verandah on slim white cast-iron posts with curved brackets and a white iron railing, dark timber
+// walls; a round plant bed with a white stone birdbath; a musical fountain (a row of jets in a rectangular pool with a
+// steel railing); a white geodesic dome frame for the flower shows; show beds in circles and crescents edged with
+// stone; a small white footbridge. The Race Course grandstand had no usable photos: its form here (tiered stand under
+// a cantilevered roof on cast-iron columns, facing the home straight) is a guess from the usual colonial pattern.
+function geodesic(b, key, R, hi) { // a lattice hemisphere: rings and meridians of thin tubes
+  const rings = hi ? 7 : 5, mer = hi ? 20 : 12;
+  for (let i = 1; i <= rings; i++) { const a = (i / (rings + 1)) * (PI / 2), pts = []; for (let k = 0; k <= mer * 2; k++) { const t = (k / (mer * 2)) * 2 * PI; pts.push([Math.cos(t) * R * Math.cos(a), R * Math.sin(a), Math.sin(t) * R * Math.cos(a)]); } b.add(key, Geo.tube(pts, 0.06, 4)); }
+  b.add(key, Geo.lathe([[R + 0.1, 0], [R + 0.1, 0.15], [R - 0.1, 0.15], [R - 0.1, 0]], mer * 2));
+  for (let k = 0; k < mer; k++) { const t = (k / mer) * 2 * PI, pts = []; for (let i = 0; i <= 10; i++) { const a = (i / 10) * (PI / 2); pts.push([Math.cos(t) * R * Math.cos(a), R * Math.sin(a), Math.sin(t) * R * Math.cos(a)]); } b.add(key, Geo.tube(pts, 0.06, 4)); }
+  for (let k = 0; k < mer; k++) { const t = ((k + 0.5) / mer) * 2 * PI, pts = []; for (let i = 0; i <= 8; i++) { const a = (i / 8) * (PI / 2) * 0.85; const tt = t + (i % 2 ? 0.5 : -0.5) * (PI / mer); pts.push([Math.cos(tt) * R * Math.cos(a), R * Math.sin(a), Math.sin(tt) * R * Math.cos(a)]); } b.add(key, Geo.tube(pts, 0.04, 3)); }
+}
+export function buildEmpressGarden(T, { quality = 1 } = {}) {
+  const mats = createMaterials(T, { quality }), hi = quality >= 1, b = new Builder();
+  mats.register("emWhite", new T.MeshStandardMaterial({ color: 0xf4f4f0, roughness: 0.5, metalness: 0.2 }));
+  mats.register("emTimber", new T.MeshStandardMaterial({ color: 0x3a2618, roughness: 0.75 }));
+  mats.register("emSteel", new T.MeshStandardMaterial({ color: 0xc8ccd0, roughness: 0.25, metalness: 0.9 }));
+  const flowers = [0xd81b60, 0xff9800, 0xffd21a, 0xc62828, 0x8e24aa, 0xf06292].map((c, i) => { mats.register("emF" + i, new T.MeshStandardMaterial({ color: c, roughness: 0.8, emissive: c, emissiveIntensity: 0.06 })); return "emF" + i; });
+  const gh = window.__groundH || (() => 0);
+  const g0 = gh(162, -111);
+  const at = (x, z, r, fn) => b.with([Tr(x, gh(x, z) - g0, z), RY(r)], fn);
+  // --- the nursery pavilion
+  at(150, -128, 0.1, () => {
+    const L = 34, D = 9, H = 3.6;
+    b.box("basalt", L + 1, 0.45, D + 3.4, Tr(0, 0, 0.9));
+    b.box("emTimber", L, H, D, Tr(0, 0.45, 0));
+    const nb = 11;
+    for (let k = 0; k < nb; k++) { const x = -L / 2 + (k + 0.5) * (L / nb); b.box("window", 1.2, 1.8, 0.05, Tr(x, 1.3, D / 2 + 0.02)); b.box("emWhite", 1.4, 0.1, 0.12, Tr(x, 3.15, D / 2 + 0.05)); }
+    // verandah on slim white cast-iron posts with curved brackets and a white railing
+    for (let k = 0; k <= nb; k++) {
+      const x = -L / 2 + k * (L / nb);
+      b.add("emWhite", Geo.lathe([[0.08, 0], [0.06, 0.2], [0.05, H - 0.4], [0.09, H - 0.25]], 8), Tr(x, 0.45, D / 2 + 2.6));
+      if (hi) for (const s of [-1, 1]) { const pts = []; for (let q = 0; q <= 8; q++) { const a = (q / 8) * (PI / 2); pts.push([x + s * (1 - Math.cos(a)) * 0.9, 0.45 + H - 0.9 + Math.sin(a) * 0.8, D / 2 + 2.6]); } b.add("emWhite", Geo.tube(pts, 0.035, 4)); }
+    }
+    b.box("emWhite", L, 0.12, 0.12, Tr(0, 0.45 + H - 0.12, D / 2 + 2.6));
+    b.box("emWhite", L, 0.06, 0.06, Tr(0, 1.35, D / 2 + 2.6));
+    if (hi) { const n = Math.floor(L / 0.2); const g = Geo.box(0.03, 0.8, 0.03); for (let k = 0; k < n; k++) if (k % 14 > 2) b.add("emWhite", g, Tr(-L / 2 + (k + 0.5) * (L / n), 0.55, D / 2 + 2.6)); }
+    // red tile gable roof over hall + verandah, with a raised clerestory tier and vents
+    b.with([Tr(0, 0.45 + H, 1.3)], () => {
+      const span = D + 2.6 + 1.4, rise = 2.2, sl = Math.hypot(span / 2, rise) + 0.2, ang = Math.atan2(rise, span / 2);
+      for (const s of [-1, 1]) b.add("roof", Geo.box(L + 1, 0.14, sl), Tr(0, rise, 0), RX(s * ang), Tr(0, 0, (s * sl) / 2));
+      b.box("emTimber", L - 4, 1.0, 2.2, Tr(0, rise - 0.3, 0));
+      for (let k = 0; k < 10; k++) for (const s of [-1, 1]) b.box("emWhite", 1.6, 0.5, 0.05, Tr(-L / 2 + 3 + (k + 0.5) * ((L - 6) / 10), rise + 0.05, s * 1.12));
+      for (const s of [-1, 1]) b.add("roof", Geo.box(L - 3, 0.12, 1.9), Tr(0, rise + 1.1, 0), RX(s * 0.5), Tr(0, 0, s * 0.95));
+    });
+  });
+  // --- round plant bed with the birdbath, in front of the pavilion
+  at(150, -110, 0, () => {
+    b.add("paleStone", Geo.lathe([[5.2, 0], [5.2, 0.3], [4.9, 0.3], [4.9, 0.05], [0.001, 0.05]], hi ? 40 : 20));
+    b.add("lawn", Geo.lathe([[0.001, 0], [4.9, 0], [4.9, 0.12], [0.001, 0.12]], 24));
+    for (let k = 0; k < (hi ? 160 : 60); k++) { const a = k * 2.399, r = 1.6 + (k % 7) * 0.45; b.add(flowers[k % 6], Geo.lathe([[0.001, 0], [0.22, 0.1], [0.001, 0.32]], 5), Tr(Math.cos(a) * r, 0.12, Math.sin(a) * r)); }
+    b.add("marble", Geo.lathe([[0.4, 0], [0.25, 0.2], [0.18, 0.9], [0.9, 1.05], [0.95, 1.2], [0.001, 1.15]], 18), Tr(0, 0.12, 0));
+    b.add("water", Geo.lathe([[0.001, 0], [0.85, 0], [0.85, 0.02], [0.001, 0.02]], 18), Tr(0, 1.27, 0));
+  });
+  // --- musical fountain: rectangular pool, a row of jets, steel railing
+  at(190, -95, -0.3, () => {
+    const L = 24, D = 6;
+    b.box("paleStone", L + 1, 0.6, D + 1);
+    b.box("water", L, 0.05, D, Tr(0, 0.52, 0));
+    for (let k = 0; k < 11; k++) { const x = -L / 2 + 1.2 + k * ((L - 2.4) / 10), h = 2.5 + 2.5 * Math.abs(Math.sin(k * 0.8)); b.add("jet", Geo.lathe([[0.22, 0], [0.08, h * 0.7], [0.18, h], [0.001, h + 0.2]], 8), Tr(x, 0.55, 0)); }
+    for (const [w, d, x, z] of [[L + 2, 0.05, 0, D / 2 + 1], [L + 2, 0.05, 0, -D / 2 - 1], [0.05, D + 2, L / 2 + 1, 0], [0.05, D + 2, -L / 2 - 1, 0]]) { b.box("emSteel", w, 0.05, d || 0.05, Tr(x, 1.05, z)); b.box("emSteel", w, 0.05, d || 0.05, Tr(x, 0.6, z)); }
+    for (let k = 0; k <= 12; k++) for (const s of [-1, 1]) b.box("emSteel", 0.05, 1.05, 0.05, Tr(-L / 2 - 1 + k * ((L + 2) / 12), 0, s * (D / 2 + 1)));
+  });
+  // --- geodesic dome frame for the flower shows
+  at(125, -85, 0, () => { geodesic(b, "emWhite", 9, hi); b.box("lawn", 16, 0.1, 16); for (let k = 0; k < 40; k++) { const a = k * 2.399, r = 1 + (k % 9) * 0.8; b.add(flowers[(k + 2) % 6], Geo.lathe([[0.001, 0], [0.35, 0.2], [0.001, 0.6]], 6), Tr(Math.cos(a) * r, 0.1, Math.sin(a) * r)); } });
+  // --- show beds: circles and crescents edged with stone
+  for (const [x, z, r, cres] of [[175, -125, 3.5, 0], [185, -135, 3, 1], [168, -140, 2.8, 0], [200, -120, 3.2, 1], [138, -100, 2.6, 0]]) at(x, z, cres ? 0.7 : 0, () => {
+    const arc = cres ? PI * 1.2 : 2 * PI;
+    b.add("paleStone", Geo.lathe([[r + 0.25, 0], [r + 0.25, 0.25], [r, 0.25], [r, 0]], 24, { arc }));
+    for (let k = 0; k < (hi ? 50 : 20); k++) { const a = (k / 50) * arc, rr = r * (0.3 + ((k * 7) % 10) / 14); b.add(flowers[k % 6], Geo.lathe([[0.001, 0], [0.25, 0.12], [0.001, 0.4]], 5), Tr(Math.cos(a) * rr, 0, -Math.sin(a) * rr)); }
+  });
+  // --- small white railing footbridge over a channel
+  at(205, -150, 0.4, () => {
+    b.box("water", 3, 0.05, 14, Tr(0, -0.3, 0));
+    b.box("basalt", 3.2, 0.3, 14, Tr(0, -0.6, 0), Tr(-1.75, 0, 0)); b.box("basalt", 0.4, 0.5, 14, Tr(1.75, -0.6, 0));
+    const pts = []; for (let k = 0; k <= 10; k++) { const t = k / 10; pts.push([-3 + 6 * t, Math.sin(t * PI) * 0.6, 0]); }
+    b.add("paleStone", Geo.tube(pts, 0.35, 6));
+    for (const s of [-1, 1]) { b.add("emWhite", Geo.tube(pts.map(([x, y]) => [x, y + 1.0, s * 0.8]), 0.04, 4)); for (let k = 0; k <= 10; k++) b.box("emWhite", 0.04, 1.0, 0.04, Tr(pts[k][0], pts[k][1], s * 0.8)); }
+  });
+  return { group: b.build(T, (k) => mats.get(k), "HD_EmpressGarden"), mats, tris: b.tris };
+}
+
+export function buildGrandstand(T, { quality = 1 } = {}) {
+  const mats = createMaterials(T, { quality }), hi = quality >= 1, b = new Builder();
+  tint(mats, "plaster", 0xf1e8d6, "gsCream");
+  mats.register("gsGreen", new T.MeshStandardMaterial({ color: 0x24573e, roughness: 0.55 }));
+  mats.register("gsSeat", new T.MeshStandardMaterial({ color: 0x1f6f4a, roughness: 0.6 }));
+  const L = 70, D = 20;
+  // the stand faces +z (the loader turns it east to the home straight): a two-storey cream base with arches
+  b.box("gsCream", L, 4.2, 8, Tr(0, 0, -D / 2 + 4));
+  for (let k = 0; k < 16; k++) { const x = -L / 2 + (k + 0.5) * (L / 16); b.add("gsCream", Geo.openingPanel(L / 16, 4.2, 0.4, pointedArch(2.2, 2.2, 1.1), 14), Tr(x, 0, -D / 2 + 8.2)); b.box("window", 2.2, 3.2, 0.05, Tr(x, 0.1, -D / 2 + 7.9)); }
+  // raked seating: 14 tiers with green bench rows
+  for (let t = 0; t < 14; t++) { const z = -D / 2 + 8.5 + t * 0.8, y = 4.2 - (t * 4.0) / 14; b.box("gsCream", L - 2, 0.4, 0.8, Tr(0, y, z - 0.4 - 0)); void y; }
+  for (let t = 0; t < 14; t++) { const z = D / 2 - 1 - t * 0.8, y = 0.6 + t * 0.42; b.box("gsCream", L - 2, y, 0.8, Tr(0, 0, z)); b.box("gsSeat", L - 3, 0.12, 0.35, Tr(0, y + 0.3, z - 0.15)); }
+  // cast-iron columns and the cantilevered roof
+  for (let k = 0; k <= 10; k++) { const x = -L / 2 + 1 + k * ((L - 2) / 10); b.add("gsGreen", Geo.lathe([[0.16, 0], [0.12, 0.3], [0.1, 10.5], [0.18, 10.8]], 8), Tr(x, 0, -D / 2 + 2)); b.add("gsGreen", Geo.tube([[x, 10.8, -D / 2 + 2], [x, 11.4, -D / 2 + 8], [x, 10.6, D / 2 + 1]], 0.08, 4)); }
+  b.add("roof", Geo.box(L + 1, 0.15, D + 2), Tr(0, 11.2, 0), RX(0.06));
+  b.box("gsGreen", L + 1, 0.7, 0.15, Tr(0, 10.5, D / 2 + 1));
+  if (hi) for (let k = 0; k < 70; k++) b.box("gsCream", 0.35, 0.5, 0.05, Tr(-L / 2 + 0.5 + k, 10.6, D / 2 + 1.1)); // valance scallops
+  // clock turret on the roof and the winning post in front
+  b.with([Tr(0, 11.3, -D / 2 + 3)], () => { b.box("gsCream", 3, 3, 3); b.add("roof", hipRoofGeo(3.6, 3.6, 2.0), Tr(0, 3, 0)); b.add("window", Geo.panel(1.6, 1.6), Tr(0, 0.7, 1.52)); });
+  b.box("cloth", 0.25, 3.5, 0.25, Tr(18, 0, D / 2 + 14)); b.add("redCloth", Geo.lathe([[0.001, 0], [0.5, 0], [0.5, 0.1], [0.001, 0.1]], 16), Tr(18, 3.5, D / 2 + 14), RX(PI / 2));
+  return { group: b.build(T, (k) => mats.get(k), "HD_Grandstand"), mats, tris: b.tris };
+}
