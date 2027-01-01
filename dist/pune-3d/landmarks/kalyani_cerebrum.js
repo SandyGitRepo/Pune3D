@@ -15,6 +15,8 @@
 // World coordinates of the place (metres, north = -z). Canvas textures only (no blob:), fine under the site CSP.
 import { Builder, Geo, M4, pointedArch, createMaterials, rng } from "./heritage_kit.js?v=46.0";
 import { balustrade, hipRoofGeo, chhatriKiosk } from "./temple_kit.js?v=47.0";
+import { buildKalyaniStage2, CYBAGE_CLIP } from "./kalyani_stage2.js?v=49.1";
+export { CYBAGE_CLIP };
 
 const { T: Tr, RY, RX, RZ, S } = M4;
 const PI = Math.PI;
@@ -23,9 +25,9 @@ const PI = Math.PI;
 export const TOWERS = [
   { name: "B1", poly: [149, 198, 134, 269, 196, 282, 211, 211], floors: 7, curved: false, pediments: true, dome: false, tower: true },
   { name: "B2", poly: [228, 288, 238, 239, 297, 251, 287, 300], floors: 7, curved: false, pediments: true, dome: true },
-  { name: "B3", poly: [314, 302, 328, 234, 386, 248, 376, 316], floors: 7, curved: false, pediments: true, dome: false, tower: true, dmart: true },
+  { name: "B3", poly: [314, 302, 328, 234, 386, 248, 376, 316], floors: 8, curved: false, pediments: true, dome: false, tower: true, dmart: true },
 ];
-export const BUNGALOW = { x: 424, z: 286, rot: -0.2 };
+export const BUNGALOW = { x: 406, z: 345 }; // Mulik villa
 export const CAMPUS_CLIP = (x, z) => x > 120 && x < 400 && z > 185 && z < 350; // old Cerebrum + old DMart meshes
 const GF = 5.2, FH = 3.75, BAY = 4.2;
 
@@ -67,6 +69,7 @@ export function buildCerebrumCampus(T, { quality = 1, groundH } = {}) {
   reg("winDark", std({ color: 0x24323f, roughness: 0.1, metalness: 0.6, envMapIntensity: 1.2 }));
   reg("curtain", mats.nightOf(std({ color: 0x5d7f95, roughness: 0.08, metalness: 0.7, emissive: 0xfff0d0, emissiveIntensity: 0 }), 0, 0.9));
   const deck = mats.get("plaster").clone(); deck.color.setHex(0x9a968e); reg("deck", deck);
+  reg("tealTile", std({ color: 0x3fb2c4, roughness: 0.3, metalness: 0.05 }));
   reg("tank", std({ color: 0x1c1c1c, roughness: 0.6 }));
   reg("metal", std({ color: 0xb8bcbf, roughness: 0.4, metalness: 0.7 }));
   reg("paintW", std({ color: 0xf1efe8, roughness: 0.7 }));
@@ -711,65 +714,116 @@ export function buildCerebrumCampus(T, { quality = 1, groundH } = {}) {
       for (let j = 0; j < 6; j++) b.add(j % 2 ? "marigold" : "paintW", Geo.prism(0.12, 0.12, 0.25, 8), Tr(-0.75 + j * 0.3, 1.0, 0.1));
     });
   }
-  // the empty ground east of the line: a paved surface car park with bays, kerbs, lamps and a shade row
+  // open car park east of B3, beside the north-south arm of Cybage Tower Rd (about 60 cars); between it and B3
+  // the ground stays a bare dirt plot, as it is on site
   {
-    const lot = [[398, 312], [462, 322], [452, 384], [386, 372]];
+    // the old base ground has a sunken hole here (also in ?hd=0): cover it with the bare dirt plot
+    if (!mats.has || !mats.has("dirtPlot")) reg("dirtPlot", std({ color: 0xb59a80, roughness: 1 }));
+    { const ys = [[384, 240], [417.5, 240], [384, 318], [417.5, 318]].map(([x, z]) => gh(x, z)); const yt = Math.min(...ys) + 0.03;
+      for (let z = 240; z < 318; z += 6) { const y = Math.max(gh(384, z), gh(417.5, z), gh(384, z + 6), gh(417.5, z + 6)) + 0.03;
+        b.box("dirtPlot", 33.5, 3, 6, Tr(400.75, y - 3, z + 3)); } void yt; }
+    const lot = [[418, 242], [466, 244], [458, 312], [418, 312]];
     drape("asphalt", lot, 0.05, 4);
     for (let r = 0; r < 3; r++) {
-      const zz = 322 + r * 19;
-      parkingRow(396 + r * 0.8, zz, 455 - r * 1.5, zz + 10, 1, r * 5, 0.8);
-      parkingRow(394 + r * 0.8, zz + 9.5, 453 - r * 1.5, zz + 19.5, -1, r * 7 + 2, 0.7);
+      const zz = 246 + r * 22;
+      parkingRow(420, zz, 458 - r * 2, zz + 0.4, 1, r * 5, 0.85);
+      parkingRow(420, zz + 11, 457 - r * 2, zz + 11.4, -1, r * 7 + 2, 0.8);
     }
-    for (let k = 0; k < 4; k++) { const x = 400 + k * 16, z = 318 + k * 2.6; lampPost(x, gh(x, z), z, 7, true); }
-    for (let k = 0; k < 4; k++) { const x = 392 + k * 18, z = 376 + k * 2.2; lampPost(x, gh(x, z), z, 7, true); }
+    for (let k = 0; k < 3; k++) { const x = 424 + k * 15, z = 244.5; lampPost(x, gh(x, z), z, 7, true); }
+    for (let k = 0; k < 3; k++) { const x = 424 + k * 14, z = 310; lampPost(x, gh(x, z), z, 7, true); }
   }
 
-  // ------------------------------------------------------------ the bungalow at the east end of the line
+  // ------------------------------------------------------------ Mulik villa, the bungalow south-east of B3
+  // A walled compound about 70 x 50 m. The house stands at the west end (about 37 x 43 m), two to three stepped
+  // storeys with terraces, cream walls and flat roofs; a lawn to the east, a 4 x 8 m pool near the east wall, and
+  // a small outbuilding. Nothing of it is visible from a public street, so the details are typical of such homes.
   {
-    const { x, z, rot } = BUNGALOW, W = 18, D = 13, H1 = 3.6;
-    let gmax = -Infinity; for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) gmax = Math.max(gmax, gh(x + i * 10, z + j * 9));
-    const fy = gmax + 0.75;
-    b.with([Tr(x, fy, z), RY(rot)], () => {
-      b.box("cladDark", W + 0.8, 3.5, D + 0.8, Tr(0, -3.5, 0));
-      b.box("cream", W, H1 * 2, D); stringCourse(W, H1, 0.15);
-      b.box("trim", W + 0.6, 0.3, D + 0.6, Tr(0, H1 * 2, 0));
-      b.add("tileRoof", hipRoofGeo(W + 1.6, D + 1.6, 3.6), Tr(0, H1 * 2 + 0.3, 0));
-      // verandah across the front (+z) with columns and a balcony above
-      b.box("marbleFloor", W - 2, 0.1, 3, Tr(0, 0, D / 2 + 1.5));
-      for (let k = 0; k <= 6; k++) b.add("paintW", Geo.lathe([[0.18, 0], [0.18, 0.2], [0.14, 0.3], [0.12, H1 - 0.35], [0.18, H1 - 0.15], [0.2, H1]], 10), Tr(-W / 2 + 1 + (k * (W - 2)) / 6, 0.1, D / 2 + 2.8));
-      b.box("trim", W - 1.6, 0.3, 3.3, Tr(0, H1, D / 2 + 1.55));
-      b.with([Tr(-W / 2 + 1, H1 + 0.3, D / 2 + 3.1)], () => balustrade(b, "paintW", W - 2, 0.9, { hi, spacing: 0.4 }));
-      b.add("tileRoof", hipRoofGeo(W - 1, 3.6, 1.0), Tr(0, H1 * 2 - 0.3, D / 2 + 1.5));
-      for (let f = 0; f < 2; f++) for (let k = 0; k < 5; k++) {
-        const wx = -W / 2 + 2 + k * ((W - 4) / 4), wy = f * H1 + 0.9;
-        b.with([Tr(0, 0, D / 2)], () => { if (f === 0 && k === 2) { b.box("carvedTeak", 1.6, 2.5, 0.08, Tr(wx, 0.05, 0.04)); } else { windowAt(wx, wy, 1.2, 1.7, { hood: "flat" }); for (const s of [-1, 1]) b.box("shutter", 0.6, 1.7, 0.05, Tr(wx + s * 0.95, wy, 0.1)); } });
-        b.with([Tr(0, 0, -D / 2), RY(PI)], () => windowAt(wx, wy, 1.2, 1.7, { hood: "flat" }));
-      }
-      for (const s of [-1, 1]) for (let f = 0; f < 2; f++) for (let k = 0; k < 3; k++) b.with([Tr(s * W / 2, 0, 0), RY(s * PI / 2)], () => windowAt(-D / 2 + 2.5 + k * 4, f * H1 + 0.9, 1.2, 1.7, { hood: "flat" }));
-      const rise = fy - gh(x, z + D / 2 + 5);
-      b.with([Tr(0, 0, D / 2 + 3)], () => stepRun("trim", 0, 0, 3.2, rise, { lamps: false }));
-      // porch chimney stack and a TV dish
-      b.box("brick", 0.9, 2.2, 0.9, Tr(W * 0.3, H1 * 2 + 1.8, -1));
+    const C = [[384, 320], [456, 320], [448, 370], [384, 370]];
+    const hx = 406, hz = 345, hW = 37, hD = 43;
+    let gmax = -Infinity, gmin = Infinity;
+    for (let i = -1; i <= 1; i++) for (let j = -1; j <= 1; j++) { const h = gh(hx + i * hW / 2, hz + j * hD / 2); gmax = Math.max(gmax, h); gmin = Math.min(gmin, h); }
+    const fy = gmax + 0.6;
+    const glassRail = (len) => { b.add("glass", Geo.panel(len, 1.05), Tr(len / 2, 0, 0)); b.add("rail", Geo.tube([[0, 1.08, 0], [len, 1.08, 0]], 0.03, 6)); };
+    b.with([Tr(hx, fy, hz)], () => {
+      b.box("cladDark", hW + 0.8, fy - gmin + 1.0, hD + 0.8, Tr(0, gmin - fy - 1.0, 0));
+      // stepped storeys: [w, d, x offset, z offset, height]
+      const lv = [[hW, hD, 0, 0, 3.8], [hW - 9, hD - 8, -4.5, -2, 3.5], [hW - 20, hD - 20, -8, -4, 3.3]];
+      let y = 0;
+      lv.forEach(([w, d, ox, oz, h], k) => {
+        b.box("cream", w, h, d, Tr(ox, y, oz));
+        b.box("trim", w + 0.8, 0.3, d + 0.8, Tr(ox, y + h, oz)); // thin flat roof slab with a deep edge
+        // big glazed openings with timber louvres, on each face
+        for (const [L, m] of [[w, [Tr(ox, y, oz + d / 2)]], [w, [Tr(ox, y, oz - d / 2), RY(PI)]], [d, [Tr(ox + w / 2, y, oz), RY(PI / 2)]], [d, [Tr(ox - w / 2, y, oz), RY(-PI / 2)]]]) b.with(m, () => {
+          const n = Math.max(2, Math.floor(L / 6));
+          for (let i = 0; i < n; i++) {
+            const x = -L / 2 + (L * (i + 0.5)) / n;
+            b.add("curtain", Geo.panel(3.6, h - 1.0), Tr(x, 0.3, 0.03));
+            b.add("frame", Geo.frame(3.7, h - 0.9, 0.08, 3.6, h - 1.0), Tr(x, 0.3, 0.05));
+            if ((i + k) % 2) for (let j = 0; j < 9; j++) b.box("teak", 0.08, h - 1.0, 0.12, Tr(x - 1.6 + j * 0.4, 0.3, 0.2));
+          }
+        });
+        // terrace railings on the setback of the storey above
+        if (k > 0) {
+          const [pw, pd, px, pz] = lv[k - 1];
+          b.with([Tr(px - pw / 2 + 0.3, y + 0.3, pz + pd / 2 - 0.3)], () => glassRail(pw - 0.6));
+          b.with([Tr(px + pw / 2 - 0.3, y + 0.3, pz + pd / 2 - 0.3), RY(PI / 2)], () => glassRail(pd - 0.6));
+          b.box("marbleFloor", pw - 0.6, 0.02, pd - 0.6, Tr(px, y + 0.31, pz));
+        }
+        y += h + 0.3;
+      });
+      // roof-top pergola, water tanks, solar heater
+      b.with([Tr(-8, y, -4)], () => {
+        for (const sx of [-3, 3]) for (const sz of [-2.5, 2.5]) b.box("trim", 0.25, 2.6, 0.25, Tr(sx, 0, sz));
+        for (let j = 0; j < 12; j++) b.box("teak", 6.6, 0.12, 0.18, Tr(0, 2.6, -2.7 + j * 0.5));
+        b.add("tank", Geo.lathe([[0.001, 0], [0.7, 0.02], [0.72, 1.2], [0.001, 1.3]], 12), Tr(4.5, 0, 2));
+        b.box("solar", 2.0, 0.05, 1.2, Tr(4.5, 1.0, -1.5), RX(0.35));
+      });
+      // porch on the north side with steps
+      b.with([Tr(-6, 0, -hD / 2)], () => {
+        b.box("trim", 8, 0.35, 4.5, Tr(0, 3.2, -2.25));
+        for (const s of [-1, 1]) b.box("cream", 0.5, 3.2, 0.5, Tr(s * 3.6, 0, -4.2));
+        b.box("carvedTeak", 2.2, 2.8, 0.08, Tr(0, 0, 0.0));
+        const rise = fy - gh(hx - 6, hz - hD / 2 - 6);
+        b.with([Tr(0, 0, -4.5), RY(PI)], () => stepRun("granite", 0, 0, 5, rise, { cheek: true, rails: false }));
+      });
     });
-    // compound wall with a gate, garden lawn and a car in the drive
-    const wl = [[-14, -11], [14, -11], [14, 14], [-14, 14]];
-    const toB = (a, c) => [x + a * Math.cos(rot) + c * Math.sin(rot), z - a * Math.sin(rot) + c * Math.cos(rot)];
+    // compound wall with a gate on the north side
     for (let k = 0; k < 4; k++) {
-      const [ax, az] = toB(...wl[k]), [cx2, cz2] = toB(...wl[(k + 1) % 4]);
-      const L = Math.hypot(cx2 - ax, cz2 - az), n = Math.ceil(L / 3);
+      const [ax, az] = C[k], [cx2, cz2] = C[(k + 1) % 4];
+      const Ls = Math.hypot(cx2 - ax, cz2 - az), n = Math.ceil(Ls / 3);
       for (let j = 0; j < n; j++) {
-        if (k === 2 && j >= Math.floor(n / 2) - 1 && j <= Math.floor(n / 2)) continue; // gate opening on the front (+z)
-        const t = (j + 0.5) / n, px = ax + (cx2 - ax) * t, pz = az + (cz2 - az) * t, py = gh(px, pz);
-        b.with([Tr(px, py, pz), RY(Math.atan2(-(cz2 - az), cx2 - ax))], () => { b.box("cream", L / n + 0.02, 1.6, 0.25, Tr(0, -0.4, 0)); b.box("trim", L / n + 0.05, 0.08, 0.35, Tr(0, 1.2, 0)); b.box("trim", 0.4, 1.9, 0.4, Tr(-L / n / 2, -0.4, 0)); });
+        const t = (j + 0.5) / n; if (k === 0 && Math.abs(t * Ls - 14) < 3.5) continue;
+        const px = ax + (cx2 - ax) * t, pz = az + (cz2 - az) * t, py = gh(px, pz);
+        b.with([Tr(px, py, pz), RY(Math.atan2(-(cz2 - az), cx2 - ax))], () => { b.box("cream", Ls / n + 0.02, 2.9, 0.25, Tr(0, -0.5, 0)); b.box("trim", Ls / n + 0.05, 0.1, 0.35, Tr(0, 2.4, 0)); b.box("cream", 0.45, 3.1, 0.45, Tr(-Ls / n / 2, -0.5, 0)); });
       }
     }
-    drape("lawn", [toB(-13.5, -10.5), toB(13.5, -10.5), toB(13.5, 13.5), toB(-13.5, 13.5)], 0.08, 2);
-    drape("paver", [toB(-2, 9), toB(2, 9), toB(2, 14), toB(-2, 14)], 0.11, 1);
-    const [cxv, czv] = toB(6, 11); car(cxv, czv, rot + PI / 2, 3);
-    for (const [a, c] of [[-11, 8], [11, 8], [-11, -8], [11, -8]]) { const [px, pz] = toB(a, c); planter(px, gh(px, pz), pz, 1.2, 1.2); }
-    b.add(sign("sBung", "Poonawalla House", { w: 512, h: 96, bg: "#3a2a1a", fg: "#e8d9a8", font: "italic bold 48px Georgia, serif" }), Geo.panel(1.8, 0.34), ...(() => { const [px, pz] = toB(2.6, 14.2); return [Tr(px, gh(px, pz) + 1.0, pz), RY(rot)]; })());
+    b.with([Tr(398, gh(398, 320), 320)], () => {
+      for (const s of [-1, 1]) { b.box("granite", 1.0, 3.2, 1.0, Tr(s * 3.6, -0.3, 0)); b.add("lamp", Geo.lathe([[0.001, 0], [0.25, 0.1], [0.28, 0.5], [0.001, 0.7]], 10), Tr(s * 3.6, 2.9, 0)); }
+      for (let k = 0; k < 24; k++) b.box("iron", 0.04, 2.3, 0.04, Tr(-3 + k * 0.26, 0, 0));
+      b.box("iron", 6.2, 0.08, 0.08, Tr(0, 2.3, 0)); b.box("goldSmooth", 6.2, 0.05, 0.05, Tr(0, 2.0, 0));
+    });
+    // lawn, pool with a deck, outbuilding, drive
+    drape("lawn", [[426, 322], [454, 322], [447, 368], [426, 368]], 0.08, 2);
+    drape("paver", [[395, 321], [401, 321], [401, 323], [395, 323]], 0.1, 1);
+    {
+      const px = 439, pz = 350, y = Math.max(gh(px - 3.8, pz - 5.8), gh(px + 3.8, pz - 5.8), gh(px - 3.8, pz + 5.8), gh(px + 3.8, pz + 5.8)) + 0.25;
+      b.box("marbleFloor", 7.5, 0.15 + 1.2, 11.5, Tr(px, y - 0.1 - 1.2, pz));
+      b.box("tealTile", 4.3, 0.06, 8.3, Tr(px, y + 0.0, pz));
+      b.box("water", 4, 0.04, 8, Tr(px, y + 0.02, pz));
+      for (let k = 0; k < 3; k++) { b.with([Tr(px + 3.2, y + 0.05, pz - 3 + k * 2.5)], () => { b.box("paintW", 0.7, 0.3, 1.8); b.box("paintW", 0.7, 0.6, 0.1, Tr(0, 0.3, -0.85), RX(-0.6)); }); }
+      b.add("membrane", Geo.lathe([[0.05, 0], [1.4, 0.35], [1.45, 0.4]], 8), Tr(px - 3, y + 2.2, pz + 4)); b.add("metal", Geo.prism(0.04, 0.04, 2.2, 6), Tr(px - 3, y, pz + 4));
+    }
+    b.with([Tr(440, gh(440, 328), 328)], () => { b.box("cream", 6, 3, 5); b.box("trim", 6.6, 0.25, 5.6, Tr(0, 3, 0)); b.box("teak", 1.0, 2.1, 0.05, Tr(0, 0, 2.52)); b.box("winDark", 1.4, 1.0, 0.04, Tr(1.8, 1.1, 2.52)); });
+    for (const [a, c] of [[428, 324], [428, 366], [452, 325], [447, 366]]) planter(a, gh(a, c), c, 1.2, 1.2);
+    const [cxv, czv] = [404, 318]; car(cxv + 6, czv + 6, PI / 2, 2);
   }
 
+  // stage 2: Cybage campus and the housing societies (shares this builder and its kit)
+  let st2 = null;
+  try {
+    st2 = buildKalyaniStage2({ b, T, mats, gh, hi, reg, std, sign, stepRun, lampPost, bench, planter, bollard, shrubRow, drape, car, parkingRow, rooftop });
+  } catch (e) { console.warn("Kalyani stage 2 skipped:", e); }
   const group = b.build(T, (k) => mats.get(k), "HD_Cerebrum");
-  return { group, mats, tris: b.tris, towers };
+  if (st2) for (const g of st2.groups) group.add(g);
+  return { group, mats, tris: b.tris + (st2 ? st2.instTris : 0), towers, societies: st2?.societies };
 }
