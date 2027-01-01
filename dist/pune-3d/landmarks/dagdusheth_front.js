@@ -185,6 +185,18 @@ export function buildFrontHall(T, b, mats, { PL, W = 19.6, hi = true, bulb }) {
   kT.map.wrapS = kT.bump.wrapS = T.RepeatWrapping;
   mats.register("dgBand", new T.MeshStandardMaterial({ map: kT.map, bumpMap: kT.bump, bumpScale: 4, roughness: 0.75, metalness: 0.05 }));
   mats.register("dgStone", new T.MeshStandardMaterial({ color: 0xd8b98a, roughness: 0.75, metalness: 0.05 }));
+  { // dressed sandstone blocks for the plain side walls of the hall
+    const c = document.createElement("canvas"); c.width = 256; c.height = 256; const x = c.getContext("2d");
+    x.fillStyle = "#cdb089"; x.fillRect(0, 0, 256, 256);
+    let sd = 11; const rn = () => ((sd = (sd * 16807) % 2147483647) & 1023) / 1023;
+    for (let row = 0; row < 8; row++) for (let col = -1; col < 4; col++) {
+      const bx = col * 64 + (row % 2) * 32, by = row * 32, v = 196 + rn() * 30;
+      x.fillStyle = `rgb(${v + 14},${v - 10},${v - 52})`; x.fillRect(bx + 2, by + 2, 60, 28);
+    }
+    x.fillStyle = "rgba(255,255,255,0.15)"; for (let row = 0; row < 8; row++) x.fillRect(0, row * 32 + 2, 256, 2);
+    const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(0.5, 0.5);
+    mats.register("dgSideWall", new T.MeshStandardMaterial({ map: t, roughness: 0.85 }));
+  }
   mats.register("dgGoldStone", new T.MeshStandardMaterial({ color: 0xcfa25e, roughness: 0.5, metalness: 0.35 }));
   mats.register("dgJasmine", new T.MeshStandardMaterial({ color: 0xfff6e6, roughness: 0.8, emissive: 0x302820, emissiveIntensity: 0.3 }));
   mats.register("dgMaroonFl", new T.MeshStandardMaterial({ color: 0x7a1020, roughness: 0.85 }));

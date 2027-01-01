@@ -143,8 +143,8 @@ export function buildDagdushethMandir(T, { quality = 1, onTextures } = {}) {
   const MX0 = 3.0, MX1 = FX - 0.35, MZ = 8.2;
   b.with([S(1, 0.7, 1)], () => {
   // ---------------------------------------------------------- mandap (hall) behind the facade
-  b.box("templeStone", MX1 - MX0, 6.4, 0.5, Tr((MX0 + MX1) / 2, PL, MZ + 0.25));
-  b.box("templeStone", MX1 - MX0, 6.4, 0.5, Tr((MX0 + MX1) / 2, PL, -MZ - 0.25));
+  b.box("dgSideWall", MX1 - MX0, 6.4, 0.5, Tr((MX0 + MX1) / 2, PL, MZ + 0.25));
+  b.box("dgSideWall", MX1 - MX0, 6.4, 0.5, Tr((MX0 + MX1) / 2, PL, -MZ - 0.25));
   // ceiling with coffers
   b.box("templeStone", MX1 - MX0, 0.4, MZ * 2 + 1, Tr((MX0 + MX1) / 2, PL + 6.4, 0));
   for (let x = MX0 + 0.9; x < MX1 - 0.5; x += 1.8) for (let z = -MZ + 1.0; z < MZ - 0.5; z += 2.0) {
@@ -251,61 +251,45 @@ export function buildDagdushethMandir(T, { quality = 1, onTextures } = {}) {
       b.add(key, Geo.loftOut([planRing(a, y + h, { perSide: 28 }), planRing(0.01, y + h, { perSide: 28 })], { smooth: false }));
     }
     const B0 = 0.95;
-    b.add("templeStone", Geo.loftOut(shikharaRings(SA, SHH, 9, hi ? 54 : 32, hi ? 28 : 16)), Tr(0, B0, 0));
-    // gilt tier bands
-    for (let k = 1; k < 9; k++) {
-      const t = k / 9 - 0.02, a = SA * (1 - 0.6 * Math.pow(t, 1.7));
-      b.add("goldSmooth", Geo.loftOut([planRing(a + 0.05, B0 + t * SHH - 0.04, { p1: 0.14 * (1 - 0.3 * t), p2: 0.07 * (1 - 0.3 * t) }), planRing(a + 0.05, B0 + t * SHH + 0.04, { p1: 0.14 * (1 - 0.3 * t), p2: 0.07 * (1 - 0.3 * t) })]));
-    }
-    // gavakshas (chaitya-arch medallions) studding every tier on the four faces
-    const gav = Geo.lathe([[0.2, 0], [0.21, 0.04], [0.15, 0.08], [0.07, 0.11], [0.001, 0.12]], 10);
-    const gavS = Geo.lathe([[0.13, 0], [0.14, 0.03], [0.09, 0.06], [0.001, 0.08]], 8);
-    for (let k = 1; k < 9; k++) {
-      const t = (k - 0.45) / 9, a = SA * (1 - 0.6 * Math.pow(t, 1.7)), p1 = 0.14 * (1 - 0.3 * t), p2 = 0.07 * (1 - 0.3 * t);
+    // stacked storeys as in the photos: each tier a drum with ratha offsets, arched jali windows, a deep cornice and
+    // small domed kiosks on the corners, stepping in to a ribbed dome
+    const NT = 7, jali = Geo.openingPanel(0.62, 0.95, 0.06, cuspedArch(0.44, 0.5, 0.26, 5, 0.1), 18);
+    let y = B0;
+    for (let k = 0; k < NT; k++) {
+      const t = k / NT, a = SA * (1 - 0.6 * Math.pow(t, 1.15)), h = 2.5 - t * 1.2, aw = a * 0.9;
+      const pr = { p1: 0.14, p2: 0.07, perSide: hi ? 28 : 16 };
+      b.add("templeStone", Geo.loftOut([planRing(aw, y, pr), planRing(aw, y + h, pr)], { smooth: false }));
+      // cornice (chhajja) and gilt bead line
+      b.add("templeStone", Geo.loftOut([planRing(aw * 1.02, y + h, pr), planRing(a * 1.07, y + h + 0.1, pr), planRing(a * 1.07, y + h + 0.24, pr), planRing(0.01, y + h + 0.24, pr)], { smooth: false }));
+      b.add("goldSmooth", Geo.loftOut([planRing(a * 1.075, y + h + 0.1, pr), planRing(a * 1.075, y + h + 0.14, pr)], { smooth: false }));
+      // jali windows on the four faces: centre bay and the two side bays, more bays on the wide lower tiers
+      const sc = Math.min(1.25, 0.55 + h * 0.3);
       for (let f = 0; f < 4; f++) b.with([RY((f / 4) * 2 * PI)], () => {
-        if (t > 0.45) b.add("templeStone", gav, Tr(a * (1 + p1), B0 + t * SHH, 0), RZ(-PI / 2), S(1 - t * 0.4));
-        for (const sz of [-1, 1]) {
-          b.add("templeStone", gavS, Tr(a * (1 + p2), B0 + t * SHH, sz * a * 0.45), RZ(-PI / 2), S(1 - t * 0.4));
-          b.add("templeStone", gavS, Tr(a, B0 + t * SHH, sz * a * 0.82), RZ(-PI / 2), S(1 - t * 0.4));
-        }
+        const spots = [[aw * 1.14, 0], [aw * 1.07, aw * 0.45], [aw * 1.07, -aw * 0.45]];
+        if (aw > 2.6) spots.push([aw, aw * 0.8], [aw, -aw * 0.8]);
+        for (const [r, zz] of spots) b.with([Tr(r + 0.03, y + h * 0.14, zz), RY(PI / 2), S(sc)], () => {
+          b.add("templeStone", jali);
+          b.box("jaliScreen", 0.44, 0.62, 0.01, Tr(0, 0.02, -0.01));
+        });
       });
-    }
-    // jali windows: rows of small arched lattice screens on every tier face, as in the photos
-    const jali = Geo.openingPanel(0.62, 0.95, 0.06, cuspedArch(0.44, 0.5, 0.26, 5, 0.1), 18);
-    for (let k = 1; k < 8; k++) {
-      const t = (k - 0.72) / 9, a = SA * (1 - 0.6 * Math.pow(t, 1.7)), p1 = 0.14 * (1 - 0.3 * t), p2 = 0.07 * (1 - 0.3 * t), sc = 1 - t * 0.45;
-      for (let f = 0; f < 4; f++) b.with([RY((f / 4) * 2 * PI)], () => {
-        for (const [r, zz] of [[a * (1 + p1), 0], [a * (1 + p2), a * 0.5], [a * (1 + p2), -a * 0.5]]) {
-          b.with([Tr(r + 0.02, B0 + t * SHH, zz), RY(PI / 2), S(sc)], () => {
-            b.add("templeStone", jali);
-            b.box("jaliScreen", 0.44, 0.62, 0.01, Tr(0, 0.02, -0.01));
-          });
-        }
+      // corner kiosks (chhatris) on the cornice
+      const ks = 0.35 + (1 - t) * 0.45, kr = a * 1.0;
+      for (const [sx, sz] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) b.with([Tr(sx * kr, y + h + 0.24, sz * kr), S(ks)], () => {
+        for (const [px, pz] of [[-0.4, -0.4], [0.4, -0.4], [0.4, 0.4], [-0.4, 0.4]]) b.add("templeStone", Geo.prism(0.07, 0.06, 0.9, 6), Tr(px, 0, pz));
+        b.box("templeStone", 1.1, 0.12, 1.1, Tr(0, 0.9, 0));
+        b.add("templeStone", Geo.lathe([[0.5, 0], [0.52, 0.08], [0.46, 0.3], [0.3, 0.52], [0.1, 0.64], [0.001, 0.66]], 12), Tr(0, 1.02, 0));
+        b.add("goldSmooth", kalash, Tr(0, 1.62, 0), S(0.55));
       });
+      // string lights along the cornice
+      for (let f = 0; f < 4; f++) b.with([RY((f / 4) * 2 * PI)], () => { for (let z = -a; z <= a; z += 0.45) b.add("bulb", bulb, Tr(a * 1.08, y + h + 0.12, z)); });
+      y += h + 0.24;
     }
-    // urushringas on the bhadra faces (two tiers) and karnashringas on the corners
-    const mini = (s) => Geo.loftOut(shikharaRings(SA * s, SHH * s * 0.92, 5, hi ? 22 : 14, hi ? 12 : 8));
-    const miniA = mini(0.42), miniB = mini(0.3), miniC = mini(0.22);
-    const am = (R) => amalakaGeo(R, R * 0.5, 24);
-    const amA = am(SA * 0.42 * 0.42), amB = am(SA * 0.3 * 0.42), amC = am(SA * 0.22 * 0.42);
-    for (let k = 0; k < 4; k++) {
-      const a = (k / 4) * 2 * PI;
-      b.with([RY(a)], () => {
-        b.add("templeStone", miniA, Tr(SA * 0.93, B0, 0));
-        b.add("templeStone", amA, Tr(SA * 0.93, B0 + SHH * 0.42 * 0.92, 0));
-        b.add("goldSmooth", kalash, Tr(SA * 0.93, B0 + SHH * 0.42 * 0.92 + SA * 0.42 * 0.42 * 0.5, 0), S(0.8));
-        b.add("templeStone", miniB, Tr(SA * 0.83, B0 + SHH * 0.3, 0));
-        b.add("templeStone", amB, Tr(SA * 0.83, B0 + SHH * 0.3 + SHH * 0.3 * 0.92, 0));
-        b.add("goldSmooth", kalash, Tr(SA * 0.83, B0 + SHH * 0.3 + SHH * 0.3 * 0.92 + 0.27, 0), S(0.6));
-        for (const sz of [-1, 1]) {
-          b.add("templeStone", miniC, Tr(SA * 0.98, B0, sz * SA * 0.98));
-          b.add("templeStone", amC, Tr(SA * 0.98, B0 + SHH * 0.22 * 0.92, sz * SA * 0.98));
-          b.add("goldSmooth", kalash, Tr(SA * 0.98, B0 + SHH * 0.22 * 0.92 + 0.2, sz * SA * 0.98), S(0.5));
-        }
-        // sukanasi-like gable niche with a gilt Ganesha medallion, facing out from each face
-        b.add("gold", Geo.lathe([[0.42, 0], [0.44, 0.05], [0.34, 0.1], [0.18, 0.14], [0.001, 0.16]], 18), Tr(SA * 0.62 + 0.25, B0 + SHH * 0.58, 0), RZ(-PI / 2));
-      });
-    }
+    // ribbed dome over the top tier
+    const DR = SA * 0.42;
+    b.add("templeStone", Geo.lathe([[DR, 0], [DR * 1.02, 0.25], [DR * 0.92, 0.9], [DR * 0.7, 1.5], [DR * 0.4, 1.9], [DR * 0.12, 2.05], [0.001, 2.1]], hi ? 32 : 18), Tr(0, y, 0));
+    for (let k = 0; k < 16; k++) { const a = (k / 16) * 2 * PI; b.add("goldSmooth", Geo.tube(Array.from({ length: 9 }, (_, i) => { const q = i / 8, r = DR * (1.03 - 0.95 * q * q), yy = 0.2 + q * 1.85; return [Math.cos(a) * r, y + yy, Math.sin(a) * r]; }), 0.025, 4)); }
+    const SHT = y + 2.1 - B0; // the top (griva, amalaka, kalash, flag) sits at B0 + SHH; lift it to the dome
+    b.push(Tr(0, SHT - SHH - 0.2, 0));
     // griva, amalaka, kalash, flag
     const topA = SA * 0.4;
     b.add("templeStone", Geo.lathe([[topA * 0.9, 0], [topA * 0.7, 0.3], [topA * 0.6, 0.45]], 24), Tr(0, B0 + SHH, 0));
@@ -319,14 +303,7 @@ export function buildDagdushethMandir(T, { quality = 1, onTextures } = {}) {
     flag.forEach((q) => { fg.p.push(...q); fg.n.push(0, 0, 1); fg.u.push(q[0], q[1]); });
     for (let k = 0; k < 12; k++) { const a = k * 2; fg.i.push(a, a + 1, a + 3, a, a + 3, a + 2); }
     b.add("saffron", fg, Tr(0.03, B0 + SHH + 6.0, 0), RY(-0.6));
-    // light strings down the shikhara edges (bulbs follow the corner curve)
-    for (let k = 0; k < 4; k++) {
-      const a = (k / 4) * 2 * PI + PI / 4;
-      for (let s = 0; s <= 60; s++) {
-        const t = s / 60, ac = SA * (1 - 0.6 * Math.pow(t, 1.7)) * Math.SQRT2 + 0.04;
-        b.add("bulb", bulb, Tr(Math.cos(a) * ac, B0 + t * SHH, Math.sin(a) * ac));
-      }
-    }
+    b.pop();
   });
 
   // ---------------------------------------------------------- side wings and rear block
