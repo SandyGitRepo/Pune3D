@@ -5,7 +5,7 @@ const { chromium } = require('playwright'); const fs = require('fs');
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const p = await b.newPage({ viewport: { width: 1280, height: 720 } });
   const errs = []; p.on('pageerror', (e) => errs.push(e.message)); p.on('console', (m) => { if (m.type() === 'error' || /terrain|people|crowd/.test(m.text())) errs.push(m.type()+': '+m.text()); });
-  await p.goto(`http://localhost:8765/pune-3d/index.html${place.includes("=")?"?"+place:"?place="+place}`, { waitUntil: 'load', timeout: 120000 });
+  await p.goto(`http://localhost:${process.env.PORT||8765}/pune-3d/index.html${place.includes("=")?"?"+place:"?place="+place}`, { waitUntil: 'load', timeout: 120000 });
   await p.waitForFunction(() => window.__wadaDnGet && window.__wadaDnGet() && window.__wadaCrowd !== undefined, null, { timeout: 300000 });
   await p.waitForTimeout(8000);
   global.page = p;

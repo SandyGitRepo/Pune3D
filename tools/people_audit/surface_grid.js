@@ -3,6 +3,7 @@
 window.__surf = (() => {
   const WALK = /^(Ground_Terrain_Tile|City_Roads|City_Green|City_Ground|City_Plinths|City_StreetDetails_Flyovers|Grounds_(Street|Temples|Palace|Amphitheatre|Fountains)|Gate_Steps|Market_(Bridge|RamMandir)|Metro_Entrances|Old_|River_Banks|Bridge_Piers|Railway_Platforms)/;
   const HD = /(_HD|^HD_|Shaniwar|Dagdusheth|AgaKhan|Aga_Khan|Shinde|Parvati_Temples)/;
+  const PROP = /(umbrella|parasol|canopy|awning|tarp|cloth|roof|dome|shikhara|spire|kalash|flag|mast|lamp|bulb|car\d|bike|bus|auto|scooter|truck|tin|sheet|shade|banner|sign|marigold|garland|leaf|tree|cable|wire)/i;
   const CELL = 4;
   let P = null, NY = null, TN = [], names = [], grid = new Map(), ntri = 0;
   const visible = (o) => { for (let p = o; p; p = p.parent) if (!p.visible) return false; return true; };
@@ -14,6 +15,7 @@ window.__surf = (() => {
       if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || !visible(o)) return;
       const nm = o.name || '', pn = o.parent?.name || '';
       const water = /^City_Water/.test(nm) || /^City_Water/.test(pn);
+      if (!water && !/^Ground_/.test(nm) && PROP.test(nm)) return; // umbrellas, awnings, roofs, vehicles, cloth: never stood on
       if (water || WALK.test(nm) || WALK.test(pn) || anc(o, HD)) ms.push({ o, water, name: (WALK.test(nm) ? nm : pn || nm).replace(/_\d+$/, '') });
     });
     let tot = 0; for (const m of ms) { const g = m.o.geometry; tot += g.index ? g.index.count / 3 : g.attributes.position.count / 3; }

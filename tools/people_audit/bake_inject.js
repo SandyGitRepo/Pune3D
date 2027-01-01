@@ -2,6 +2,7 @@
 window.__bakeWalk = () => {
   const S = window.__surf, info = S.build(), dn = window.__wadaDnGet(), G = dn.G, N = G.nodes, ne = G.ea.length;
   const UP = 0.55;
+  const DECK = /(City_Roads|Bridge|Railway_Platforms|Metro_Entrances|Gate_Steps|Amphitheatre|Fitzgerald|Ground_Terrain)/;
   const waterAbove = (hs, y) => hs.some((h) => h.water && h.y > y + 0.05);
   // walker lanes, same offsets as viewer hb()
   const laneOff = (e) => {
@@ -51,10 +52,27 @@ window.__bakeWalk = () => {
   for (const m of dn.movers) {
     if (!m.still || m.pi === undefined) continue;
     const H = S.hits(m.x, m.z), ref = m.y;
-    let top = null;
-    for (const h of H) { if (h.water || h.ny < UP) continue; if (h.y > ref + 4.5 || h.y < ref - 10) continue; top = h; break; }
-    if (!top) top = H.find((h) => !h.water && h.ny >= UP) || null; // far off (e.g. generated maps): the top walkable surface
-    if (!top) continue;                                               // nothing under them at all: leave as is
+    // the stand surface closest to where they were placed, with head room (nothing within 1.8 m above) and not an
+    // overhang (umbrella, lintel, balcony, roof: a floor 1.8-4.5 m under it); decks, platforms and steps are allowed
+    const ok = (k) => {
+      const h = H[k]; if (h.water || h.ny < 0.8) return false;
+      if (k > 0 && !H[k - 1].water && H[k - 1].y - h.y < 1.8) return false;
+      if (DECK.test(h.name)) return true;
+      let nb = null; for (let j = k + 1; j < H.length; j++) if (!H[j].water && H[j].ny >= 0.8 && h.y - H[j].y > 0.1) { nb = H[j]; break; }
+      if (nb && h.y - nb.y > 1.8 && h.y - nb.y < 6) return false;                                   // open space under it
+      if (H.some((q) => /^(Ground_Terrain|City_Roads|City_Green)/.test(q.name) && h.y - q.y > 1.8 && h.y - q.y < 40)) return false; // high above the street
+      return true;
+    };
+    let top = null, bd = 1e9;
+    for (let k = 0; k < H.length; k++) {
+      const h = H[k]; if (h.y > ref + 4.5 || h.y < ref - 10 || !ok(k)) continue;
+      const d = Math.abs(h.y - ref) + (h.y > ref + 0.6 ? 1.0 : 0); if (d < bd) { bd = d; top = h; }
+    }
+    if (!top) for (let k = 0; k < H.length; k++) if (ok(k)) { top = H[k]; break; } // far off (generated maps): top good surface
+    if (!top) { // no good surface (e.g. under a stall table): drop if perched, else leave as is
+      if (ref - window.__groundH(m.x, m.z) > 1.2) { still[m.pi] = null; sDrop++; }
+      continue;
+    }
     if (waterAbove(H, top.y)) { still[m.pi] = null; sDrop++; continue; }
     still[m.pi] = Math.round(top.y * 100) / 100; sFix++; if (Math.abs(top.y - ref) > 0.5) sBig++;
   }

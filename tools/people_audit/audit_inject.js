@@ -26,6 +26,7 @@ window.__peopleAudit = () => {
     }
     let st = 'ok';
     if (above) st = 'sunk'; else if (!below) st = 'nosurf'; else if (below.d < -0.35) st = 'float';
+    const gh = window.__groundH ? window.__groundH(x, z) : y; if (st === 'ok' && y - gh > 1.5 && below) st = 'perched';
     out.push({ kind, id, x: +x.toFixed(1), y: +y.toFixed(2), z: +z.toFixed(1), st, above: above && +above.d.toFixed(2), an: above?.n, below: below && +below.d.toFixed(2), bn: below?.n });
   };
   if (dn) dn.movers.forEach((m, i) => { if (m.car) return; test(m.still ? 'still' : 'walker', i, m.rx ?? m.x, m.ry ?? m.y, m.rz ?? m.z); });
