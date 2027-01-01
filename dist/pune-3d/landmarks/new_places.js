@@ -2,9 +2,11 @@
 // Each builder works in world coordinates with absolute heights (it reads window.__groundH itself).
 import { buildKhadakwaslaDam } from "./khadakwasla_dam.js?v=50.0";
 import { buildSinhagadFort } from "./sinhagad_fort.js?v=50.0";
+import { buildKatrajZoo } from "./katraj_zoo.js?v=50.0";
 
 const none = () => false;
 export const NEW_PLACES = {
   khadakwasla: [{ name: "Khadakwasla Dam", build: buildKhadakwaslaDam, old: /^Old_KhadakwaslaDam/, clip: none, footprint: null, place: () => {} }],
+  katraj: [{ name: "Rajiv Gandhi Zoo", build: buildKatrajZoo, old: /^Old_KatrajZoo/, clip: none, footprint: null, place: () => {} }],
   sinhagad: [{ name: "Sinhagad Fort", build: buildSinhagadFort, old: /^Old_SinhagadFort/, clip: none, footprint: null, place: () => {} }],
 };
