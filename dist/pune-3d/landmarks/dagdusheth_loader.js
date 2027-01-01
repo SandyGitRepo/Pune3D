@@ -1,102 +1,107 @@
-// Loads the accurate Shreemant Dagdusheth Halwai Ganpati Mandir GLB (Blender 4.5, CC0 original)
-// matching the exact world position, footprint, and orientation of Grounds_Dagdusheth on `oldcity`.
-// Keeps old Grounds_Dagdusheth visible until the GLB loads, then swaps seamlessly & syncs night lighting.
+// Landmarks loader for the `oldcity` map (v46).
+// Builds the hyper-detailed procedural Shaniwar Wada and Shreemant Dagdusheth Halwai Ganpati Mandir in the browser
+// and hides the simplified meshes they replace. Nothing here loads a texture file or a blob: URL, so it works under
+// the live site's Content-Security-Policy (the v45 Dagdusheth GLB fell back to the old model there because its
+// embedded textures needed blob:).
+//
+// The name `initDagdushethMandir` is kept because viewer.js imports it; viewer.js now passes the real three.js
+// classes it bundles (Group, Mesh, BufferGeometry, ...), the camera, controls and renderer.
+import { buildShaniwarWada } from "./shaniwarwada.js?v=46.0";
+import { buildDagdushethMandir } from "./dagdusheth_mandir.js?v=46.0";
+import { initTerrainGround } from "../terrain/terrain_ground.js?v=46.2";
+import { initPlaceLandmarks } from "./places_loader.js?v=47.0";
 
-export function initDagdushethMandir(THREE, { scene, gltfLoader, getNight, place }) {
-  if (place !== "oldcity" || !gltfLoader || typeof gltfLoader.load !== "function") return null;
+const HIDE_WADA = new Set(["Wada_Walls", "Wada_Bastions", "Wada_Parapet", "Wada_Details", "Gate_Block", "Gate_Doors", "Gate_Minor", "Gate_Nagarkhana", "Gate_Ornament", "Grounds_Palace", "Grounds_Fountains"]);
+const HIDE_MANDIR = new Set(["Grounds_Dagdusheth", "Statue_Ganesha", "Statue_Ganesha_Fine"]);
 
-  const state = { loaded: false, group: null, nightMats: [], lastNight: -1 };
-  const url = "./landmarks/dagdusheth.glb?v=45.32";
+export function initDagdushethMandir(T, opts) {
+  const { place } = opts;
+  if (!T || !T.Mesh || !T.BufferGeometry) return null;
+  let terrain = null;
+  try { terrain = initTerrainGround(T, { scene: opts.scene, renderer: opts.renderer, place }); } catch (e) { console.warn("terrain skipped:", e); }
+  let hd = null;
+  try {
+    if (new URLSearchParams(location.search).get("hd") !== "0") hd = place === "oldcity" ? initLandmarks(T, opts) : initPlaceLandmarks(T, opts); // v47: Aga Khan, Shinde Chhatri, Parvati
+  } catch (e) { console.warn("landmarks skipped:", e); }
+  return { update() { hd?.update(); }, terrain, get loaded() { return !!hd?.loaded; }, groups: hd?.groups || [] };
+}
 
-  gltfLoader.load(
-    url,
-    (gltf) => {
-      if (!gltf?.scene) return;
-      const g = gltf.scene;
-      g.name = "Dagdusheth_Mandir_V2";
-      // Match Grounds_Dagdusheth exact world center (82.44, 0.0, 341.36); front faces +X (Shivaji Road)
-      g.position.set(82.44, 0.0, 341.36);
+function initLandmarks(T, { scene, camera, controls, renderer, getNight, place }) {
+  let q = 1;
+  try {
+    const p = new URLSearchParams(location.search);
+    const low = window.__river?.quality === "low" || matchMedia("(pointer: coarse)").matches;
+    q = p.get("hd") === "1" ? 1 : low ? 0.5 : 1;
+  } catch {}
 
-      g.traverse((o) => {
-        if (!o.isMesh) return;
-        o.castShadow = true;
-        o.receiveShadow = true;
-        const m = o.material;
-        if (!m) return;
-        const mn = (m.name || "").toLowerCase();
-        if (mn.includes("warmlight") || mn.includes("signboard") || mn.includes("mural")) {
-          const cloned = m.clone();
-          const baseEm = mn.includes("warmlight") ? 1.4 : mn.includes("signboard") ? 0.55 : 0.35;
-          const nightBoost = mn.includes("warmlight") ? 4.2 : mn.includes("signboard") ? 1.65 : 1.05;
-          state.nightMats.push({ mat: cloned, baseEm, nightBoost });
-          o.material = cloned;
-        }
-      });
+  const state = { groups: [], mats: [], lastNight: -1, frames: 0, mandir: null };
+  const hide = () => {
+    scene.traverse((o) => {
+      const n = o.name, pn = o.parent?.name;
+      if (HIDE_WADA.has(n) || HIDE_WADA.has(pn) || HIDE_MANDIR.has(n) || HIDE_MANDIR.has(pn)) o.visible = false;
+    });
+  };
 
-      // Warm golden point light glowing inside the open sanctum right onto the Ganpati idol
-      if (THREE.PointLight) {
-        const sl = new THREE.PointLight(0xffcb78, 1.4, 16);
-        sl.position.set(8.2, 4.1, 0);
-        g.add(sl);
+  // The old Grounds_Fences / Grounds_Lamps meshes cover the whole precinct; drop only their triangles that fall
+  // inside the fort walls, where the new garden walks, kerbs and lamps now are.
+  const insideWada = (x, z) => x > -59.3 && x < 71.2 && z > -61.8 && z < 89.6;
+  const clipped = new Set();
+  const clipInterior = () => {
+    scene.traverse((o) => {
+      if (!o.isMesh || clipped.has(o) || !/^Grounds_(Fences|Lamps)/.test(o.name)) return;
+      const g = o.geometry, pos = g?.attributes?.position;
+      if (!pos) return;
+      clipped.add(o);
+      o.updateWorldMatrix(true, false);
+      const e = o.matrixWorld.elements;
+      const idx = g.index ? g.index.array : null;
+      const n = idx ? idx.length : pos.count;
+      const keep = [];
+      const wx = (i) => e[0] * pos.getX(i) + e[4] * pos.getY(i) + e[8] * pos.getZ(i) + e[12];
+      const wz = (i) => e[2] * pos.getX(i) + e[6] * pos.getY(i) + e[10] * pos.getZ(i) + e[14];
+      for (let k = 0; k < n; k += 3) {
+        const a = idx ? idx[k] : k, b = idx ? idx[k + 1] : k + 1, c = idx ? idx[k + 2] : k + 2;
+        const cx = (wx(a) + wx(b) + wx(c)) / 3, cz = (wz(a) + wz(b) + wz(c)) / 3;
+        if (!insideWada(cx, cz)) keep.push(a, b, c);
       }
+      if (keep.length !== n) g.setIndex(keep);
+    });
+  };
 
-      // Hide old simplified Grounds_Dagdusheth mesh once replacement is ready
-      scene.traverse((o) => {
-        if (o.name === "Grounds_Dagdusheth" || o.parent?.name === "Grounds_Dagdusheth") {
-          o.visible = false;
-        }
-      });
-
-      scene.add(g);
-      state.group = g;
-      state.loaded = true;
-      update();
-      console.info("landmarks: Shreemant Dagdusheth Halwai Ganpati Mandir GLB loaded");
-
-      // Load precision-sculpted Dagdusheth Ganpati Bappa Murti inside the open golden makhar sanctum!
-      gltfLoader.load(
-        "./landmarks/dagdusheth_murti.glb?v=45.34",
-        (mg) => {
-          if (!mg?.scene) return;
-          // Hide legacy placeholder idol & pedestal meshes inside dagdusheth.glb so silver simhasana shines cleanly!
-          const legacyPlaceholder = new Set(["B.026", "Dagdusheth_Dagdu_IdolSkin", "S", "S.006"]);
-          g.traverse((o) => {
-            if (legacyPlaceholder.has(o.name)) o.visible = false;
-          });
-          const m = mg.scene;
-          m.name = "Dagdusheth_Murti_V3";
-          m.position.set(7.28, 0.46, 0);
-          m.scale.setScalar(0.95);
-          m.traverse((o) => {
-            if (!o.isMesh) return;
-            o.castShadow = true;
-            o.receiveShadow = true;
-            if (o.material && (o.material.name || "").toLowerCase().includes("skin")) {
-              o.material.emissiveIntensity = 0.08;
-            }
-          });
-          g.add(m);
-          console.info("landmarks: Precision Dagdusheth Ganpati Bappa Murti loaded");
-        },
-        undefined,
-        (err) => console.warn("dagdusheth_murti.glb skipped:", err),
-      );
-    },
-    undefined,
-    (err) => console.warn("dagdusheth.glb load skipped:", err),
-  );
+  const t0 = performance.now();
+  try {
+    const w = buildShaniwarWada(T, { quality: q });
+    scene.add(w.group); state.groups.push(w.group); state.mats.push(w.mats);
+    console.info(`landmarks: Shaniwar Wada HD built, ${Math.round(w.tris / 1000)}k triangles, ${w.group.children.length} meshes`);
+  } catch (e) { console.warn("Shaniwar Wada HD skipped:", e); }
+  const t1 = performance.now();
+  try {
+    const d = buildDagdushethMandir(T, { quality: q, onTextures: () => { if (renderer) renderer.shadowMap.needsUpdate = true; } });
+    // Grounds_Dagdusheth centre; the front faces +x (the road). Stand on the lowest ground under the plinth.
+    let gy = 0;
+    try {
+      const g = window.__groundH;
+      if (g) { gy = Infinity; for (const dx of [-11, 0, 11]) for (const dz of [-14, 0, 14]) gy = Math.min(gy, g(82.44 + dx, 341.36 + dz)); }
+      if (!Number.isFinite(gy)) gy = 0;
+    } catch { gy = 0; }
+    d.group.position.set(82.44, gy, 341.36);
+    scene.add(d.group); state.groups.push(d.group); state.mats.push(d.mats); state.mandir = d;
+    console.info(`landmarks: Dagdusheth Mandir HD built, ${Math.round(d.tris / 1000)}k triangles, ${d.group.children.length} meshes`);
+  } catch (e) { console.warn("Dagdusheth Mandir HD skipped:", e); }
+  console.info(`landmarks: built in ${Math.round(t1 - t0)} + ${Math.round(performance.now() - t1)} ms`);
+  hide();
+  try { clipInterior(); } catch (e) { console.warn("fence clip skipped:", e); }
+  if (renderer) renderer.shadowMap.needsUpdate = true;
+  try { window.__wadaHD = { scene, camera, controls, renderer, groups: state.groups }; } catch {}
 
   function update() {
-    if (!state.loaded || !state.nightMats.length) return;
+    state.frames++;
+    if (state.frames < 600 && state.frames % 60 === 0) { hide(); try { clipInterior(); } catch {} } // parts that stream in late
     const night = getNight ? getNight() : 0;
+    if (state.mandir?.update) state.mandir.update(night, performance.now() / 1000);
     if (Math.abs(night - state.lastNight) < 0.02) return;
     state.lastNight = night;
-    for (const nm of state.nightMats) {
-      if (nm.mat.emissiveIntensity !== undefined) {
-        nm.mat.emissiveIntensity = nm.baseEm + (nm.nightBoost - nm.baseEm) * night;
-      }
-    }
+    for (const m of state.mats) m.setNight(night);
   }
-
-  return { update, get loaded() { return state.loaded; } };
+  return { update, get loaded() { return state.groups.length > 0; }, groups: state.groups };
 }

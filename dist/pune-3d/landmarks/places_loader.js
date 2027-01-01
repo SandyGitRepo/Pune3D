@@ -1,0 +1,127 @@
+// Landmarks loader for the places other than `oldcity` (v47).
+// Builds the hyper-detailed procedural Aga Khan Palace (agakhan map), Shinde Chhatri (wanowrie map) and Parvati
+// temples (south map) in the browser and removes only the triangles of the simplified Old_* meshes that they
+// replace; compound walls, stairs, lawns and annexes of the old models stay. Canvas textures only (no blob:), so it
+// works under the live site's Content-Security-Policy. `?hd=0` keeps the old models.
+import { buildAgaKhanPalace } from "./agakhan_palace.js?v=47.0";
+import { buildShindeChhatri } from "./shinde_chhatri.js?v=47.0";
+import { buildParvatiTemples } from "./parvati_temples.js?v=47.0";
+
+// region(x, z) -> true where old triangles are replaced. Centroid test, in world coordinates of the place.
+const rect = (x0, z0, x1, z1) => (x, z) => x > x0 && x < x1 && z > z0 && z < z1;
+const any = (...fs) => (x, z) => fs.some((f) => f(x, z));
+
+const AK = { x: 23.75, z: -7, rot: -0.094 };
+const akLocal = (x, z) => { // world -> palace frame (local +z runs south along the long axis)
+  const dx = x - AK.x, dz = z - AK.z, c = Math.cos(AK.rot), s = Math.sin(AK.rot);
+  return [dx * c - dz * s, dx * s + dz * c];
+};
+
+const PLACES = {
+  agakhan: [{
+    name: "Aga Khan Palace",
+    build: buildAgaKhanPalace,
+    old: /^Old_AgaKhanPalace/,
+    clip: (x, z) => { const [lx, lz] = akLocal(x, z); return lx > -20 && lx < 11 && lz > -48 && lz < 37; },
+    footprint: () => { // sample the palace footprint in world space
+      const pts = [];
+      for (let i = 0; i <= 4; i++) for (let j = 0; j <= 8; j++) {
+        const lx = -18 + (28 * i) / 4, lz = -46 + (82 * j) / 8, c = Math.cos(AK.rot), s = Math.sin(AK.rot);
+        pts.push([AK.x + lx * c + lz * s, AK.z - lx * s + lz * c]);
+      }
+      return pts;
+    },
+    place: (g, gy) => { g.position.set(AK.x, gy, AK.z); g.rotation.y = AK.rot; },
+  }],
+  wanowrie: [{
+    name: "Shinde Chhatri",
+    build: buildShindeChhatri,
+    old: /^Old_ShindeChhatri/,
+    // the temple (sanctum, mandapa, steps, Nandi) and the chhatri hall with its porch; the compound wall stays
+    clip: any(rect(-13.5, -9.5, -2.5, 4.5), rect(-2.6, -11.5, 17.6, 6.2)),
+    footprint: () => { const p = []; for (let x = -13; x <= 17; x += 3) for (let z = -11; z <= 6; z += 3) p.push([x, z]); return p; },
+    place: (g, gy) => { g.position.y = gy; },
+  }],
+  south: [{
+    name: "Parvati temples",
+    build: (T, o) => buildParvatiTemples(T, { ...o, groundH: window.__groundH }),
+    old: /^Old_Parvati/,
+    clip: any(
+      rect(-571.2, 189.6, -560.3, 207.3), rect(-558.9, 189.6, -547.6, 207.3), rect(-562.9, 207.8, -545.9, 214.9),
+      rect(-530.5, 190.4, -515.2, 199.2), rect(-525.1, 165.9, -516.6, 176.4), rect(-537.4, 179.5, -532.2, 184.7),
+      rect(-506.8, 179.5, -501.6, 184.7), rect(-506.8, 153.9, -501.6, 159.1), rect(-537.4, 153.9, -532.2, 159.1),
+      rect(-519.1, 163.4, -508.9, 175.2), rect(-505.2, 162.2, -502.7, 164.5), rect(-626.2, 270.9, -610.4, 285.2),
+    ),
+    footprint: null, // each temple reads the ground itself
+    place: () => {},
+  }],
+};
+
+export function initPlaceLandmarks(T, { scene, camera, controls, renderer, getNight, place }) {
+  const list = PLACES[place];
+  if (!list) return null;
+  let q = 1;
+  try {
+    const p = new URLSearchParams(location.search);
+    const low = window.__river?.quality === "low" || matchMedia("(pointer: coarse)").matches;
+    q = p.get("hd") === "1" ? 1 : low ? 0.5 : 1;
+  } catch {}
+  const state = { groups: [], mats: [], lastNight: -1, frames: 0 };
+  const clipped = new Set();
+
+  const clip = () => {
+    scene.traverse((o) => {
+      if (!o.isMesh || clipped.has(o)) return;
+      const entry = list.find((l) => l.old.test(o.name) || l.old.test(o.parent?.name || ""));
+      if (!entry) return;
+      const g = o.geometry, pos = g?.attributes?.position;
+      if (!pos) return;
+      clipped.add(o);
+      o.updateWorldMatrix(true, false);
+      const e = o.matrixWorld.elements;
+      const idx = g.index ? g.index.array : null;
+      const n = idx ? idx.length : pos.count;
+      const wx = (i) => e[0] * pos.getX(i) + e[4] * pos.getY(i) + e[8] * pos.getZ(i) + e[12];
+      const wz = (i) => e[2] * pos.getX(i) + e[6] * pos.getY(i) + e[10] * pos.getZ(i) + e[14];
+      const keep = [];
+      for (let k = 0; k < n; k += 3) {
+        const a = idx ? idx[k] : k, b = idx ? idx[k + 1] : k + 1, c = idx ? idx[k + 2] : k + 2;
+        // drop a triangle when its centroid is inside the replaced region
+        const cx = (wx(a) + wx(b) + wx(c)) / 3, cz = (wz(a) + wz(b) + wz(c)) / 3;
+        if (!entry.clip(cx, cz)) keep.push(a, b, c);
+      }
+      if (keep.length !== n) g.setIndex(keep);
+    });
+  };
+
+  const groundAt = (pts) => {
+    const gh = window.__groundH;
+    if (!gh || !pts) return 0;
+    let m = Infinity;
+    for (const [x, z] of pts) { const h = gh(x, z); if (Number.isFinite(h)) m = Math.min(m, h); }
+    return Number.isFinite(m) ? m : 0;
+  };
+
+  for (const l of list) {
+    const t0 = performance.now();
+    try {
+      const r = l.build(T, { quality: q });
+      l.place(r.group, groundAt(l.footprint && l.footprint()));
+      scene.add(r.group); state.groups.push(r.group); state.mats.push(r.mats);
+      console.info(`landmarks: ${l.name} HD built, ${Math.round(r.tris / 1000)}k triangles, ${r.group.children.length} meshes, ${Math.round(performance.now() - t0)} ms`);
+    } catch (e) { console.warn(`${l.name} HD skipped:`, e); }
+  }
+  try { clip(); } catch (e) { console.warn("old model clip skipped:", e); }
+  if (renderer) renderer.shadowMap.needsUpdate = true;
+  try { window.__placeHD = { place, scene, camera, controls, renderer, groups: state.groups }; } catch {}
+
+  function update() {
+    state.frames++;
+    if (state.frames < 600 && state.frames % 60 === 0) { try { clip(); } catch {} } // meshes that stream in late
+    const night = getNight ? getNight() : 0;
+    if (Math.abs(night - state.lastNight) < 0.02) return;
+    state.lastNight = night;
+    for (const m of state.mats) m.setNight(night);
+  }
+  return { update, get loaded() { return state.groups.length > 0; }, groups: state.groups };
+}

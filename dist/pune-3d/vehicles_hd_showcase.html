@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pune 3D: HD vehicle models (v47.1)</title>
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #cfc4b2; font: 13px system-ui, sans-serif; }
+  canvas { display: block; }
+  .hud { position: fixed; left: 12px; top: 12px; background: rgba(10,20,26,.84); color: #eaf7f4; padding: 8px 12px; border-radius: 12px; }
+  .hud button { font: inherit; margin: 2px; padding: 4px 9px; border-radius: 99px; border: 1px solid #3a6; background: #fff1; color: #fff; cursor: pointer; }
+</style>
+<script type="importmap">
+{ "imports": { "three": "./trees/vendor/three.module.js", "three/addons/controls/OrbitControls.js": "./trees/vendor/OrbitControls.js" } }
+</script>
+</head>
+<body>
+<div class="hud"><b>HD vehicles</b> <span id="info"></span><br><span id="btns"></span></div>
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+import { buildHDVehicle } from "./vehicles/hd_models.js?v=47.2";
+
+const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+renderer.setPixelRatio(Math.min(2, devicePixelRatio));
+renderer.setSize(innerWidth, innerHeight);
+renderer.shadowMap.enabled = true;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+document.body.appendChild(renderer.domElement);
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xcfd8de);
+// simple studio environment for reflections
+const pm = new THREE.PMREMGenerator(renderer);
+const envScene = new THREE.Scene();
+envScene.background = new THREE.Color(0x8fa5b5);
+const sky = new THREE.Mesh(new THREE.SphereGeometry(50, 16, 8), new THREE.MeshBasicMaterial({ side: THREE.BackSide, vertexColors: true }));
+{ const g = sky.geometry, c = []; const p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getY(i) / 50; const k = Math.max(0, y); c.push(0.55 + 0.4 * k, 0.6 + 0.35 * k, 0.62 + 0.38 * k); if (y < 0) { c[c.length - 3] = 0.35; c[c.length - 2] = 0.32; c[c.length - 1] = 0.3; } } g.setAttribute("color", new THREE.Float32BufferAttribute(c, 3)); }
+envScene.add(sky);
+const env = pm.fromScene(envScene, 0.02).texture;
+scene.environment = env;
+const cam = new THREE.PerspectiveCamera(36, innerWidth / innerHeight, 0.05, 400);
+const ctl = new OrbitControls(cam, renderer.domElement);
+scene.add(new THREE.HemisphereLight(0xdfeaff, 0x6b5a48, 0.9));
+const sun = new THREE.DirectionalLight(0xfff2dc, 2.6);
+sun.position.set(12, 18, 9); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+Object.assign(sun.shadow.camera, { left: -16, right: 16, top: 16, bottom: -16 });
+scene.add(sun);
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), new THREE.MeshStandardMaterial({ color: 0x5b5d60, roughness: 0.95 }));
+ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
+
+const q = new URLSearchParams(location.search);
+const KINDS = [["hero", 0x2b3a2a], ["suv4x4", 0x7c1f1c], ["hatch", 0xc4302b], ["sedan", 0x1d3f72], ["supercar", 0xf2a20c], ["auto", null], ["bus", 0x2d6bb5], ["scooter", 0x3b7dd8], ["motorbike", 0x151515]];
+const rigs = [];
+let x = -14;
+const spacing = { hero: 5.5, suv4x4: 5.5, hatch: 4.6, sedan: 5.2, supercar: 5.2, auto: 3.6, bus: 11.5, scooter: 2.4, motorbike: 2.4 };
+const only = q.get("kind");
+for (const [k, col] of KINDS) {
+  if (only && only !== k) continue;
+  const t0 = performance.now();
+  const r = buildHDVehicle(THREE, k, { color: col, color2: k === "bus" ? 0xf2f2ee : k === "hero" ? 0xf1f3f5 : undefined, envMap: env });
+  const ms = performance.now() - t0;
+  let tris = 0; r.group.traverse((o) => { if (o.isMesh) tris += (o.geometry.index ? o.geometry.index.count : o.geometry.attributes.position.count) / 3; });
+  r.group.position.set(0, 0, x);
+  r.group.rotation.y = 0;
+  scene.add(r.group);
+  rigs.push({ k, r, z: x, ms, tris });
+  x += spacing[k];
+}
+window.__hd = { rigs: rigs.map((o) => ({ k: o.k, ms: +o.ms.toFixed(1), tris: Math.round(o.tris) })) };
+document.getElementById("info").textContent = rigs.map((o) => `${o.k} ${Math.round(o.tris / 1000)}k`).join(" · ");
+const btns = document.getElementById("btns");
+function focus(o, az = 0.7, el = 0.25, dist) {
+  const d = dist || (o.k === "bus" ? 14 : o.r.dims.halfL * 3.4 + 1.5);
+  ctl.target.set(0, o.k === "bus" ? 1.4 : 0.6, o.z);
+  cam.position.set(Math.cos(az) * d * Math.cos(el), d * Math.sin(el) + 0.6, o.z + Math.sin(az) * d * Math.cos(el));
+  ctl.update();
+}
+window.__focus = (k, az, el, dist) => { const o = rigs.find((r) => r.k === k); if (o) focus(o, az, el, dist); };
+window.__overview = () => { ctl.target.set(0, 0.8, (rigs[0].z + rigs[rigs.length - 1].z) / 2); cam.position.set(24, 11, ctl.target.z - 4); ctl.update(); };
+for (const o of rigs) { const b = document.createElement("button"); b.textContent = o.k; b.onclick = () => focus(o); btns.appendChild(b); }
+__overview();
+let t = 0, last = performance.now();
+window.__night = 0;
+function loop(now) {
+  const d = Math.min(0.05, (now - last) / 1000); last = now; t += d;
+  for (const o of rigs) {
+    for (const w of o.r.wheels) w.rotation.z = -t * 3;
+    for (const s of o.r.steerPivots) s.rotation.y = Math.sin(t * 0.7) * 0.35;
+    const L = o.r.lights; L.head.emissiveIntensity = 0.25 + __night * 2.8; L.tail.emissiveIntensity = 0.35 + __night * 1.9;
+    if (o.r.flag) { const fp = o.r.flag.geometry.attributes.position; for (let k = 0; k < fp.count; k++) { const fx = fp.getX(k); fp.setZ(k, Math.sin(t * 8 + fx * 11) * Math.abs(fx) * 0.2); } fp.needsUpdate = true; }
+  }
+  renderer.render(scene, cam);
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+addEventListener("resize", () => { cam.aspect = innerWidth / innerHeight; cam.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
+</script>
+</body>
+</html>

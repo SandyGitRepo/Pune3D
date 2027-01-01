@@ -12,16 +12,20 @@ export const VEHICLE_CONFIG = {
     narrowSpeedFactor: 0.58, // Slower in narrow old-city lanes
   },
   counts: {
-    // Active detailed street vehicles near the camera (auto-scaled down if FPS dips)
-    auto: 16,
-    hatch: 14,
-    sedan: 8,
-    suv4x4: 5,
+    // Active street vehicles (v47: more of them, now that they drive by the rules)
+    auto: 22,
+    hatch: 20,
+    sedan: 12,
+    suv4x4: 6,
     supercar: 3,
-    bus: 4,
-    scooter: 14,
-    motorbike: 10,
-    bicycle: 8,
+    bus: 5,
+    scooter: 22,
+    motorbike: 15,
+    bicycle: 9,
+  },
+  // Bus hubs: extra city buses spawned around these points on that map (map x/z in metres)
+  busHubs: {
+    south: [{ name: "Swargate", x: 658.7, z: -40.7, r: 240, extra: 9 }],
   },
   colors: {
     hatch:    [0xd9483b, 0xedeff2, 0x3b6ea5, 0xc7ccd1, 0x2e8b7a, 0xe8a33a],

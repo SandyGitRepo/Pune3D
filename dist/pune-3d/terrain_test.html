@@ -1,0 +1,50 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Old city terrain, grey test</title>
+<style>html,body{margin:0;height:100%;background:#cfd6dc;font:14px system-ui}#info{position:fixed;left:12px;top:10px;background:#fffc;padding:8px 12px;border-radius:8px;max-width:420px}#prof{position:fixed;right:12px;bottom:12px;background:#fffd;border-radius:8px}</style>
+<script type="importmap">{"imports":{"three":"./trees/vendor/three.module.js"}}</script></head><body>
+<div id="info">Old city terrain, grey test. Copernicus DEM GLO-30, 8 m grid. Heights are metres relative to Shaniwar Wada (≈556 m above sea level). Vertical scale 1:1.<div id="nums"></div></div>
+<canvas id="prof" width="520" height="190"></canvas>
+<script type="module">
+import * as T from 'three';
+import { OrbitControls } from './trees/vendor/OrbitControls.js';
+const meta = await (await fetch('terrain/oldcity_terrain.json')).json();
+const raw = new Uint16Array(await (await fetch('terrain/oldcity_terrain.bin')).arrayBuffer());
+const {x0,z0,cell,nx,nz,min,max} = meta;
+const H = new Float32Array(raw.length); for (let i=0;i<raw.length;i++) H[i]=min+raw[i]/65535*(max-min);
+const h = (x,z)=>{let u=(x-x0)/cell,v=(z-z0)/cell; if(u<0||v<0||u>=nx-1||v>=nz-1) return 0; const i=Math.floor(u),j=Math.floor(v),a=u-i,b=v-j;
+  return (H[j*nx+i]*(1-a)+H[j*nx+i+1]*a)*(1-b)+(H[(j+1)*nx+i]*(1-a)+H[(j+1)*nx+i+1]*a)*b;};
+window.groundH = h;
+const map = await (await fetch('wada_map.json')).json();
+const r = new T.WebGLRenderer({antialias:true}); r.setPixelRatio(devicePixelRatio); r.setSize(innerWidth,innerHeight); document.body.appendChild(r.domElement);
+const sc = new T.Scene(); sc.background=new T.Color(0xcfd6dc); sc.fog=new T.Fog(0xcfd6dc,1500,3200);
+const cam = new T.PerspectiveCamera(45,innerWidth/innerHeight,1,6000);
+const q = new URLSearchParams(location.search); const v = q.get('v')||'aerial';
+const views={aerial:[[-150,520,-1150],[-60,0,150]],river:[[-380,60,-520],[-120,-10,-180]],south:[[300,260,1500],[0,0,200]],wada:[[220,90,-260],[5,0,10]]};
+cam.position.fromArray(views[v][0]); const ctl=new OrbitControls(cam,r.domElement); ctl.target.fromArray(views[v][1]); ctl.update();
+sc.add(new T.HemisphereLight(0xffffff,0x667788,1.4)); const sun=new T.DirectionalLight(0xffffff,2.2); sun.position.set(-600,700,-300); sc.add(sun);
+// terrain mesh
+const g=new T.PlaneGeometry((nx-1)*cell,(nz-1)*cell,nx-1,nz-1); g.rotateX(-Math.PI/2);
+const p=g.attributes.position; for(let i=0;i<p.count;i++){const x=p.getX(i)+x0+(nx-1)*cell/2, z=p.getZ(i)+z0+(nz-1)*cell/2; p.setXYZ(i,x,h(x,z),z);} g.computeVertexNormals();
+sc.add(new T.Mesh(g,new T.MeshStandardMaterial({color:0xa4a4a4,roughness:1})));
+// contour-ish lines every 2 m via vertex colors would be nice; instead roads draped
+const rp=[]; for(const s of map.roads){rp.push(s[0],h(s[0],s[1])+0.6,s[1],s[2],h(s[2],s[3])+0.6,s[3]);}
+const rg=new T.BufferGeometry(); rg.setAttribute('position',new T.Float32BufferAttribute(rp,3)); sc.add(new T.LineSegments(rg,new T.LineBasicMaterial({color:0x3a3f46})));
+// buildings: footprints extruded from lowest ground point
+const bp=[]; for(const b of map.buildings){ let lo=1e9; for(let i=0;i<b.length;i+=2) lo=Math.min(lo,h(b[i],b[i+1])); const top=lo+7, n=b.length/2;
+  for(let i=0;i<n;i++){const a=i*2,c=((i+1)%n)*2; const ax=b[a],az=b[a+1],cx=b[c],cz=b[c+1]; bp.push(ax,lo-1,az,cx,lo-1,cz,cx,top,cz, ax,lo-1,az,cx,top,cz,ax,top,az);} }
+const bg=new T.BufferGeometry(); bg.setAttribute('position',new T.Float32BufferAttribute(bp,3)); bg.computeVertexNormals();
+sc.add(new T.Mesh(bg,new T.MeshStandardMaterial({color:0xe9e4da,side:T.DoubleSide,roughness:1})));
+// water at one level
+for(const w of map.water){ if(w.length<20) continue; const sh=new T.Shape(); for(let i=0;i<w.length;i+=2) (i?sh.lineTo:sh.moveTo).call(sh,w[i],-w[i+1]);
+  const wg=new T.ShapeGeometry(sh); wg.rotateX(-Math.PI/2); const m=new T.Mesh(wg,new T.MeshStandardMaterial({color:0x3f6f8f,roughness:.3})); m.position.y=meta.water; sc.add(m); }
+// landmark markers
+const nums=[]; for(const l of map.landmarks){ const y=h(l.x,l.z); const m=new T.Mesh(new T.CylinderGeometry(3,3,30,8),new T.MeshStandardMaterial({color:0xd9480f})); m.position.set(l.x,y+15,l.z); sc.add(m); nums.push(`${l.name}: ${y.toFixed(1)} m (${(y+meta.base_asl).toFixed(0)} m asl)`);}
+document.getElementById('nums').innerHTML='<br>River surface: '+meta.water.toFixed(1)+' m ('+(meta.water+meta.base_asl).toFixed(0)+' m asl)<br>'+nums.slice(0,9).join('<br>');
+// north-south profile through the Wada (x = 5.7)
+const cv=document.getElementById('prof').getContext('2d'); cv.fillStyle='#222'; cv.font='12px system-ui'; cv.fillText('Profile north → south through Shaniwar Wada (x = 6 m)',10,16);
+cv.strokeStyle='#999'; for(let y=-20;y<=20;y+=10){const py=100-y*3.6; cv.beginPath(); cv.moveTo(30,py); cv.lineTo(510,py); cv.stroke(); cv.fillText(y+' m',2,py+4);}
+cv.strokeStyle='#d9480f'; cv.lineWidth=2; cv.beginPath(); for(let z=-800;z<=1350;z+=8){const px=30+(z+800)/2150*480, py=100-h(5.7,z)*3.6; z===-800?cv.moveTo(px,py):cv.lineTo(px,py);} cv.stroke();
+cv.fillStyle='#222'; cv.fillText('river',30+(-380+800)/2150*480-12,182); cv.fillText('Wada',30+(12+800)/2150*480-14,182); cv.fillText('Dagdusheth',30+(341+800)/2150*480-20,182); cv.fillText('Kelkar',30+(966+800)/2150*480-14,182);
+(function loop(){ r.render(sc,cam); requestAnimationFrame(loop); })();
+addEventListener('resize',()=>{cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix();r.setSize(innerWidth,innerHeight);});
+window.__ready=true;
+</script></body></html>

@@ -1,6 +1,93 @@
+# v47.1: hyper-detailed vehicles (procedural near LOD, CSP-safe)
+
+Changed files in `dist/pune-3d/` (deploy = copy these over the live folder):
+- `index.html` (cache-bust `viewer.js?v=47.8`)
+- `viewer.js` (one string: imports `vehicles/system.js?v=47.3`)
+- `vehicles/system.js` (the 10 nearest vehicles within 32 m, plus the hero, use the HD models; near GLBs are no longer downloaded for those kinds)
+- `vehicles/hd_kit.js` (new: loft/sweep/lathe geometry helpers and canvas textures)
+- `vehicles/hd_models.js` (new: the HD models)
+- `vehicles_hd_showcase.html` (new test page: all 9 models side by side, `?kind=sedan` for one)
+
+What is in it:
+- Hatch, sedan, supercar, 4x4, hero 4x4, auto-rickshaw, city bus, scooter and motorbike, all original designs with no logos.
+- Curved lofted bodies with wheel arches, glass cabin with painted roof, A/B/C pillars, window frames and chrome belt line; lamp lenses that follow the body; grille, bumpers, fog lamps, mirrors, wipers, door handles, side skirts, exhaust.
+- Wheels: tyre with sidewall bulge and tread texture, alloy, steel or wire-spoke rims, lug nuts, brake disc and caliper (red on the supercar); front wheels steer.
+- Indian number plates (yellow for the auto and bus), Devanagari + English bus destination boards, auto fare meter and canvas hood, bus doors on the kerb side, seats, poles and roof AC.
+- Interiors: dashboard, seats, right-hand steering wheel and a driver; scooter and motorbike riders wear helmets.
+- Brake lights, headlamps and indicators keep working (per-vehicle lamp materials). Suspension pitch/roll/heave and the hero flag work on the HD rig.
+- Bus (v47.1b): rounded domed front and rear, raked curved windscreen with centre split and pantograph wipers, twin headlamps, DRL strips, fog lamps, roof marker lamps, long mirror arms plus kerb mirror; side window frames with sliding panes, rain gutters, rubbing strips, arch flares, side marker lamps, emergency-exit band; two glazed double doors with grab handles, steps and header lamps on the kerb side; side route boards; rear window, engine louvres, stacked tail clusters and high brake lamps; roof AC pod with fans and vents, escape hatches, antenna; inside, floor, driver cab, seats with grab bars, yellow poles, overhead rails, hanging straps, ceiling lights and seated passengers (about 44k triangles).
+- Swargate: 9 extra HD buses spawn around the Swargate hub on the Parvati/Sarasbaug/Swargate map (`busHubs` in `vehicles/config.js`, now `?v=47.2`). HD buses checked running on all 14 working maps.
+- Canvas textures only (no blob: URLs). About 7k-27k triangles per model (bus 44k); a per-vehicle build takes under 1 ms after the shared per-kind template is prebuilt at idle time. `?hd=0` returns the old near models.
+
+# v47: realistic traffic (vehicle physics, traffic rules, no collisions)
+
+Changed files in `dist/pune-3d/` (deploy = copy these over the live folder):
+- `index.html` (cache-bust `viewer.js?v=47.5`; PR 2 and PR 3 already use 47.0)
+- `viewer.js` (one string: imports `vehicles/system.js?v=47.0`)
+- `vehicles/system.js` (vehicle movement rewritten; models, GLB upgrade, lights, follow cam and buttons unchanged)
+- `vehicles/traffic_core.js` (new: lane paths, junctions, signals, IDM physics)
+- `vehicles/config.js` (115 vehicles instead of 83)
+
+What is in it:
+- **Smooth driving:** each vehicle follows its left-hand lane, joined through bends and junctions by curves sized to its turning circle and to the kerb, so nothing snaps, spins or jumps at a node.
+- **Physics:** Intelligent Driver Model car-following (per class acceleration, comfortable and emergency braking, headway, standstill gap); braking before curves from lateral grip; steering angle from curvature; spring-damper body pitch (squat/dive) and roll; slope pitch from road heights; two-wheelers lean into turns.
+- **Rules:** keep left; speed limits by road width; signals at up to 24 main junctions per map (poles, red/amber/green lamps, all-red clearance, stop lines, zebra crossings); give way at other junctions (main road first, then first come; right turns give way to oncoming traffic on green); never enters a junction it cannot clear; cars stay out of gallis under 5 m; turn indicators blink before turns; brake lights when slowing or stopped.
+- **No collisions:** other vehicles, people, cows, parked vehicles and the walking player are checked along the path ahead; walkers at the road edge are passed with a side gap (drifting toward the centre if no oncoming traffic); anyone who strays into a vehicle steps around it. Gridlocks out of view are cleared; vehicles that drive far away come back 35-190 m around the viewer, out of view, so nearby streets stay busy.
+- Cost: about 1-2 ms per frame for the traffic simulation (115 vehicles).
+- Audit: `tools/vehicle_audit/` (`node run_audit.js <place> 60`) counts overlaps, people hit, footpath use, jumps, spins and red-light runs.
+
+# v47: trees v2 (elastic wind, fuller crowns, proper light) on every map
+
+Changed files in `dist/pune-3d/` (deploy = copy these over the live folder):
+- `index.html` (cache-bust `viewer.js?v=47.0`), `viewer.js` (cache-bust `city_hook.js?v=47.0` only)
+- `trees/wind.js`: every part of a tree is now a damped spring. Trunk, limbs, small branches and twigs each have their own natural frequency and damping. Gusts travel downwind across the map as pushes; the exact spring step response gives the bend, the overshoot when the gust lets go, and the bounce back to rest. Steady turbulence goes through the same springs (gain + phase lag), with a small sideways sway, so crowns move in soft figure-eights instead of a metronome. Branches still rotate round their real joints (no stretching), and shadows use the same shader.
+- `trees/wind.js` (light): sky/ground bounce fill so the shaded side of a crown is green, not black; sunlight through the leaves from behind; a softer glow looking toward the sun. Fades out at night. Bark gets the fill too.
+- `trees/crown.js` (new) + `species.js` / `neem.js`: 40-44 extra leaf clusters per tree (20-22 on the mid LOD) spread over a dome round the branch tips, each wired to its nearest limb, so crowns read as one round volume. Leaf normals follow the crown shape more; less dark inside.
+- `trees/forest.js`: far-tree impostors are now baked at load time from the real mid-detail tree (every leaf quad drawn with its own texture and crown light) into a side-view + top-view atlas. Three cards per far tree (two upright, one flat through the crown), sized from the real tree instead of fixed 10-13 m boxes.
+- `trees_showcase.html`: test hook `window.__trees.renderAt(t)` for frame-exact wind recordings.
+
+- 5 new species from the 11-tree list (path-a-all-11-trees.html): **mango** (dense dome, long leaves, coppery new flush), **tamarind** (wide crown, fine feathery leaves), **palash** (crooked trunk, orange-red flowers), **amaltas** (yellow hanging flower bunches), **ashoka** (tall narrow column of drooping leaves). All procedural, same wind and light, no downloads. Added to the street/garden mix in `city_hook.js` and to `trees_showcase.html` (back row).
+
+- **TreeGen Studio meshes** (`trees/treegen.js`, `trees/tg/`): all 11 species are now real TreeGen Studio trees (threejs-tree-gen v2.33.1, MIT), baked offline with the "mobile" LOD profile (about 2.5k-10k triangles near, 1k-4k mid; 4.6 MB for all 11), packed as 16-bit meshes + JPG/PNG textures (no blob: URLs, works with the site CSP). At load each card/frond gets our wind pivots so they use the same elastic wind and light; far impostors are re-baked from them. The procedural trees stay as the instant fallback; `?tg=0` forces them. Rain tree and ashoka are not in the TreeGen catalogue: Flat-crown Albizia and a narrow Mango-based stand-in. Re-bake: `tools/treegen/`.
+- **Species per map and spot** (`city_hook.js`): ashoka is no longer planted. Each of the 14 maps has its own mix (old city neem/peepal/tamarind, cantonment rain-tree and gulmohar avenues, riverside banyan and rain trees, palash/tamarind/mango on the Vetal, Pashan and Parvati hills, palms in Kalyani Nagar and Aga Khan lawns), weighted again by spot: within 30 m of water, within 9 m of a road, or 14 m above the map's low ground. Heights vary more: species factors plus saplings to grand old trees (about 0.4x to 1.8x).
+
+All 11 species and every `Prop_Tree_*` / `Grounds_Trees*` placement on all 14 maps go through this code, so no map keeps old trees.
+
+# v46: hyper-detailed Shaniwar Wada and Dagdusheth Mandir (procedural, CSP-safe)
+
+Changed files in `dist/pune-3d/` (deploy = copy these over the live folder):
+- `index.html` (cache-bust `viewer.js?v=46.0`)
+- `viewer.js` (one call changed: `initDagdushethMandir` now receives the bundled three.js classes, camera, controls and renderer)
+- `landmarks/dagdusheth_loader.js` (rewritten: builds both landmarks, hides the old meshes, night lighting)
+- `landmarks/heritage_kit.js` (new: geometry helpers, per-material mesh merging, canvas-painted textures + normal maps)
+- `landmarks/shaniwarwada.js` (new)
+- `landmarks/dagdusheth_mandir.js` (new)
+
+What is in it:
+- **Shaniwar Wada (~315k triangles, 22 draw calls):** basalt-to-4.2 m and Peshwa brick walls with a 10.5 m rampart walk, kangura merlons with loopholes, machicolation corbels, drain spouts, gun ports, two tiers of blind cusped arches on the inner face; nine bastions; Dilli Darwaza with 72 steel spikes per leaf (9 x 8), iron straps, bolts and the wicket door, and the Nagarkhana (carved teak columns, cusped arches, balustrade, chhajja, tiled hip roof, Bhagwa flag); Mastani, Khidki, Ganesh and Narayan Darwazas; palace plinths, steps and column bases on the exact old footprints (step heights unchanged); the four rampart stairs; courtyard fountains and the Hazari Karanje (16 petals x 16 jets); garden walks, hedges, lamps and floodlights that glow at night.
+- **Dagdusheth Mandir (~187k triangles, 27 draw calls):** marble plinth and steps, queue rails, five-bay cusped arcade, Marathi gilt signboard, jharokhas, Shri panel, chhatris, marigold torans and string lights; mandap with pillars, coffered ceiling, chandeliers and bells; silver-clad sanctum door, marble Jay and Vijay, silver makhar and simhasan, and a gold-clad 2.2 m Ganpati murti with crown, prabhaval, four arms, ornaments and mushak; Nagara shikhara with ratha plan, tiers, gilt bands, gavakshas, urushringas, amalaka, kalash, flag and outline lights.
+- **No blob: URLs and no texture files:** every texture is painted on a canvas at load time, so the live CSP (`connect-src 'self'`) no longer breaks the temple. The old `dagdusheth.glb` / `dagdusheth_murti.glb` are no longer loaded by the city view (still used by `bappa_darshan.html`).
+- Lower texture resolution on phones / low quality. `?hd=0` keeps the old models; `?hd=1` forces full quality.
+
+
 # v45 six visual layers (local only, not deployed; awaiting browser check)
 
 Open `v45/` (use `?layers=0`..`6` to compare layers, `?monsoon=1` to start in monsoon).
+
+## v46.2 — ground surfaces and basalt rocks
+
+- `terrain/terrain_ground.js`: ground colour per vertex from slope, height above the river and layered noise (no straight edges): dusty city ground with soft patches; in the river valley dry grass, olive scrub and dark soil on the gentle banks, layered basalt where it is steep, mud and wet earth at the waterline; the same rules give grass, soil and rock on hills in any place. Valley tiles use a 4 m mesh (8 m on low quality) with small bumps on the steep banks only.
+- Basalt rocks: 6 procedural boulder shapes as InstancedMesh, clustered on steep banks, along the water and on steep hillsides, sunk 10-30% into the ground, tinted grey-brown (1,400 on high, 450 on low; no shadows on low).
+- Bridge piers now work for any place with river levels (`meta.water` or per-polygon `meta.water_levels`).
+- `viewer.js` passes `InstancedMesh` and `Matrix4` to the loader. Cache-busts: `viewer.js?v=46.2`, loader `?v=46.2`.
+
+## v46.1 — real terrain for the old city (Shaniwar Wada map)
+
+- Heights from Copernicus DEM GLO-30 (credit in `dist/pune-3d/CREDITS.md`), cleaned to bare earth, 0 m = Shaniwar Wada (556 m above sea level). The city rises about 6 m to Dagdusheth and 12 m to Kelkar Museum; the Mutha runs in a real valley with its water 18 m below the Wada.
+- `terrain/bake_oldcity.py` bakes the heights offline into the flat GLBs (buildings and landmarks move as solid blocks onto the lowest ground under them, roads and lawns drape, bridge decks and the metro viaduct stay at bank-top level with piers reaching the real ground) and into `wada_traffic.json`, `wada_props.json`, `wada_metro.json`, `wada_labels.json`, and `wada_map.json` (`terrain` grid, which `sn()` and every ground-following system already read).
+- `terrain/terrain_ground.js` (place-agnostic, driven by `terrain/index.json`) replaces the flat ground with a tiled 8 m height mesh (16 m on low quality) and adds 11 bridge piers.
+- Small code edits: `viewer.js` exposes `window.__groundH` (= `sn`) and `window.__wadaMap`; `river.js` keeps its ghats at the waterline when the place has terrain; `trees/city_hook.js` plants park trees on the ground; the Dagdusheth HD model stands on the ground under its plinth. Cache-busts: `viewer.js?v=46.1`, `river.js?v=46.1`, `city_hook.js?v=46.1`, loader `?v=46.1`.
+- Download added: about 0.5 MB (terrain grid in `wada_map.json` plus the 130 KB height file).
 
 ## Added (from v44 → v45)
 - `layers.js` (`wadaLayers`) wired into `v45/viewer.js` with six optional modules in `v45/fx/`:
