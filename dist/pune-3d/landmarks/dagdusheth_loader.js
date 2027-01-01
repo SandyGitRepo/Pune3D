@@ -9,7 +9,7 @@
 import { buildShaniwarWada } from "./shaniwarwada.js?v=46.0";
 import { buildDagdushethMandir } from "./dagdusheth_mandir.js?v=46.0";
 import { initTerrainGround } from "../terrain/terrain_ground.js?v=46.2";
-import { initPlaceLandmarks } from "./places_loader.js?v=47.0";
+import { initPlaceLandmarks } from "./places_loader.js?v=50.0";
 
 const HIDE_WADA = new Set(["Wada_Walls", "Wada_Bastions", "Wada_Parapet", "Wada_Details", "Gate_Block", "Gate_Doors", "Gate_Minor", "Gate_Nagarkhana", "Gate_Ornament", "Grounds_Palace", "Grounds_Fountains"]);
 const HIDE_MANDIR = new Set(["Grounds_Dagdusheth", "Statue_Ganesha", "Statue_Ganesha_Fine"]);

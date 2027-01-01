@@ -6,6 +6,7 @@
 import { buildAgaKhanPalace } from "./agakhan_palace.js?v=47.0";
 import { buildShindeChhatri } from "./shinde_chhatri.js?v=47.0";
 import { buildParvatiTemples } from "./parvati_temples.js?v=47.0";
+import { NEW_PLACES } from "./new_places.js?v=50.0";
 
 // region(x, z) -> true where old triangles are replaced. Centroid test, in world coordinates of the place.
 const rect = (x0, z0, x1, z1) => (x, z) => x > x0 && x < x1 && z > z0 && z < z1;
@@ -56,6 +57,8 @@ const PLACES = {
     place: () => {},
   }],
 };
+
+Object.assign(PLACES, NEW_PLACES);
 
 export function initPlaceLandmarks(T, { scene, camera, controls, renderer, getNight, place }) {
   const list = PLACES[place];
