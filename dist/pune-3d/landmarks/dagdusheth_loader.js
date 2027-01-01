@@ -8,7 +8,7 @@
 // classes it bundles (Group, Mesh, BufferGeometry, ...), the camera, controls and renderer.
 import { buildShaniwarWada } from "./shaniwarwada.js?v=48.3";
 import { buildDagdushethMandir } from "./dagdusheth_mandir.js?v=48.3";
-import { initTerrainGround } from "../terrain/terrain_ground.js?v=51.5";
+import { initTerrainGround } from "../terrain/terrain_ground.js?v=51.6";
 import { initPlaceLandmarks } from "./places_loader.js?v=51.6";
 import { buildStreetscape } from "./streetscape.js?v=49.0";
 
