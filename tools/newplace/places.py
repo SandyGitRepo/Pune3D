@@ -3,6 +3,31 @@ cams: eye/target [x, height above ground, z] (rel=True). clear: [x, z, r] circle
 dropped because an HD landmark is built there in the browser."""
 
 PLACES = {
+    "magarpatta": {
+        "lat": 18.5150, "lon": 73.9264, "half": 800,
+        "en": "Magarpatta City", "old": "MagarpattaCity", "mr": "मगरपट्टा सिटी",
+        "landmarks": [{"name": "Aditi Garden", "x": -6.0, "z": 12.0}, {"name": "Magarpatta City", "x": -230.0, "z": 150.0}],
+        "clear": [[30, -40, 14], [-60, 90, 10]], "no_trees": [[-10, 20, 62], [45, 98, 6], [58, 88, 6], [70, 78, 6], [82, 68, 6], [94, 59, 6]],
+        "tree_thin": {"poly": [[-191, -50], [-175, -85], [-150, -118], [-118, -144], [-76, -165], [-30, -174], [5, -174], [51, -163], [93, -141], [128, -110], [154, -71], [170, -27], [174, 13], [169, 55], [152, 99], [125, 137], [89, 168], [47, 189], [1, 198], [-46, 196], [-91, 183], [-132, 158], [-162, 128], [-185, 91], [-188, 85], [-157, 71], [-162, -56]], "keep": 0.3},
+        "tree_lines": [{"pts": [[-191, -50], [-175, -85], [-150, -118], [-118, -144], [-76, -165], [-30, -174], [5, -174], [51, -163], [93, -141], [128, -110], [154, -71], [170, -27], [174, 13], [169, 55], [152, 99], [125, 137], [89, 168], [47, 189], [1, 198], [-46, 196], [-91, 183], [-132, 158], [-162, 128], [-185, 91], [-188, 85], [-157, 71], [-162, -56]], "ring": True, "inset": 9, "step": 13}],
+        "cams": [
+            {"name": "Cam_Aerial", "eye": [-650, 360, -600], "target": [0, 0, 20]},
+            {"name": "Cam_Garden", "eye": [-85, 1.7, 62], "target": [30, 16, -40]},
+            {"name": "Cam_Fountain", "eye": [-12, 1.7, 52], "target": [-10, 2.5, 20]},
+            {"name": "Cam_Towers", "eye": [-150, 1.7, 175], "target": [-185, 22, 240]},
+            {"name": "Cam_StreetView", "eye": [-200, 1.7, 0], "target": [-220, 4, 80]},
+        ],
+        "palette": [0xd6dde0, 0xe9e6df, 0xc7d2d8, 0xf0ece4, 0xdcd5c8, 0xb9c6cf, 0xe3ddd0],
+        "avenue": 0.9, "open_trees": 900, "palms": 0.1, "people": 280, "leash": 420, "max_trees": 2600,
+        "tree_density": {"park": 220}, "boards": [], "valley_water": -30,
+        "blurb": "The farmers' township turned IT city: a ring of glass office towers round Aditi Garden, with its oval lawn, rain-tree rim, tiered fountain, pergola walks and the pale green water tower",
+        "start": "garden",
+        "views": [["garden", "Cam_Garden", "Aditi Garden and the water tower"], ["fountain", "Cam_Fountain", "The tiered fountain"], ["towers", "Cam_Towers", "The office ring"], ["aerial", "Cam_Aerial", "Whole area"]],
+        "stops": [{"land": "Aditi Garden", "mr": "अदिती गार्डन", "en": "Aditi Garden", "bearing": 200, "r": 160, "h": 60,
+                   "note": "The garden at the heart of Magarpatta City, the township the Magar family and other farmers built on their own land in the 2000s: an oval lawn under rain trees, pergola walks and the landmark water tower."},
+                  {"land": "Magarpatta City", "mr": "मगरपट्टा सिटी", "en": "Cybercity towers", "bearing": 60, "r": 200, "h": 80,
+                   "note": "Office towers of the IT park ring the garden; homes, schools and shops sit in the outer ring, so many people walk or cycle to work."}],
+    },
     "koregaon": {
         "lat": 18.5375, "lon": 73.8900, "half": 800,
         "en": "Koregaon Park", "old": "KoregaonPark", "mr": "कोरेगाव पार्क",
