@@ -3,7 +3,7 @@
 // -> slender twigs -> alpha-cut serrated pinnate leaf cluster cards + edge sprigs.
 // Stores per-vertex wind pivot, hierarchy level, stiffness, and random phase.
 
-import { patchTreeMaterial } from "./wind.js?v=47.2";
+import { patchTreeMaterial } from "./wind.js?v=51.1";
 import { addCrownFill } from "./crown.js?v=47.2";
 
 function mulberry32(seed) {

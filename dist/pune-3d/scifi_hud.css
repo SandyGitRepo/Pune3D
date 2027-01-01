@@ -524,7 +524,8 @@ body.sf-views-open #views.views.panel {
 
   /* Bottom dock + Viewpoints pop-up */
   #hudBottom.hud-bottom {
-    bottom: calc(env(safe-area-inset-bottom, 0px) + 8px) !important;
+    /* 16px leaves room under the dock for the version / Quality / OSM line */
+    bottom: calc(env(safe-area-inset-bottom, 0px) + 16px) !important;
     padding: 0 max(8px, env(safe-area-inset-left, 0px)) !important;
   }
   .sf-dock { gap: 6px; padding: 4px 6px; max-width: calc(100vw - 16px); }

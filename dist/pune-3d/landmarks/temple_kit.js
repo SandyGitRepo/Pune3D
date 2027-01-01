@@ -1,7 +1,7 @@
 // Temple kit: shared pieces for the hyper-detailed landmarks outside the old city (v47).
 // Nagara / Bhumija shikharas, mouldings, chhatri kiosks, balustrades, statues and flags, all built with the
 // heritage kit's Builder so each landmark stays one merged mesh per material. No image files, no blob: URLs.
-import { Geo, M4, lowGeo } from "./heritage_kit.js?v=46.0";
+import { Geo, M4, lowGeo } from "./heritage_kit.js?v=51.3";
 
 const { T: Tr, RY, RZ, S } = M4;
 const PI = Math.PI;
