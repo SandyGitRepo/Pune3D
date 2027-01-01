@@ -470,6 +470,9 @@ hd_out = []
 for bi, (p, t) in enumerate(bld_polys):
     if bi in HD_IDX:  # written to hd_buildings.json instead; entrance = the edge nearest a road
         spec = HD_SPEC[HD_IDX[bi]]; q = p.simplify(0.4)
+        if spec.get("round"):  # softly rounded corners
+            q2 = p.buffer(-spec["round"], join_style=1).buffer(spec["round"], join_style=1, resolution=3).simplify(0.3)
+            if isinstance(q2, Polygon) and q2.area > p.area * 0.8: q = q2
         ext = np.array(q.exterior.coords)[:-1]
         if not Polygon(ext).exterior.is_ccw: ext = ext[::-1]
         gy = gh(ext[:, 0], ext[:, 1])
@@ -562,6 +565,16 @@ write_glb(f"{dist}/{place}/wada_city.glb.txt", [{"name": "City_Buildings_Zone1",
 
 # ---------------------------------------------------------------- trees (Prop_Tree_* positions; the TreeGen system picks species)
 json.dump(hd_out, open(f"{dist}/{place}/hd_buildings.json", "w"))
+if P.get("viaduct_ways"):  # metro viaduct centreline for the browser (ways chained in the given order), with ground heights
+    pts = []
+    for wid in P["viaduct_ways"]:
+        xy = way_xy(WY[int(wid)][0]) if int(wid) in WY else []
+        if pts and xy and math.hypot(xy[0][0] - pts[-1][0], xy[0][1] - pts[-1][1]) > math.hypot(xy[-1][0] - pts[-1][0], xy[-1][1] - pts[-1][1]): xy = xy[::-1]
+        pts += [list(q) for q in xy if not pts or math.hypot(q[0] - pts[-1][0], q[1] - pts[-1][1]) > 0.5]
+    ls = LineString(pts).intersection(AREA.buffer(-5))
+    parts = [list(g.coords) for g in (ls.geoms if hasattr(ls, "geoms") else [ls]) if isinstance(g, LineString) and g.length > 20]
+    json.dump({"lines": [[[round(x, 2), round(z, 2), round(float(gh(x, z)), 2)] for x, z in LineString(q).segmentize(10).coords] for q in parts],
+               "stations": P.get("viaduct_stations", [])}, open(f"{dist}/{place}/metro_viaduct.json", "w"))
 bld_union = unary_union([p.buffer(1.5) for p, _ in bld_records] + [p.buffer(4) for p in bld_records_hd]) if bld_records else Polygon()
 road_buf = unary_union([LineString([(r[0], r[1]), (r[2], r[3])]).buffer(r[4] / 2 + 1.2) for r in roads]) if roads else Polygon()
 blocked = unary_union([bld_union, road_buf, water_union.buffer(1.5)])

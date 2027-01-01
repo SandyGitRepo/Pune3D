@@ -189,7 +189,7 @@ export function buildOffices(T, b, mats, place, { quality = 1 } = {}) {
     if (!r._egg) {
     const s = signTex(T, r.sign || r.name, st.signCol, small);
     const sh = Math.min(r.signH || 3.6, (L * 0.9) / s.aspect), sw = sh * s.aspect;
-    std("sign_" + i, { map: s.t, transparent: true, alphaTest: 0.2, roughness: 0.5, emissive: 0xffffff, emissiveMap: s.t, emissiveIntensity: 0.25, side: T.DoubleSide });
+    std("sign_" + i, { map: s.t, transparent: true, alphaTest: 0.2, roughness: 0.5, emissive: 0xffffff, emissiveMap: s.t, emissiveIntensity: 0.25 });
     b.add("sign_" + i, Geo.panel(sw, sh), Tr(mx + nx * 0.4, top + par + 0.15, mz + nz * 0.4), RY(rot));
     }
     // a gate sign / totem near the road
