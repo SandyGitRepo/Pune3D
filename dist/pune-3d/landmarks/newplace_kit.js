@@ -187,3 +187,30 @@ export function boulder(b, key, x, z, r, rot = 0, y) {
   const g = y ?? ground(x, z);
   b.add(key, Geo.lathe([[r, 0], [r * 1.1, r * 0.4], [r * 0.75, r * 0.85], [0.001, r]], 7), Tr(x, g - r * 0.25, z), RY(rot), M4.S(1.25, 0.75, 0.95));
 }
+
+// a deepmal: the tapering stone lamp tower of Maharashtra temple courts, with rows of lamp brackets
+export function deepmal(b, key, x, y, z, h = 6.5, lampKey = "lamp") {
+  b.with([Tr(x, y, z)], () => {
+    b.add(key, Geo.prism(0.9, 0.95, 0.6, 8)); b.add(key, Geo.prism(0.75, 0.8, 0.3, 8), Tr(0, 0.6, 0));
+    b.add(key, Geo.lathe([[0.55, 0.9], [0.42, h * 0.55], [0.3, h * 0.92], [0.42, h], [0.2, h + 0.3], [0.001, h + 0.55]], 12));
+    const rows = Math.round(h / 0.62);
+    for (let r = 0; r < rows; r++) {
+      const yy = 1.2 + r * ((h - 1.4) / rows), rad = 0.55 - (0.25 * yy) / h, n = 8;
+      for (let k = 0; k < n; k++) { const a = (k / n) * Math.PI * 2 + (r % 2) * 0.39; b.add(key, Geo.prism(0.07, 0.05, 0.1, 4), Tr(Math.cos(a) * (rad + 0.12), yy, Math.sin(a) * (rad + 0.12))); if (r % 3 === 0) b.add(lampKey, Geo.prism(0.04, 0.03, 0.06, 4), Tr(Math.cos(a) * (rad + 0.16), yy + 0.1, Math.sin(a) * (rad + 0.16))); }
+    }
+  });
+}
+// a frangipani (chafa) tree: short forked grey trunk, thick upturned branches, leaf rosettes and white flowers
+export function frangipani(b, rnd, x, z, s = 1, y) {
+  const g = y ?? ground(x, z);
+  b.with([Tr(x, g, z), M4.S(s, s, s)], () => {
+    b.add("chafaBark", Geo.tube([[0, -0.2, 0], [0.05, 1.2, 0.02]], 0.16, 6));
+    for (let k = 0; k < 5; k++) {
+      const a = k * 1.26 + rnd() * 0.5, l = 1.3 + rnd() * 0.8, ex = Math.cos(a) * l, ez = Math.sin(a) * l;
+      b.add("chafaBark", Geo.tube([[0.05, 1.2, 0.02], [ex * 0.6, 1.7 + rnd() * 0.3, ez * 0.6], [ex, 2.5 + rnd() * 0.6, ez]], 0.09, 5));
+      const tip = [ex, 2.55 + rnd() * 0.5, ez];
+      b.add("chafaLeaf", Geo.lathe([[0.001, 0], [0.75, 0.25], [0.5, 0.5], [0.001, 0.55]], 7), Tr(tip[0], tip[1], tip[2]));
+      for (let f = 0; f < 4; f++) b.add("chafaFlower", Geo.lathe([[0.001, 0], [0.12, 0.05], [0.001, 0.1]], 5), Tr(tip[0] + Math.cos(f * 1.6) * 0.3, tip[1] + 0.5, tip[2] + Math.sin(f * 1.6) * 0.3));
+    }
+  });
+}
