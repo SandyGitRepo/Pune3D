@@ -4,7 +4,7 @@
 // Zero extra downloads: uses viewer.js's bundled Three.js classes!
 
 import { createWindController, WIND_PRESETS } from "./wind.js?v=51.1";
-import { createCityForest } from "./forest.js?v=51.1";
+import { createCityForest } from "./forest.js?v=51.2";
 import { createUnderstory } from "./understory.js?v=47.2";
 import { loadTreeGenSpecies } from "./treegen.js?v=51.1";
 
@@ -349,7 +349,7 @@ export function initCityTrees(THREE, scene, camera, propsData, mapData, oldPropM
     wind,
     count: placements.length,
     update(dt) {
-      forest.update(dt, camera.position, sunDir, sunLight?.color);
+      forest.update(dt, camera.position, sunDir, sunLight?.color, camera);
     },
   };
 }

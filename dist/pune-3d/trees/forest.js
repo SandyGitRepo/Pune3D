@@ -290,11 +290,34 @@ export function createCityForest(THREE, scene, placements, options = {}) {
   const col = new THREE.Color();
   let lodTimer = 0;
 
-  function refreshLOD(camPos) {
+  // v51.2: trees well outside the camera's view are left out (the instanced meshes are not frustum-culled,
+  // so every tree used to be drawn even behind the camera). Planes from the camera, with a wide margin.
+  const planes = [];
+  let viewM = null, lastQ = null;
+  function setPlanes(cam) {
+    planes.length = 0;
+    if (!cam || !cam.projectionMatrix || !cam.matrixWorldInverse) return;
+    viewM = viewM || cam.projectionMatrix.clone();
+    viewM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse);
+    const e = viewM.elements;
+    const rows = [[e[3] + e[0], e[7] + e[4], e[11] + e[8], e[15] + e[12]], [e[3] - e[0], e[7] - e[4], e[11] - e[8], e[15] - e[12]],
+      [e[3] + e[1], e[7] + e[5], e[11] + e[9], e[15] + e[13]], [e[3] - e[1], e[7] - e[5], e[11] - e[9], e[15] - e[13]], [e[3] + e[2], e[7] + e[6], e[11] + e[10], e[15] + e[14]]];
+    for (const [x, y, z, w] of rows) { const l = Math.hypot(x, y, z) || 1; planes.push([x / l, y / l, z / l, w / l]); }
+  }
+  const inView = (it) => {
+    if (!planes.length) return true;
+    const r = 18 * (it.scale || 1) + 22, y = (it.y || 0) + 6;
+    for (const [a, b, c, d] of planes) if (a * it.x + b * y + c * it.z + d < -r) return false;
+    return true;
+  };
+
+  function refreshLOD(camPos, cam) {
     const n2 = nearDist * nearDist, m2 = midDist * midDist;
+    setPlanes(cam);
     for (const b of buckets.values()) {
       let hc = 0, mc = 0, ic = 0;
       for (const it of b.items) {
+        if (!inView(it)) continue;
         const dx = it.x - camPos.x, dz = it.z - camPos.z;
         const d2 = dx * dx + dz * dz;
         dummy.position.set(it.x, it.y || 0, it.z);
@@ -327,13 +350,16 @@ export function createCityForest(THREE, scene, placements, options = {}) {
     group,
     wind,
     count: placements.length,
-    update(dt, camPos, sunDir, sunColor) {
+    update(dt, camPos, sunDir, sunColor, cam) {
       wind.update(dt);
       if (sunDir) wind.uniforms.uSunDir.value.copy(sunDir);
       if (sunColor) wind.uniforms.uSunColor.value.copy(sunColor);
       if (falling) falling.update(dt);
       lodTimer -= dt;
-      if (lodTimer <= 0) { lodTimer = 0.25; refreshLOD(camPos); }
+      // refresh at once when the camera turns more than ~6 degrees, so culled trees never pop in late
+      let turned = false;
+      if (cam && cam.quaternion) { if (!lastQ) lastQ = cam.quaternion.clone(); else if (Math.abs(lastQ.dot(cam.quaternion)) < 0.9986) turned = true; }
+      if (lodTimer <= 0 || turned) { lodTimer = 0.25; if (cam && cam.quaternion && lastQ) lastQ.copy(cam.quaternion); if (cam) cam.updateMatrixWorld(); refreshLOD(camPos, cam); }
     },
     forceLOD: refreshLOD,
   };

@@ -10,6 +10,7 @@
 import { CROWD_CONFIG } from "./config.js?v=45.19";
 import { buildExplorerGirl, buildCasualMan, buildTraditionalCouple, buildDeliveryCyclist, buildCrowdPerson } from "./characters.js?v=45.19";
 import { buildDog, buildCat, buildCow } from "./animals.js?v=45.19";
+import { mergeRigid } from "../vehicles/far_merge.js?v=51.2";
 
 function pickNextEdge(G, curEdge, node, outerOnly = false, isWalkerBlocked = null) {
   const cands = [];
@@ -28,6 +29,8 @@ function pickNextEdge(G, curEdge, node, outerOnly = false, isWalkerBlocked = nul
 
 export function initCrowdSystem(THREE, ctx) {
   const { scene, camera, controls, graph, map, groundY, stepY, wadaPush, wadaFencePush, isWalkerBlocked, getNight, getVehicles, gltfLoader, isWalkMode, setWalkMode } = ctx;
+  const FAR_R = 55, FAR_ON = !/[?&#]farlod=0\b/.test(location.search + location.hash);
+  let farBuilt = 0;
   if (!graph || !graph.nodes?.length) return null;
 
   const reduced = typeof matchMedia === "function" && matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -302,6 +305,7 @@ export function initCrowdSystem(THREE, ctx) {
     const night = getNight ? getNight() : 0;
     nightRim.intensity = night * 0.85;
 
+    farBuilt = 0;
     const dScale = (cfg.densityScale[density] || 1.0) * qualityScale;
     const camPos = camera.position;
     const vehs = getVehicles ? getVehicles() : [];
@@ -316,6 +320,15 @@ export function initCrowdSystem(THREE, ctx) {
       const vis = distCam < cfg.performance.farRadius * qualityScale || i === followIdx;
       a.model.root.visible = vis;
       if (!vis) continue;
+      // v51.2 far LOD: beyond FAR_R each person/animal is one merged mesh (posed as when baked) instead of ~15
+      const wantFar = FAR_ON && !a.model.isNewObj && i !== followIdx && distCam > FAR_R;
+      if (wantFar && a.far === undefined && farBuilt < 4) { farBuilt++; try { a.far = mergeRigid(THREE, a.model.root); } catch (err) { a.far = null; } }
+      const useFar = wantFar && !!a.far;
+      if (a.far && a.farOn !== useFar) {
+        a.farOn = useFar;
+        a.far.group.visible = useFar;
+        a.far.kids.forEach((k, ki) => { k.visible = useFar ? false : a.far.kidVis[ki]; });
+      }
 
       // Micro-behavior pause timers (looking around, resting, checking phone)
       let yieldCar = false;
@@ -361,7 +374,7 @@ export function initCrowdSystem(THREE, ctx) {
 
       a.model.root.position.lerp(new THREE.Vector3(a.x, a.y, a.z), 1 - Math.exp(-6.5 * d));
       a.model.root.rotation.y = a.ry;
-      animateLimbs(a, d, wantMoving || a.curSpeed > 0.08);
+      if (!a.farOn) animateLimbs(a, d, wantMoving || a.curSpeed > 0.08);
     }
 
     // Smooth "Follow character / cow" chase camera
