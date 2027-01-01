@@ -6,6 +6,7 @@
 import { buildAgaKhanPalace } from "./agakhan_palace.js?v=47.0";
 import { buildShindeChhatri } from "./shinde_chhatri.js?v=47.0";
 import { buildParvatiTemples } from "./parvati_temples.js?v=47.0";
+import { buildCerebrumCampus, CAMPUS_CLIP } from "./kalyani_cerebrum.js?v=49.0";
 
 // region(x, z) -> true where old triangles are replaced. Centroid test, in world coordinates of the place.
 const rect = (x0, z0, x1, z1) => (x, z) => x > x0 && x < x1 && z > z0 && z < z1;
@@ -53,6 +54,14 @@ const PLACES = {
       rect(-519.1, 163.4, -508.9, 175.2), rect(-505.2, 162.2, -502.7, 164.5), rect(-626.2, 270.9, -610.4, 285.2),
     ),
     footprint: null, // each temple reads the ground itself
+    place: () => {},
+  }],
+  kalyani: [{
+    name: "Cerebrum IT Park (B1, B2, B3 with DMart, bungalow)",
+    build: (T, o) => buildCerebrumCampus(T, { ...o, groundH: window.__groundH }),
+    old: /^Old_(Cerebrum|DMart)/,
+    clip: CAMPUS_CLIP, // the old towers, their lamps, signs and forecourt pieces all go
+    footprint: null, // built in place coordinates, reads the ground itself
     place: () => {},
   }],
 };
