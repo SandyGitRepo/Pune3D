@@ -3,7 +3,7 @@
 // with a bay system of pointed-arch windows or open arcades, buttresses, string courses, steep tile roofs with cross
 // gables, or battlemented parapets) and towers (stages of lancets, clock faces, spires, pinnacles, turrets).
 // All parts are given in the place's world x/z (metres); y is relative to the building's ground.
-import { Builder, Geo, M4, createMaterials, pointedArch, rectOpening } from "./heritage_kit.js?v=46.0";
+import { Builder, Geo, M4, createMaterials, pointedArch, rectOpening } from "./heritage_kit.js?v=51.3";
 import { balustrade } from "./temple_kit.js?v=47.0";
 
 const { T: Tr, RY, RX, RZ, S } = M4;

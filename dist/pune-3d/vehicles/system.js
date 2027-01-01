@@ -22,7 +22,7 @@ import {
   computeCurvature, trimPath, samplePath, idm, B_EMERG, laneOffset,
 } from "./traffic_core.js?v=49.0";
 import { buildHDVehicle, hdSupported, hdPrewarm } from "./hd_models.js?v=49.0";
-import { buildStreetParking } from "./street_parking.js?v=51.2";
+import { buildStreetParking } from "./street_parking.js?v=51.3";
 import { buildFarMerge, farMaterials } from "./far_merge.js?v=51.2";
 
 export function initVehicleSystem(THREE, ctx) {
@@ -34,7 +34,7 @@ export function initVehicleSystem(THREE, ctx) {
   // Hyper-detailed procedural near LOD (hd_models.js); ?hd=0 falls back to the old near GLBs
   const HD_ON = !(typeof location !== "undefined" && /[?&]hd=0\b/.test(location.search));
   const HD_RADIUS = 32, HD_MAX = 10;
-  const FAR_R = 60, FAR_ON = !/[?&#]farlod=0\b/.test(location.search + location.hash);
+  const FAR_R = window.__quality?.fast ? 40 : 60, FAR_ON = !/[?&#]farlod=0\b/.test(location.search + location.hash);
   let farBuilt = 0;
   let hdBuiltThisFrame = 0, hdShown = 0;
   const tex = getVehicleTextures(THREE, cfg.hero.plateText, cfg.hero.spareNumber);

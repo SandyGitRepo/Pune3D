@@ -9,7 +9,7 @@
 //    boards, the free shoe stand, flower stalls under blue umbrellas, queue railings, the ornate lamp posts, and
 //    across the road the glass-fronted jewellers and a steel frame under construction.
 // Local frame = scene frame (metres, north = -z). Everything stands on window.__groundH.
-import { Builder, Geo, M4, X, rng, createMaterials, catenary, lowGeo } from "./heritage_kit.js?v=46.0";
+import { Builder, Geo, M4, X, rng, createMaterials, catenary, lowGeo } from "./heritage_kit.js?v=51.3";
 
 const { T: Tr, RY, RX, RZ, S } = M4;
 const PI = Math.PI;

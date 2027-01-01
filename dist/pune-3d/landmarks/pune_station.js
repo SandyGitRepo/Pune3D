@@ -9,7 +9,7 @@
 //  - a porte-cochere with a tiled roof in front of the entrance; platform 1 runs along the back (north).
 // Local frame: y = 0 is the forecourt level at the front wall, x runs along the building (east), the front faces +z
 // (south, toward the forecourt). The loader places the origin at the centre of the old model's front wall.
-import { Builder, Geo, M4, createMaterials } from "./heritage_kit.js?v=46.0";
+import { Builder, Geo, M4, createMaterials } from "./heritage_kit.js?v=51.3";
 import { balustrade, hipRoofGeo } from "./temple_kit.js?v=47.0";
 
 const { T: Tr, RY, RX, RZ, S } = M4;

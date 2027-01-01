@@ -13,7 +13,7 @@
 //    room foundations, column bases, steps, the four rampart stairs, the courtyard fountains, and the Hazari
 //    Karanje: a 16-petal lotus with 16 jets per petal;
 //  - gravel walks, kerbs, hedges and heritage lamps that glow at night.
-import { Builder, Geo, M4, X, rng, cuspedArch, pointedArch, rectOpening, createMaterials, catenary, lowGeo } from "./heritage_kit.js?v=48.3";
+import { Builder, Geo, M4, X, rng, cuspedArch, pointedArch, rectOpening, createMaterials, catenary, lowGeo } from "./heritage_kit.js?v=51.3";
 
 const { T: Tr, RY, RX, RZ, S } = M4;
 const PI = Math.PI;

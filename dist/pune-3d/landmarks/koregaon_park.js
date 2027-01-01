@@ -4,7 +4,7 @@
 //    statue on a black rock, the park's name boulder by the gate, and a low morning mist over the water;
 //  - the German Bakery corner on North Main Road / A Lane: a wooden name board over a green grille, a tin awning,
 //    the open-fronted cafe with its tables.
-import { Builder, Geo, M4, createMaterials } from "./heritage_kit.js?v=46.0";
+import { Builder, Geo, M4, createMaterials } from "./heritage_kit.js?v=51.3";
 import { ground as gh, stdMats, waterLevels, mistLayers, seeded, bambooClump, boulder, lampPost } from "./newplace_kit.js?v=50.0";
 
 const { T: Tr, RY, RX, RZ, S } = M4;

@@ -11,7 +11,7 @@
 //    east and west, a balustraded top, and corner pavilions with hipped tiled roofs;
 //  - the south wing, the entrance steps, lamps along the drive.
 // Local frame: metres, y = 0 at the ground, +z = south along the long axis, +x = east. The loader places it.
-import { Builder, Geo, M4, pointedArch, rectOpening, createMaterials } from "./heritage_kit.js?v=46.0";
+import { Builder, Geo, M4, pointedArch, rectOpening, createMaterials } from "./heritage_kit.js?v=51.3";
 import { balustrade, hipRoofGeo, kalashGeo, figure } from "./temple_kit.js?v=47.0";
 
 const { T: Tr, RY, RX, S } = M4;

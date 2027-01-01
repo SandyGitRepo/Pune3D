@@ -2,7 +2,7 @@
 // From the Street View notes: a low square black basalt samadhi shrine at the water's edge; two or three spires in
 // white, pink and red (18-22 m); pillared halls; a black basalt court with a 6-7 m deepmal; a walled enclosure with
 // a gateway to the town; stone ghats stepping down to the river. The best view is from the west bank.
-import { Builder, Geo, M4, createMaterials } from "./heritage_kit.js?v=46.0";
+import { Builder, Geo, M4, createMaterials } from "./heritage_kit.js?v=51.3";
 import { shikhara, mandovara } from "./temple_kit.js?v=47.0";
 import { ground as gh, stdMats, waterLevels, deepmal, lampPost, seeded } from "./newplace_kit.js?v=50.0";
 

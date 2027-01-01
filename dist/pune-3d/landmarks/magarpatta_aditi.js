@@ -3,7 +3,7 @@
 //  - the bronze tiered fountain in the middle of the oval lawn, in a round stone basin;
 //  - the herringbone brick walk round the oval, with benches and lamps;
 //  - white steel pergolas over a brick path, and a small white domed kiosk.
-import { Builder, Geo, M4, createMaterials } from "./heritage_kit.js?v=46.0";
+import { Builder, Geo, M4, createMaterials } from "./heritage_kit.js?v=51.3";
 import { ground as gh, stdMats, lampPost } from "./newplace_kit.js?v=50.0";
 
 const { T: Tr, RY, RX, RZ, S } = M4;

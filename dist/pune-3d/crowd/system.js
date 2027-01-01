@@ -29,7 +29,7 @@ function pickNextEdge(G, curEdge, node, outerOnly = false, isWalkerBlocked = nul
 
 export function initCrowdSystem(THREE, ctx) {
   const { scene, camera, controls, graph, map, groundY, stepY, wadaPush, wadaFencePush, isWalkerBlocked, getNight, getVehicles, gltfLoader, isWalkMode, setWalkMode } = ctx;
-  const FAR_R = 55, FAR_ON = !/[?&#]farlod=0\b/.test(location.search + location.hash);
+  const FAR_R = window.__quality?.fast ? 35 : 55, FAR_ON = !/[?&#]farlod=0\b/.test(location.search + location.hash);
   let farBuilt = 0;
   if (!graph || !graph.nodes?.length) return null;
 

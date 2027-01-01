@@ -7,7 +7,7 @@
 //  - Chowpatty on the Sinhagad road: rubble retaining wall, yellow pipe railing, snack stalls under tin roofs and
 //    tarps, parked bikes, lamps and the beach.
 // World coordinates of the khadakwasla scene (metres, x east, z south, y up, 0 = ground at the map origin).
-import { Builder, Geo, M4, createMaterials } from "./heritage_kit.js?v=46.0";
+import { Builder, Geo, M4, createMaterials } from "./heritage_kit.js?v=51.3";
 import { hipRoofGeo } from "./temple_kit.js?v=47.0";
 
 const { T: Tr, RY } = M4;

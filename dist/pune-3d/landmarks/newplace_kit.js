@@ -1,6 +1,6 @@
 // Shared pieces for the v50 places (tools/newplace): stalls, bikes, lamp posts, railings, rubble walls, fort walls
 // with merlons and round bastions, drifting mist sheets, scrolling water. All in world coordinates.
-import { Geo, M4 } from "./heritage_kit.js?v=46.0";
+import { Geo, M4 } from "./heritage_kit.js?v=51.3";
 const { T: Tr, RY, RX } = M4;
 
 export const ground = (x, z) => { const f = window.__groundH; const h = f ? f(x, z) : 0; return Number.isFinite(h) ? h : 0; };

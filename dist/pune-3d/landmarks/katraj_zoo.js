@@ -5,7 +5,7 @@
 //  - moated enclosures (stone moat wall, dry moat, grassy mound with rocks, chain-link fence): white tigers,
 //    sloth bears, gaur; the snake park's glass houses; battery carts on the paths;
 //  - Katraj lake: the stone-pitched bund at its north end with a railing and lamps, reeds along the shore.
-import { Builder, Geo, M4, createMaterials } from "./heritage_kit.js?v=46.0";
+import { Builder, Geo, M4, createMaterials } from "./heritage_kit.js?v=51.3";
 import { hipRoofGeo } from "./temple_kit.js?v=47.0";
 import { ground as gh, stdMats, lampPost, railing, waterLevels } from "./newplace_kit.js?v=50.0";
 
