@@ -6,8 +6,8 @@
 //
 // The name `initDagdushethMandir` is kept because viewer.js imports it; viewer.js now passes the real three.js
 // classes it bundles (Group, Mesh, BufferGeometry, ...), the camera, controls and renderer.
-import { buildShaniwarWada } from "./shaniwarwada.js?v=46.0";
-import { buildDagdushethMandir } from "./dagdusheth_mandir.js?v=46.0";
+import { buildShaniwarWada } from "./shaniwarwada.js?v=48.3";
+import { buildDagdushethMandir } from "./dagdusheth_mandir.js?v=48.3";
 import { initTerrainGround } from "../terrain/terrain_ground.js?v=46.2";
 import { initPlaceLandmarks } from "./places_loader.js?v=47.0";
 
@@ -46,9 +46,15 @@ function initLandmarks(T, { scene, camera, controls, renderer, getNight, place }
   // inside the fort walls, where the new garden walks, kerbs and lamps now are.
   const insideWada = (x, z) => x > -59.3 && x < 71.2 && z > -61.8 && z < 89.6;
   const clipped = new Set();
+  let noStep = [], holes = [];
+  const inRects = (x, z, rs) => rs.some(([a, c, bb, d]) => x > a && x < bb && z > c && z < d);
   const clipInterior = () => {
     scene.traverse((o) => {
-      if (!o.isMesh || clipped.has(o) || !/^Grounds_(Fences|Lamps)/.test(o.name)) return;
+      const nm = o.name + " " + (o.parent?.name || "");
+      if (!o.isMesh || clipped.has(o) || !/^Grounds_(Fences|Lamps|Palace)|^City_Roads/.test(nm)) return;
+      // City_Roads: inside the fort walls these are only the old paved garden walks, which the photo does not show
+      const palace = /^Grounds_Palace/.test(nm);
+      if (palace && !noStep.length) return;
       const g = o.geometry, pos = g?.attributes?.position;
       if (!pos) return;
       clipped.add(o);
@@ -62,16 +68,40 @@ function initLandmarks(T, { scene, camera, controls, renderer, getNight, place }
       for (let k = 0; k < n; k += 3) {
         const a = idx ? idx[k] : k, b = idx ? idx[k + 1] : k + 1, c = idx ? idx[k + 2] : k + 2;
         const cx = (wx(a) + wx(b) + wx(c)) / 3, cz = (wz(a) + wz(b) + wz(c)) / 3;
-        if (!insideWada(cx, cz)) keep.push(a, b, c);
+        if (palace ? !inRects(cx, cz, noStep) : !insideWada(cx, cz)) keep.push(a, b, c);
       }
       if (keep.length !== n) g.setIndex(keep);
     });
+  };
+
+  // cut the ground open over sunken parts of the HD model: clip the ground materials found under them to a box
+  const holed = new Set();
+  const cutHoles = () => {
+    if (!holes.length || !T.Plane || !T.Vector3 || !T.Raycaster || !renderer) return;
+    const mine = new Set(); for (const g of state.groups) g.traverse((o) => mine.add(o));
+    const targets = []; scene.traverse((o) => { if (o.isMesh && !mine.has(o) && !o.isInstancedMesh) targets.push(o); });
+    const rc = new T.Raycaster(), down = new T.Vector3(0, -1, 0);
+    for (const [x0, z0, x1, z1] of holes) {
+      const planes = [new T.Plane(new T.Vector3(-1, 0, 0), x0), new T.Plane(new T.Vector3(1, 0, 0), -x1), new T.Plane(new T.Vector3(0, 0, -1), z0), new T.Plane(new T.Vector3(0, 0, 1), -z1)];
+      for (let i = 0; i <= 4; i++) for (let j = 0; j <= 4; j++) {
+        rc.set(new T.Vector3(x0 + 0.3 + ((x1 - x0 - 0.6) * i) / 4, 4, z0 + 0.3 + ((z1 - z0 - 0.6) * j) / 4), down);
+        for (const h of rc.intersectObjects(targets, false)) {
+          if (h.point.y < -0.8 || h.point.y > 0.7) continue;
+          for (const m of Array.isArray(h.object.material) ? h.object.material : [h.object.material]) {
+            if (!m || holed.has(m)) continue;
+            holed.add(m); m.clippingPlanes = (m.clippingPlanes || []).concat(planes); m.clipIntersection = true; m.needsUpdate = true;
+          }
+        }
+      }
+    }
+    renderer.localClippingEnabled = true;
   };
 
   const t0 = performance.now();
   try {
     const w = buildShaniwarWada(T, { quality: q });
     scene.add(w.group); state.groups.push(w.group); state.mats.push(w.mats);
+    noStep = w.group.userData.noStep || []; holes = w.group.userData.holes || [];
     console.info(`landmarks: Shaniwar Wada HD built, ${Math.round(w.tris / 1000)}k triangles, ${w.group.children.length} meshes`);
   } catch (e) { console.warn("Shaniwar Wada HD skipped:", e); }
   const t1 = performance.now();
@@ -91,12 +121,14 @@ function initLandmarks(T, { scene, camera, controls, renderer, getNight, place }
   console.info(`landmarks: built in ${Math.round(t1 - t0)} + ${Math.round(performance.now() - t1)} ms`);
   hide();
   try { clipInterior(); } catch (e) { console.warn("fence clip skipped:", e); }
+  try { scene.updateMatrixWorld(true); cutHoles(); } catch (e) { console.warn("ground hole skipped:", e); }
   if (renderer) renderer.shadowMap.needsUpdate = true;
   try { window.__wadaHD = { scene, camera, controls, renderer, groups: state.groups }; } catch {}
 
   function update() {
     state.frames++;
-    if (state.frames < 600 && state.frames % 60 === 0) { hide(); try { clipInterior(); } catch {} } // parts that stream in late
+    if (holes.length && state.frames % 20 === 0 && performance.now() - t0 < 120000) { try { cutHoles(); } catch {} } // the terrain ground arrives async
+    if (state.frames < 600 && state.frames % 60 === 0) { hide(); try { clipInterior(); cutHoles(); } catch {} } // parts that stream in late (the terrain ground loads async)
     const night = getNight ? getNight() : 0;
     if (state.mandir?.update) state.mandir.update(night, performance.now() / 1000);
     if (Math.abs(night - state.lastNight) < 0.02) return;

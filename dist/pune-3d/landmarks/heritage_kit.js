@@ -624,6 +624,40 @@ const PAINTERS = {
       return [clamp(t * 1.05 * sh - moss * 40), clamp(t * 0.55 * sh + moss * 10), clamp(t * 0.38 * sh - moss * 10), bulge * 0.7 + (1 - lap) * 0.3];
     });
   },
+  rubble(size) { // random-rubble basalt paving: rounded stones of mixed size in dusty lime mortar (Shaniwar Wada walks)
+    const nz = makeNoise(71);
+    const cells = 7, pts = [], r = rng(71);
+    for (let j = 0; j < cells; j++) for (let i = 0; i < cells; i++) pts.push([(i + 0.15 + r() * 0.7) / cells, (j + 0.15 + r() * 0.7) / cells, r()]);
+    return paintPixels(size, (x, y, u, v) => {
+      // nearest and second-nearest stone centre (tile-periodic)
+      let d1 = 9, d2 = 9, id = 0;
+      for (let k = 0; k < pts.length; k++) {
+        let dx = Math.abs(u - pts[k][0]); dx = Math.min(dx, 1 - dx);
+        let dy = Math.abs(v - pts[k][1]); dy = Math.min(dy, 1 - dy);
+        const d = Math.hypot(dx, dy) * (0.85 + pts[k][2] * 0.3);
+        if (d < d1) { d2 = d1; d1 = d; id = k; } else if (d < d2) d2 = d;
+      }
+      const edge = (d2 - d1) * cells; // 0 on the joint
+      const mortar = 1 - smooth(0.06, 0.16, edge + (nz(u, v, 32, 2) - 0.5) * 0.05);
+      const tr = pts[id][2], n = nz(u, v, 12, 4), f = nz(u, v, 96, 2);
+      const tone = 70 + tr * 46 + (n - 0.5) * 30 + (f - 0.5) * 22;
+      const warm = tr > 0.7 ? 14 : 0;
+      let R = tone * 1.04 + warm, G = tone * 0.98 + warm * 0.5, B = tone * 0.9;
+      R = mix(R, 146, mortar * 0.85); G = mix(G, 136, mortar * 0.85); B = mix(B, 118, mortar * 0.85);
+      const dome = smooth(0.0, 0.5, edge);
+      return [clamp(R), clamp(G), clamp(B), (1 - mortar) * (0.45 + 0.55 * dome) + (f - 0.5) * 0.1];
+    });
+  },
+  shrub(size) { // clipped garden shrub (duranta / golden dewdrop): small yellow-green leaves, darker hollows
+    const nz = makeNoise(83);
+    return paintPixels(size, (x, y, u, v) => {
+      const n = nz(u, v, 10, 4), f = nz(u, v, 90, 2), g = nz(u + 0.37, v, 48, 2);
+      const leaf = smooth(0.45, 0.7, g) * 0.6 + f * 0.4;
+      const hollow = smooth(0.62, 0.35, n);
+      const R = mix(120, 180, leaf) * (1 - hollow * 0.55), G = mix(140, 190, leaf) * (1 - hollow * 0.45), B = mix(30, 60, leaf) * (1 - hollow * 0.5);
+      return [clamp(R), clamp(G), clamp(B), leaf * 0.7 + (1 - hollow) * 0.3];
+    });
+  },
   gravel(size) { // murum (laterite gravel) paths
     const nz = makeNoise(53);
     return paintPixels(size, (x, y, u, v) => {
@@ -753,6 +787,8 @@ export function createMaterials(T, { quality = 1 } = {}) {
     plaster: () => { const t = tex("plaster", 4, 2); return std({ map: t.map, normalMap: t.nmap, roughness: 0.95, metalness: 0 }); },
     roof: () => { const t = tex("roofTile", 2, 5); return std({ map: t.map, normalMap: t.nmap, roughness: 0.85, metalness: 0 }); },
     gravel: () => { const t = tex("gravel", 4, 3); return std({ map: t.map, normalMap: t.nmap, roughness: 1, metalness: 0, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }); },
+    rubble: () => { const t = tex("rubble", 1.6, 5); return std({ map: t.map, normalMap: t.nmap, roughness: 0.96, metalness: 0 }); },
+    shrub: () => std({ color: 0x9aa23c, roughness: 0.9, metalness: 0 }),
     lawn: () => { const t = tex("lawn", 4, 2); return std({ map: t.map, normalMap: t.nmap, roughness: 1, metalness: 0, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 }); },
     marble: () => { const t = tex("marble", 2, 1); return std({ map: t.map, normalMap: t.nmap, roughness: 0.32, metalness: 0 }); },
     marbleFloor: () => { const t = tex("marbleTiles", 2.4, 1.5); return std({ map: t.map, normalMap: t.nmap, roughness: 0.25, metalness: 0 }); },
