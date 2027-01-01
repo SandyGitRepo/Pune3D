@@ -16,6 +16,9 @@ const PI = Math.PI;
 export const STYLES = {
   skyblue:   { glass: "#5b8cc4", glass2: "#44709f", band: "#3f6a98", mull: "#cfd8e0", bay: 1.5, floor: 3.8, share: 0.9, cap: 0xd8dde2, rough: 0.3, metal: 0.4, signCol: "#0e3a6b" }, // Magarpatta: sky-blue reflective glass
   infosys:   { glass: "#5d96a3", glass2: "#4b8190", band: "#e6e0d2", mull: "#a9a79f", bay: 1.8, floor: 3.9, share: 0.72, cap: 0xd9ccb2, rough: 0.5, metal: 0.15, signCol: "#0f5aa6" },
+  infosysB1: { glass: "#2d4a72", glass2: "#253f63", band: "#e3d6bb", mull: "#cbbd9f", bay: 3.0, floor: 3.9, share: 0.58, cap: 0xe3d6bb, rough: 0.5, metal: 0.2, signCol: "#0f5aa6" },
+  teal:      { glass: "#3f8d92", glass2: "#347b80", band: "#f1f3f2", mull: "#dfe6e6", bay: 1.6, floor: 3.9, share: 0.86, cap: 0xf1f3f2, rough: 0.18, metal: 0.45, signCol: "#0b3b6f" },
+  stonebrown:{ glass: "#24385a", glass2: "#1d2f4d", band: "#b59a7a", mull: "#8c7458", bay: 2.2, floor: 3.6, share: 0.42, cap: 0xb59a7a, rough: 0.7, metal: 0.1, signCol: "#f7941d" },
   whiteglass:{ glass: "#2f4a5c", glass2: "#28404f", band: "#eeeeea", mull: "#d4d6d4", bay: 2.4, floor: 3.9, share: 0.6, cap: 0xf0f0ec, rough: 0.35, metal: 0.25, signCol: "#1a3a6e" },
   blueglass: { glass: "#2e5c8a", glass2: "#26507a", band: "#27486b", mull: "#a9b4bf", bay: 1.5, floor: 3.9, share: 0.85, cap: 0xb8c0c8, rough: 0.18, metal: 0.5, signCol: "#ffffff" },
   greyglass: { glass: "#35444f", glass2: "#2c3a44", band: "#b8bcc0", mull: "#9ca3a8", bay: 2.0, floor: 3.9, share: 0.62, cap: 0xc2c5c8, rough: 0.3, metal: 0.3, signCol: "#f07f1e" },
@@ -135,6 +138,7 @@ export function buildOffices(T, b, mats, place, { quality = 1 } = {}) {
     b.add("cap_" + key, wallBand(ring, top, top + par, 0, true, sgn));
     b.add("roofGrey", Geo.slab(ring.map(([x, z]) => [x, -z]), 0, { back: false, sides: false }), Tr(0, top, 0), RX(-PI / 2));
     b.add("cap_" + key, wallBand(ring, top + par, top + par + 0.12, 0, false, sgn)); // coping lip
+    if (r.overhang) { const ov = shrink(ring, -r.overhang); b.add("cap_" + key, Geo.slab(ov.map(([x, z]) => [x, -z]), 0.45, { back: true, sides: true }), Tr(0, top + par + 0.12, 0), RX(-PI / 2)); }
     if (r.dome) { // a glass dome over the atrium
       const [cx, cz] = centroid(ring), rad = r.dome;
       b.add("canopySteel", Geo.prism(rad + 0.4, rad + 0.4, 1.0, 24), Tr(cx, top, cz));
@@ -150,8 +154,8 @@ export function buildOffices(T, b, mats, place, { quality = 1 } = {}) {
       for (let j = 0; j < ring.length; j++) {
         const p0 = ring[j], p1 = ring[(j + 1) % ring.length], ex = p1[0] - p0[0], ez = p1[1] - p0[1], L = Math.hypot(ex, ez); if (L < 4) continue;
         const nx = sgn * ez / L, nz = -sgn * ex / L, cnt = Math.max(1, Math.round(L / r.fins)), rot = Math.atan2(nx, nz);
-        for (let k = 0; k <= cnt; k++) { const t = k / cnt, x = p0[0] + ex * t + nx * 0.9, z = p0[1] + ez * t + nz * 0.9; b.box("finConcrete", 0.9, top + par - floor + 0.6, 1.3, Tr(x, floor - 0.6, z), RY(rot)); }
-        b.box("finConcrete", L + 0.9, 1.4, 1.3, Tr((p0[0] + p1[0]) / 2 + nx * 0.9, top + par - 1.4, (p0[1] + p1[1]) / 2 + nz * 0.9), RY(rot)); // the top beam
+        for (let k = 0; k <= cnt; k++) { const t = k / cnt, off = r.finW ? 0.35 : 0.9, x = p0[0] + ex * t + nx * off, z = p0[1] + ez * t + nz * off; b.box(r.finKey || "finConcrete", r.finW || 0.9, top + par - floor + 0.6, r.finD || 1.3, Tr(x, floor - 0.6, z), RY(rot)); }
+        if (!r.finW) b.box("finConcrete", L + 0.9, 1.4, 1.3, Tr((p0[0] + p1[0]) / 2 + nx * 0.9, top + par - 1.4, (p0[1] + p1[1]) / 2 + nz * 0.9), RY(rot)); // the top beam
       }
     }
     } // !egg
@@ -162,7 +166,12 @@ export function buildOffices(T, b, mats, place, { quality = 1 } = {}) {
     b.with([Tr(mx, 0, mz), RY(rot)], () => { // local +z = out of the building, x along the front
       const cw = Math.min(10, L * 0.45);
       b.box("lobbyGlass", cw - 1, 4.0, 0.3, Tr(0, floor, 0.05));
-      b.box("canopySteel", cw + 1, 0.35, 4.2, Tr(0, floor + 4.2, 2.1));
+      if (r.canopy) { // a big curved canopy over the lobby
+        const cw2 = Math.min(L * 0.6, 18), pts = []; for (let k = 0; k <= 8; k++) { const t = k / 8; pts.push([-cw2 / 2 + cw2 * t, 0, 0]); }
+        b.add("canopyCol_" + i, Geo.lathe(Array.from({ length: 7 }, (_, k) => { const a = (k / 6) * PI; return [Math.max(0.001, 7 * Math.sin(a) * 0.5 + 0.2), 0.8 * Math.sin(a) + k * 0.001]; }), 24, { arc: PI, phase: 0 }), Tr(0, floor + 5.2, 0.2), M4.S(cw2 / 7, 1, 1.0));
+        mats.register("canopyCol_" + i, new T.MeshStandardMaterial({ color: r.canopy, roughness: 0.5, metalness: 0.2, side: T.DoubleSide }));
+        for (const sx of [-1, 1]) b.add("canopySteel", Geo.prism(0.2, 0.2, 5.2, 10), Tr(sx * cw2 * 0.4, floor, 3.2));
+      } else b.box("canopySteel", cw + 1, 0.35, 4.2, Tr(0, floor + 4.2, 2.1));
       for (const s of [-1, 1]) b.add("canopySteel", Geo.prism(0.14, 0.14, 4.2, 8), Tr(s * (cw / 2), floor, 3.9));
       const rise = floor - gE, n = Math.max(1, Math.round(rise / 0.16)), h = rise / n;
       if (rise > 0.05) for (let k = 0; k < n; k++) b.box("stepStone", cw + 1.2, h * (n - k) + 0.3, 0.34, Tr(0, gE - 0.3, 0.32 + k * 0.34 + 0.17));
