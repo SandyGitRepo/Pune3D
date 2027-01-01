@@ -39,10 +39,10 @@ export function buildKalyaniStreets(T, { quality = 1, groundH, data } = {}) {
   // ---------------------------------------------------------------- materials (canvas only)
   const paverTex = canvasTex(T, 256, 256, (g, w, h) => {
     g.fillStyle = "#8d8a84"; g.fillRect(0, 0, w, h);
-    const cols = ["#9b968e", "#8a857d", "#a39e95", "#b07a64", "#9a6a57"];
+    const cols = ["#9b968e", "#a9705d", "#b8a063", "#8a857d", "#96604f"];
     for (let j = 0; j < 8; j++) for (let i = 0; i < 4; i++) {
       const x = i * 64 + (j % 2) * 32, y = j * 32;
-      g.fillStyle = cols[(i * 7 + j * 3) % (j % 4 === 3 ? 5 : 3)];
+      g.fillStyle = cols[(i * 7 + j * 3 + (j >> 1)) % 5];
       g.fillRect(x + 2, y + 2, 60, 28); g.fillRect(x - 256 + 2, y + 2, 60, 28);
     }
     for (let k = 0; k < 1400; k++) { g.fillStyle = `rgba(0,0,0,${Math.random() * 0.07})`; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
@@ -51,6 +51,10 @@ export function buildKalyaniStreets(T, { quality = 1, groundH, data } = {}) {
   const kerbTex = canvasTex(T, 64, 8, (g) => { g.fillStyle = "#1d1d1d"; g.fillRect(0, 0, 32, 8); g.fillStyle = "#e9e6dd"; g.fillRect(32, 0, 32, 8); });
   reg("kerb", std({ map: kerbTex, roughness: 0.8 }));
   reg("concrete", std({ color: 0xa8a39a, roughness: 0.95 }));
+  const medTex = canvasTex(T, 64, 64, (g, w, h) => { g.fillStyle = "#f1efe8"; g.fillRect(0, 0, w, h); g.fillStyle = "#4a4d52"; g.fillRect(0, h * 0.42, w, h * 0.2); g.fillStyle = "rgba(60,50,40,0.25)"; g.fillRect(0, h - 8, w, 8); });
+  reg("medianWall", std({ map: medTex, roughness: 0.8 }));
+  const topTex = canvasTex(T, 128, 128, (g, w, h) => { g.fillStyle = "#3d4a26"; g.fillRect(0, 0, w, h); for (let k = 0; k < 500; k++) { const v = Math.random(); g.fillStyle = v < 0.5 ? "#2f5a25" : v < 0.85 ? "#4d7a2e" : "#6b4b32"; g.beginPath(); g.arc(Math.random() * w, Math.random() * h, 3 + Math.random() * 6, 0, 7); g.fill(); } });
+  reg("medianTop", std({ map: topTex, roughness: 0.95 }));
   const plaster = (hex) => { const t = canvasTex(T, 128, 128, (g, w, h) => { g.fillStyle = hex; g.fillRect(0, 0, w, h); for (let k = 0; k < 900; k++) { g.fillStyle = `rgba(${Math.random() < 0.5 ? "0,0,0" : "255,255,255"},${Math.random() * 0.06})`; g.fillRect(Math.random() * w, Math.random() * h, 3, 3); } g.fillStyle = "rgba(60,50,40,0.10)"; g.fillRect(0, h - 14, w, 14); }); return std({ map: t, roughness: 0.9 }); };
   reg("wall0", plaster("#e9dfc6")); reg("wall1", plaster("#efe6b8")); reg("wall2", plaster("#eeeeea")); reg("wall3", plaster("#dcae97"));
   const stoneTex = canvasTex(T, 128, 128, (g, w, h) => { g.fillStyle = "#6f6a63"; g.fillRect(0, 0, w, h); for (let j = 0; j < 6; j++) for (let i = 0; i < 4; i++) { const v = 90 + Math.random() * 40 | 0; g.fillStyle = `rgb(${v},${v - 6},${v - 12})`; g.fillRect(i * 32 + (j % 2) * 16 + 1, j * 21 + 1, 30, 19); } });
@@ -138,6 +142,29 @@ export function buildKalyaniStreets(T, { quality = 1, groundH, data } = {}) {
       quad(b, "kerb", [p1[0] + kx, h10 + 0.02, p1[1] + kz], [p1[0] + kx, h10 - TOP - 0.1, p1[1] + kz], [p0[0] + kx, h00 - TOP - 0.1, p0[1] + kz], [p0[0] + kx, h00 + 0.02, p0[1] + kz], [-nx, 0, -nz], [sb / 2, 1], [sb / 2, 0], [sa / 2, 0], [sa / 2, 1]);
     }
   }
+  // medians: Central Ave's raised planter (white walls, grey band), East/South Ave's wide planter with striped kerb
+  // blocks under the Metro viaduct; shrubs on top close up
+  for (const [ax, az, bx, bz, w, kind] of data.medians || []) {
+    const L = Math.hypot(bx - ax, bz - az); if (L < 1) continue;
+    const ux = (bx - ax) / L, uz = (bz - az) / L, px = -uz * w / 2, pz = ux * w / 2;
+    const H = kind ? 0.3 : 0.8, side = kind ? "kerb" : "medianWall";
+    const n = Math.max(1, Math.round(L / 6)), st = L / n, b = B(ax, az), bn = B(ax, az, true);
+    for (let k = 0; k < n; k++) {
+      const p0 = [ax + ux * st * k, az + uz * st * k], p1 = [ax + ux * st * (k + 1), az + uz * st * (k + 1)];
+      const y0 = gh(...p0), y1 = gh(...p1), sa = st * k, sb = sa + st;
+      for (const sg of [-1, 1]) {
+        const a0 = [p0[0] + px * sg, p0[1] + pz * sg], a1 = [p1[0] + px * sg, p1[1] + pz * sg];
+        quad(b, side, [a0[0], y0 - 0.1, a0[1]], [a1[0], y1 - 0.1, a1[1]], [a1[0], y1 + H, a1[1]], [a0[0], y0 + H, a0[1]], [px * sg / (w / 2), 0, pz * sg / (w / 2)], [sa / 2, 0], [sb / 2, 0], [sb / 2, 1], [sa / 2, 1]);
+      }
+      quad(b, "medianTop", [p0[0] - px, y0 + H - 0.05, p0[1] - pz], [p0[0] + px, y0 + H - 0.05, p0[1] + pz], [p1[0] + px, y1 + H - 0.05, p1[1] + pz], [p1[0] - px, y1 + H - 0.05, p1[1] - pz], [0, 1, 0], [0, sa / 2], [w / 2, sa / 2], [w / 2, sb / 2], [0, sb / 2]);
+    }
+    if (!fast) for (let s = 1; s < L - 0.5; s += kind ? 1.8 : 1.4) {
+      const x = ax + ux * s + (R() - 0.5) * (w - 0.6) * -uz, z = az + uz * s + (R() - 0.5) * (w - 0.6) * ux;
+      const sz = kind ? 0.9 + R() * 0.7 : 0.6 + R() * 0.4;
+      bn.add(R() < 0.15 ? "bougain" : "bougainLeaf", Geo.lathe([[0.001, 0], [0.5 * sz, 0.2 * sz], [0.55 * sz, 0.5 * sz], [0.001, 0.85 * sz]], 6), Tr(x, gh(x, z) + H - 0.1, z));
+    }
+  }
+
   // paved forecourts in front of the shops
   for (const q of data.courts) {
     const b = B(q[0][0], q[0][1]);
