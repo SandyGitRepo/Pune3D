@@ -3,6 +3,30 @@ cams: eye/target [x, height above ground, z] (rel=True). clear: [x, z, r] circle
 dropped because an HD landmark is built there in the browser."""
 
 PLACES = {
+    "balewadi": {
+        "lat": 18.5738, "lon": 73.7612, "half": 800,
+        "en": "Balewadi Sports Complex", "old": "BalewadiStadium", "mr": "बालेवाडी क्रीडा संकुल",
+        "landmarks": [{"name": "Shiv Chhatrapati Stadium", "x": 67.0, "z": 5.0}, {"name": "Shivaji Maharaj statue", "x": -40.0, "z": -128.0}],
+        "drop_building_types": ["stadium"], "flatten": [[62, 4, 82, 120, 0.063]],
+        "clear": [[67, 5, 125], [-40, -128, 12]], "no_trees": [],
+        "cams": [
+            {"name": "Cam_Aerial", "eye": [-600, 330, -560], "target": [40, 0, 0]},
+            {"name": "Cam_Stand", "eye": [128, 15, 40], "target": [40, 1, -20]},
+            {"name": "Cam_Track", "eye": [48, 1.7, 75], "target": [60, 1.5, -60]},
+            {"name": "Cam_Statue", "eye": [-22, 2.0, -112], "target": [-40, 5, -128]},
+            {"name": "Cam_StreetView", "eye": [-120, 1.7, -160], "target": [-40, 4, -130]},
+        ],
+        "palette": [0xe9e3d6, 0xd8d2c4, 0xf0ece4, 0xcfd6d8, 0xe6c9a8, 0xdcd5c8],
+        "avenue": 0.7, "open_trees": 1400, "palms": 0.05, "people": 220, "leash": 420, "max_trees": 2400, "valley_water": -30,
+        "boards": [],
+        "blurb": "The Shree Shiv Chhatrapati sports complex built for the 1994 National Games and the 2008 Commonwealth Youth Games: the athletics stadium with its red track, white cantilever roof and floodlight masts, and the equestrian statue at the gate",
+        "start": "stand",
+        "views": [["stand", "Cam_Stand", "The stadium from the east stand"], ["track", "Cam_Track", "On the track"], ["statue", "Cam_Statue", "Shivaji Maharaj at the gate"], ["aerial", "Cam_Aerial", "Whole area"]],
+        "stops": [{"land": "Shiv Chhatrapati Stadium", "mr": "शिवछत्रपती क्रीडा संकुल", "en": "Shree Shiv Chhatrapati Sports Complex", "bearing": 240, "r": 180, "h": 70,
+                   "note": "Built for the 1994 National Games and used for the 2008 Commonwealth Youth Games: an athletics stadium of about 11,000 seats with an eight-lane track, plus halls for boxing, gymnastics, tennis and swimming."},
+                  {"land": "Shivaji Maharaj statue", "mr": "छत्रपती शिवाजी महाराज पुतळा", "en": "Equestrian statue", "bearing": 60, "r": 30, "h": 10,
+                   "note": "An equestrian statue of Chhatrapati Shivaji Maharaj on a red granite plinth greets visitors at the complex's main roundabout."}],
+    },
     "magarpatta": {
         "lat": 18.5150, "lon": 73.9264, "half": 800,
         "en": "Magarpatta City", "old": "MagarpattaCity", "mr": "मगरपट्टा सिटी",

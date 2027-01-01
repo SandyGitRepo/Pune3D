@@ -158,7 +158,7 @@ for wid in P.get("lawn_from_ways", []):  # e.g. a race-course infield: the close
     if len(xy) > 3: green_polys.append((Polygon(xy).buffer(-12), {"leisure": "pitch"})); LAWN_OPEN.append(Polygon(xy).buffer(-12))
 
 bld_polys = [(p, t) for p, t in polys_where(lambda t: "building" in t and t.get("building") not in ("no", "roof", "construction"))
-             if AREA.contains(p.centroid) and 8 < p.area < 60000]
+             if AREA.contains(p.centroid) and 8 < p.area < 60000 and t.get("building") not in P.get("drop_building_types", [])]
 # landmark footprints replaced by HD models in the browser: drop OSM buildings there
 for (cx, cz, r) in P.get("clear", []):
     c = Point(cx, cz).buffer(r)
@@ -199,6 +199,19 @@ if P.get("raw_fort") and mapj["fort"]:
     dist_out = nd.distance_transform_edt(~inside) * meta["cell"]
     w = np.clip(1 - dist_out / P.get("raw_fort_rim", 90), 0, 1); w = w * w * (3 - 2 * w)
     Hq = Hq * (1 - w) + raw * w
+    if not P.get("shape"):
+        lo_, hi_ = float(Hq.min()), float(Hq.max()); meta["min"], meta["max"] = round(lo_, 2), round(hi_, 2)
+        open(tp + ".bin", "wb").write(np.round((Hq - lo_) / max(hi_ - lo_, 1e-6) * 65535).astype("<u2").tobytes())
+# flat pads for stadiums and the like: [cx, cz, rx, rz, rot] ellipses set to their mean height, blended over 30 m
+if P.get("flatten"):
+    gx = meta["x0"] + np.arange(meta["nx"]) * meta["cell"]; gz = meta["z0"] + np.arange(meta["nz"]) * meta["cell"]
+    GX, GZ = np.meshgrid(gx, gz)
+    for (cx, cz, rx, rz, rot) in P["flatten"]:
+        c, s_ = math.cos(rot), math.sin(rot); u = (GX - cx) * c - (GZ - cz) * s_; v = (GX - cx) * s_ + (GZ - cz) * c
+        e = np.sqrt((u / rx) ** 2 + (v / rz) ** 2); inside = e <= 1
+        lvl = float(np.mean(Hq[inside])) if inside.any() else 0.0
+        d = (e - 1) * min(rx, rz); w = np.clip(1 - d / 30, 0, 1); w = w * w * (3 - 2 * w)
+        Hq = Hq * (1 - w) + lvl * w
     if not P.get("shape"):
         lo_, hi_ = float(Hq.min()), float(Hq.max()); meta["min"], meta["max"] = round(lo_, 2), round(hi_, 2)
         open(tp + ".bin", "wb").write(np.round((Hq - lo_) / max(hi_ - lo_, 1e-6) * 65535).astype("<u2").tobytes())
