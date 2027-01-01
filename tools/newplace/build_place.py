@@ -547,6 +547,12 @@ for p, t in green_polys:
         for _t in range(6):
             x, z = rng.uniform(minx, maxx), rng.uniform(minz, maxz)
             if pp.contains(Point(x, z)): try_tree(x, z); break
+# configured tree lines (e.g. rain trees round a garden rim): [[x, z], ...], spacing in m, optional inward offset
+for tl in P.get("tree_lines", []):
+    ls = LineString(tl["pts"])
+    if tl.get("ring"): ls = Polygon(tl["pts"]).buffer(-tl.get("inset", 0)).exterior
+    for dd in np.arange(0, ls.length, tl.get("step", 12)):
+        q = ls.interpolate(dd); try_tree(q.x, q.y)
 # configured woods (e.g. the zoo around Katraj lake): circles [x, z, r, m2 per tree]
 for (cx, cz, r, per) in P.get("woods", []):
     for _ in range(min(int(3.14 * r * r / per), 1500)):
