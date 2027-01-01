@@ -86,6 +86,7 @@ for i, r in enumerate(roads):
     if excluded(mx, mz): continue
     if r[4] >= 10 or (r[4] >= 6 and any(math.hypot(mx - a, mz - b) < 70 for a, b, _ in alab)):
         sel.append(i)
+selset = set(sel)
 print("selected segments", len(sel), file=sys.stderr)
 
 FW = 2.4  # footpath width
@@ -220,6 +221,57 @@ for (i, side), ivs in res_int.items():
                 walls.append([round(ax + ux * cur + nx * off, 2), round(az + uz * cur + nz * off, 2), round(ax + ux * s1 + nx * off, 2), round(az + uz * s1 + nz * off, 2), round(nx, 3), round(nz, 3), style])
             k = j
 
+# medians between the two carriageways of a divided avenue (Central Ave: 1 m raised planter with white walls and a
+# grey band; East Ave: a 3 m planter with black-and-white kerb blocks under the Metro viaduct)
+medians = []
+seen = set()
+for ii, i in enumerate(sel):
+    ri = roads[i]; ax, az, bx, bz, wi = ri[:5]
+    Li = math.hypot(bx - ax, bz - az); ux, uz = (bx - ax) / Li, (bz - az) / Li
+    if Li < 6: continue
+    for j in near(RG, (ax + bx) / 2, (az + bz) / 2):
+        if j == i or j not in selset or (min(i, j), max(i, j)) in seen: continue
+        rj = roads[j]; cx, cz, dx, dz, wj = rj[:5]
+        Lj = math.hypot(dx - cx, dz - cz)
+        if Lj < 6: continue
+        vx, vz = (dx - cx) / Lj, (dz - cz) / Lj
+        if abs(ux * vx + uz * vz) < 0.985: continue
+        # lateral offset of j's midpoint from i's line
+        mx, mz = (cx + dx) / 2, (cz + dz) / 2
+        off = (mx - ax) * (-uz) + (mz - az) * ux
+        half = (wi + wj) / 2
+        if not (3 < abs(off) < half + 3): continue
+        # overlap along i
+        s0 = max(0, min((cx - ax) * ux + (cz - az) * uz, (dx - ax) * ux + (dz - az) * uz))
+        s1 = min(Li, max((cx - ax) * ux + (cz - az) * uz, (dx - ax) * ux + (dz - az) * uz))
+        if s1 - s0 < 6: continue
+        seen.add((min(i, j), max(i, j)))
+        gap = abs(off) - half
+        w = 3.0 if gap < 0.5 else max(0.8, min(2.0, gap))
+        kind = 1 if gap < 0.5 else 0
+        sgn = 1 if off > 0 else -1
+        # offset from i's centre to the median centre
+        mo = sgn * (wi / 2 + (gap / 2 if gap >= 0.5 else -(-gap) / 2))
+        # split around cross roads
+        s = s0 + 1; run = None
+        while s <= s1:
+            x, z = ax + ux * s + (-uz) * mo, az + uz * s + ux * mo
+            ok = s < s1 - 1 and not excluded(x, z)
+            if ok:
+                for k2 in near(RG, x, z):
+                    if k2 in (i, j): continue
+                    r2 = roads[k2]
+                    L2 = math.hypot(r2[2] - r2[0], r2[3] - r2[1]) or 1
+                    if abs(((r2[2] - r2[0]) * ux + (r2[3] - r2[1]) * uz) / L2) > 0.95: continue  # other parallel pieces
+                    if dseg(x, z, *r2[:4])[0] < r2[4] / 2 + 2: ok = False; break
+            if ok and run is None: run = s
+            if not ok and run is not None:
+                if s - run >= 4:
+                    p0 = (ax + ux * run - uz * mo, az + uz * run + ux * mo); p1 = (ax + ux * s - uz * mo, az + uz * s + ux * mo)
+                    medians.append([round(p0[0], 2), round(p0[1], 2), round(p1[0], 2), round(p1[1], 2), round(w, 2), kind])
+                run = None
+            s += 1
+
 # thin trees that crowd each other
 tk = []
 for x, z, w in trees:
@@ -227,7 +279,7 @@ for x, z, w in trees:
 SPEC = ["raintree", "raintree", "gulmohar", "neem", "raintree", "peepal", "amaltas", "neem"]
 treejs = [[SPEC[R.randrange(len(SPEC))], round(x, 1), round(z, 1)] for x, z, w in tk]
 
-out = {"soc": SOC, "paths": paths, "walls": walls, "gates": gates, "shops": shopfronts, "courts": courts, "lamps": lamps}
+out = {"soc": SOC, "medians": medians, "paths": paths, "walls": walls, "gates": gates, "shops": shopfronts, "courts": courts, "lamps": lamps}
 json.dump(out, open(f"{root}/landmarks/kalyani_streets.json", "w"), separators=(",", ":"))
 json.dump(treejs, open("/tmp/kalyani_trees.json", "w"), separators=(",", ":"))
 print({k: len(v) for k, v in out.items()}, "trees", len(treejs), file=sys.stderr)
