@@ -196,8 +196,9 @@ function makeImpostorMaterial(THREE, wind, speciesKey, tex, h) {
 export function createCityForest(THREE, scene, placements, options = {}) {
   const wind = options.wind || createWindController(THREE);
   const lowQ = !!options.lowQuality;
-  const nearDist = lowQ ? 35 : 85;
-  const midDist = lowQ ? 110 : 230;
+  const fastQ = !!window.__quality?.fast; // Quality "Fast" (perf/quality.js): shorter full-detail and mid ranges
+  const nearDist = lowQ ? 35 : fastQ ? 55 : 85;
+  const midDist = lowQ ? 110 : fastQ ? 160 : 230;
 
   // Build reusable species prototypes (high & mid LOD)
   const speciesSet = [...new Set(placements.map((p) => p.species))];

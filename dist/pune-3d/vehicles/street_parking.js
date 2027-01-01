@@ -108,7 +108,7 @@ export function buildStreetParking(THREE, { graph: G, root, parkedArray, fortPol
   // v51.2: full HD models only within NEAR_R of the camera (50 m cells); further out, up to showR, each parked
   // vehicle is a light proxy (body, glass and wheel blocks, ~40 triangles instead of ~2,500) in one instanced
   // mesh per kind. Before, every parked vehicle in 170 m+ used the HD model: 1.3 million triangles.
-  const NEAR_R = opts.nearRadius || 55;
+  const NEAR_R = opts.nearRadius || (window.__quality?.fast ? 35 : 55);
   const cells = new Map();
   const dummy = new THREE.Object3D(), col = new THREE.Color();
   const far = [];
