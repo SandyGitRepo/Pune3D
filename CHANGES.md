@@ -1,3 +1,20 @@
+# v47: realistic traffic (vehicle physics, traffic rules, no collisions)
+
+Changed files in `dist/pune-3d/` (deploy = copy these over the live folder):
+- `index.html` (cache-bust `viewer.js?v=47.0`)
+- `viewer.js` (one string: imports `vehicles/system.js?v=47.0`)
+- `vehicles/system.js` (vehicle movement rewritten; models, GLB upgrade, lights, follow cam and buttons unchanged)
+- `vehicles/traffic_core.js` (new: lane paths, junctions, signals, IDM physics)
+- `vehicles/config.js` (115 vehicles instead of 83)
+
+What is in it:
+- **Smooth driving:** each vehicle follows its left-hand lane, joined through bends and junctions by curves sized to its turning circle and to the kerb, so nothing snaps, spins or jumps at a node.
+- **Physics:** Intelligent Driver Model car-following (per class acceleration, comfortable and emergency braking, headway, standstill gap); braking before curves from lateral grip; steering angle from curvature; spring-damper body pitch (squat/dive) and roll; slope pitch from road heights; two-wheelers lean into turns.
+- **Rules:** keep left; speed limits by road width; signals at up to 24 main junctions per map (poles, red/amber/green lamps, all-red clearance, stop lines, zebra crossings); give way at other junctions (main road first, then first come; right turns give way to oncoming traffic on green); never enters a junction it cannot clear; cars stay out of gallis under 5 m; turn indicators blink before turns; brake lights when slowing or stopped.
+- **No collisions:** other vehicles, people, cows, parked vehicles and the walking player are checked along the path ahead; walkers at the road edge are passed with a side gap (drifting toward the centre if no oncoming traffic); anyone who strays into a vehicle steps around it. Gridlocks out of view are cleared; vehicles that drive far away come back 35-190 m around the viewer, out of view, so nearby streets stay busy.
+- Cost: about 1-2 ms per frame for the traffic simulation (115 vehicles).
+- Audit: `tools/vehicle_audit/` (`node run_audit.js <place> 60`) counts overlaps, people hit, footpath use, jumps, spins and red-light runs.
+
 # v46: hyper-detailed Shaniwar Wada and Dagdusheth Mandir (procedural, CSP-safe)
 
 Changed files in `dist/pune-3d/` (deploy = copy these over the live folder):
