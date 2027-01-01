@@ -13,7 +13,7 @@
 //   - Auto-scales shadows, dust, and distant vehicle count if FPS dips; prefers-reduced-motion aware
 //   Audit tool: tools/vehicle_audit (counts overlaps, people hit, footpath use, jumps, red-light runs)
 
-import { VEHICLE_CONFIG } from "./config.js?v=47.0";
+import { VEHICLE_CONFIG } from "./config.js?v=47.2";
 import { getVehicleTextures } from "./textures.js?v=45.25";
 import { buildBoxy4x4, buildAuto, buildCar, buildBus, buildTwoWheeler } from "./models.js?v=45.25";
 import { loadVehicleGLB, mapKindToGlbKey, attachGlbToVehicle } from "./glb_loader.js?v=45.25";
@@ -134,13 +134,14 @@ export function initVehicleSystem(THREE, ctx) {
     return false;
   }
 
-  const spawns = (kind, count) => {
+  const spawns = (kind, count, hub = null) => {
     const wide = drivable.filter((e) => graph.ew[e] >= MIN_W(kind) + 0.3);
     const pool = wide.length ? wide : drivable;
-    // ~half of the street vehicles near the centre so roads look lively right away
+    // ~half of the street vehicles near the centre so roads look lively right away (all of them around a bus hub)
+    const cx = hub ? hub.x : (graph.centre?.[0] || 0), cz = hub ? hub.z : (graph.centre?.[1] || -120), cr = hub ? hub.r || 220 : 160;
     const nearPool = pool.filter((e) => {
       const a = graph.ea[e], ax = graph.nodes[a * 3], az = graph.nodes[a * 3 + 2];
-      return Math.hypot(ax - (graph.centre?.[0] || 0), az - (graph.centre?.[1] || -120)) < 160;
+      return Math.hypot(ax - cx, az - cz) < cr;
     });
     for (let i = 0; i < count; i++) {
       let model;
@@ -185,7 +186,7 @@ export function initVehicleSystem(THREE, ctx) {
       else if (kind === "suv4x4") vObj.tintColor = cfg.colors.suv4x4[i % cfg.colors.suv4x4.length];
       else if (kind === "scooter" || kind === "motorbike") { const pal = cfg.colors[kind === "motorbike" ? "bike" : kind]; vObj.tintColor = pal[i % pal.length]; }
       vObj.pool = pool;
-      if (!pickSpawn(vObj, (nearPool.length && i % 2 === 0) ? nearPool : pool) && !pickSpawn(vObj, pool)) {
+      if (!pickSpawn(vObj, (nearPool.length && (hub || i % 2 === 0)) ? nearPool : pool) && !pickSpawn(vObj, pool)) {
         root.remove(model.root); continue;
       }
       vehicles.push(vObj);
@@ -202,6 +203,9 @@ export function initVehicleSystem(THREE, ctx) {
   if (hero && fortWide.length) placeOn(hero, fortWide[0], 1, graph.elen[fortWide[0]] * 0.35);
 
   for (const [k, n] of Object.entries(cfg.counts)) spawns(k, n);
+  // extra buses around this map's bus hubs (Swargate on the south map)
+  const place = (typeof location !== "undefined" && new URLSearchParams(location.search).get("place")) || "oldcity";
+  for (const hub of (cfg.busHubs && cfg.busHubs[place]) || []) spawns("bus", hub.extra, hub);
   vehicles.forEach((v, i) => { v.id = i; });
   if (HD_ON) hdPrewarm(THREE, ["hero", ...new Set(vehicles.map((v) => v.kind))]);
 

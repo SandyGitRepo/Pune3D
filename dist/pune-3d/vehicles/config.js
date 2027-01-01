@@ -23,6 +23,10 @@ export const VEHICLE_CONFIG = {
     motorbike: 15,
     bicycle: 9,
   },
+  // Bus hubs: extra city buses spawned around these points on that map (map x/z in metres)
+  busHubs: {
+    south: [{ name: "Swargate", x: 658.7, z: -40.7, r: 240, extra: 9 }],
+  },
   colors: {
     hatch:    [0xd9483b, 0xedeff2, 0x3b6ea5, 0xc7ccd1, 0x2e8b7a, 0xe8a33a],
     sedan:    [0xeef0f2, 0x454c54, 0x23446e, 0x8f2828, 0xc2b9a7],

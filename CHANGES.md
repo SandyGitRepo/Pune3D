@@ -1,8 +1,8 @@
 # v47.1: hyper-detailed vehicles (procedural near LOD, CSP-safe)
 
 Changed files in `dist/pune-3d/` (deploy = copy these over the live folder):
-- `index.html` (cache-bust `viewer.js?v=47.7`)
-- `viewer.js` (one string: imports `vehicles/system.js?v=47.2`)
+- `index.html` (cache-bust `viewer.js?v=47.8`)
+- `viewer.js` (one string: imports `vehicles/system.js?v=47.3`)
 - `vehicles/system.js` (the 10 nearest vehicles within 32 m, plus the hero, use the HD models; near GLBs are no longer downloaded for those kinds)
 - `vehicles/hd_kit.js` (new: loft/sweep/lathe geometry helpers and canvas textures)
 - `vehicles/hd_models.js` (new: the HD models)
@@ -16,6 +16,7 @@ What is in it:
 - Interiors: dashboard, seats, right-hand steering wheel and a driver; scooter and motorbike riders wear helmets.
 - Brake lights, headlamps and indicators keep working (per-vehicle lamp materials). Suspension pitch/roll/heave and the hero flag work on the HD rig.
 - Bus (v47.1b): rounded domed front and rear, raked curved windscreen with centre split and pantograph wipers, twin headlamps, DRL strips, fog lamps, roof marker lamps, long mirror arms plus kerb mirror; side window frames with sliding panes, rain gutters, rubbing strips, arch flares, side marker lamps, emergency-exit band; two glazed double doors with grab handles, steps and header lamps on the kerb side; side route boards; rear window, engine louvres, stacked tail clusters and high brake lamps; roof AC pod with fans and vents, escape hatches, antenna; inside, floor, driver cab, seats with grab bars, yellow poles, overhead rails, hanging straps, ceiling lights and seated passengers (about 44k triangles).
+- Swargate: 9 extra HD buses spawn around the Swargate hub on the Parvati/Sarasbaug/Swargate map (`busHubs` in `vehicles/config.js`, now `?v=47.2`). HD buses checked running on all 14 working maps.
 - Canvas textures only (no blob: URLs). About 7k-27k triangles per model (bus 44k); a per-vehicle build takes under 1 ms after the shared per-kind template is prebuilt at idle time. `?hd=0` returns the old near models.
 
 # v47: realistic traffic (vehicle physics, traffic rules, no collisions)
