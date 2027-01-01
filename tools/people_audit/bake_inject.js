@@ -26,7 +26,7 @@ window.__bakeWalk = () => {
         const x = xa + A * t + Lz * lat, z = za + Lz * t - A * lat, H = S.hits(x, z);
         let best = null, bd = 1e9;
         for (const h of H) { if (h.water || h.ny < UP) continue; const d = h.y - ref; if (d > 2.0 || d < -3.5) continue; const s = Math.abs(d) + (d > 0.6 ? 0.5 : 0); if (s < bd) { bd = s; best = h; } }
-        if (best) for (const h of H) if (!h.water && h.ny >= UP && h.y > best.y && h.y - best.y < (/^(City_Green|Ground_Terrain|City_Roads)/.test(h.name) ? 1.6 : 0.75)) best = h; // visible top layer (road sunk under grass etc.)
+        if (best) for (const h of H) if (!h.water && h.ny >= UP && h.y > best.y && h.y - best.y < (/^(City_Green|Ground_Terrain|City_Roads|Railway_Platforms)/.test(h.name) ? 1.6 : 0.75)) best = h; // visible top layer (road sunk under grass etc.)
         if (best && waterAbove(H, best.y)) best = null;
         row.push(best ? best.y : NaN);
       }
@@ -52,7 +52,7 @@ window.__bakeWalk = () => {
     if (!m.still || m.pi === undefined) continue;
     const H = S.hits(m.x, m.z), ref = m.y;
     let top = null;
-    for (const h of H) { if (h.water || h.ny < UP) continue; if (h.y > ref + 2.5 || h.y < ref - 10) continue; top = h; break; }
+    for (const h of H) { if (h.water || h.ny < UP) continue; if (h.y > ref + 4.5 || h.y < ref - 10) continue; top = h; break; }
     if (!top || waterAbove(H, top.y)) { still[m.pi] = null; sDrop++; continue; }
     still[m.pi] = Math.round(top.y * 100) / 100; sFix++; if (Math.abs(top.y - ref) > 0.5) sBig++;
   }

@@ -132,7 +132,7 @@ export function initHDPeople(ctx) {
   const { scene, camera, gltfLoader, decode, AnimationMixer, makeMaterial, addShadow, getMovers, getWalkPos, quality, dir = "", groundAt, isOpen } = ctx;
   if (new URLSearchParams(location.search).get("hdp") === "0") return null;
   const low = quality === "low" || (typeof matchMedia === "function" && matchMedia("(pointer: coarse)").matches);
-  const MAX = low ? 10 : 22, RADIUS = low ? 30 : 42;
+  const qm = +new URLSearchParams(location.search).get("hdpmax"), MAX = qm > 0 ? Math.min(60, qm) : low ? 10 : 22, RADIUS = low ? 30 : 42;
   const api = { ready: false, slots: [], stats: () => ({ ready: api.ready, drawn: api.slots.filter((s) => s.m !== null).length, scenes: scenes.length, max: MAX }) };
 
   const kit = makePeopleFactory({ gltfLoader, decode, AnimationMixer, makeMaterial, addShadow });
@@ -165,6 +165,22 @@ export function initHDPeople(ctx) {
     }
     console.info(`HD people: ${scenes.length} people at shops and carts`);
   }).catch(() => {});
+  // customers at the streetscape stalls (landmarks/streetscape.js publishes window.__wadaStreet.stalls = [{x, z, yaw}])
+  let stallsDone = false;
+  function addStalls() {
+    const st = window.__wadaStreet?.stalls; if (!st?.length) return;
+    stallsDone = true; const r = rng(777); let n0 = scenes.length;
+    for (const sp of st) {
+      const n = 1 + Math.floor(r() * 3), fx = Math.sin(sp.yaw), fz = Math.cos(sp.yaw);
+      for (let k = 0; k < n; k++) {
+        const side = (k - (n - 1) / 2) * 0.75 + (r() - 0.5) * 0.2, back = k % 2 ? 0.45 : 0;
+        const px = sp.x + fz * side - fx * back, pz = sp.z - fx * side - fz * back;
+        const yaw = sp.yaw + (r() - 0.5) * 0.5;
+        scenes.push({ scene: true, still: true, rx: px, ry: 0, rz: pz, hx: Math.sin(yaw), hz: Math.cos(yaw), anim: pick(r, ["talk", "laugh", "phone", "idle", "temple", "look_around"]), hdSeed: 70000 + scenes.length * 37, yOk: false });
+      }
+    }
+    console.info(`HD people: ${scenes.length - n0} customers at ${st.length} stalls`);
+  }
   const M = (movers, i) => (i < movers.length ? movers[i] : scenes[i - movers.length]);
   function getPerson(seed, standing, anim) {
     let p = cache.get(seed);
@@ -178,6 +194,7 @@ export function initHDPeople(ctx) {
   const tmp = [];
   api.update = (dt) => {
     if (!api.ready) return;
+    if (!stallsDone && performance.now() - (api.t || 0) > 1000) { api.t = performance.now(); addStalls(); }
     const movers = getMovers(); if (!movers) return;
     const c = getWalkPos ? getWalkPos() : camera.position, cx = c.x, cz = c.z, R2 = RADIUS * RADIUS;
     // nearest people (walking or standing, not seated, not vehicles)

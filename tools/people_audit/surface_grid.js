@@ -1,7 +1,7 @@
 // In-page helper: vertical ray queries against the walkable meshes of the loaded place, via a 2D triangle grid.
 // window.__surf.build() then window.__surf.hits(x, z) -> [{y, ny, water, name}] sorted top first.
 window.__surf = (() => {
-  const WALK = /^(Ground_Terrain_Tile|City_Roads|City_Green|City_Ground|City_Plinths|City_StreetDetails_Flyovers|Grounds_(Street|Temples|Palace|Amphitheatre|Fountains)|Gate_Steps|Market_(Bridge|RamMandir)|Metro_Entrances|Old_|River_Banks|Bridge_Piers)/;
+  const WALK = /^(Ground_Terrain_Tile|City_Roads|City_Green|City_Ground|City_Plinths|City_StreetDetails_Flyovers|Grounds_(Street|Temples|Palace|Amphitheatre|Fountains)|Gate_Steps|Market_(Bridge|RamMandir)|Metro_Entrances|Old_|River_Banks|Bridge_Piers|Railway_Platforms)/;
   const HD = /(_HD|^HD_|Shaniwar|Dagdusheth|AgaKhan|Aga_Khan|Shinde|Parvati_Temples)/;
   const CELL = 4;
   let P = null, NY = null, TN = [], names = [], grid = new Map(), ntri = 0;
