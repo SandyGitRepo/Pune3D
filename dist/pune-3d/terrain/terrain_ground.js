@@ -257,7 +257,66 @@ export function initTerrainGround(T, { scene, renderer, place, dir = "", ground 
       const faces = [[0, 1, 5, 4, [vx * -1, 0, vz * -1]], [1, 2, 6, 5, [ux, 0, uz]], [2, 3, 7, 6, [vx, 0, vz]], [3, 0, 4, 7, [-ux, 0, -uz]], [4, 5, 6, 7, [0, 1, 0]]];
       for (const [a, b, cc, d, n] of faces) for (const k of [a, b, cc, a, cc, d]) { pos.push(...c[k]); nrm.push(...n); }
     };
-    let n = 0;
+    let n = 0, nd = 0;
+    // visible ground (this mesh) in world metres
+    const { x0, z0, cell, nx, nz } = meta;
+    const gnd = (x, z) => {
+      const u = Math.max(0, Math.min(nx - 1.001, (x - x0) / cell)), v = Math.max(0, Math.min(nz - 1.001, (z - z0) / cell));
+      const i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j;
+      return (H[j * nx + i] * (1 - a) + H[j * nx + i + 1] * a) * (1 - b) + (H[(j + 1) * nx + i] * (1 - a) + H[(j + 1) * nx + i + 1] * a) * b;
+    };
+    // Deck slab bank to bank: along a road that crosses the water, every stretch where the walking surface
+    // (traffic, people) stands above the visible ground gets a concrete deck under it with low parapets, so no
+    // bridge stops short of a bank whatever the old model's deck covered.
+    const deckPos = [], deckNrm = [];
+    const slab = (ax, az, bx, bz, ya, yb, w) => {
+      const L = Math.hypot(bx - ax, bz - az); if (L < 0.2) return;
+      const ux = (bx - ax) / L, uz = (bz - az) / L, vx = -uz, vz = ux, hw = w / 2;
+      const quad = (p, q, r, s2, nn) => { for (const k of [p, q, r, p, r, s2]) { deckPos.push(...k); deckNrm.push(...nn); } };
+      const P = (s, o, dy) => [ax + ux * s + vx * o, (ya + (yb - ya) * (s / L)) + dy, az + uz * s + vz * o];
+      const part = (o0, o1, d0, d1) => { // a long box across [o0,o1], heights d0..d1 below/above the walk line
+        quad(P(0, o0, d1), P(L, o0, d1), P(L, o1, d1), P(0, o1, d1), [0, 1, 0]);
+        quad(P(0, o0, d0), P(0, o1, d0), P(L, o1, d0), P(L, o0, d0), [0, -1, 0]);
+        quad(P(0, o0, d0), P(L, o0, d0), P(L, o0, d1), P(0, o0, d1), [-vx, 0, -vz]);
+        quad(P(0, o1, d0), P(0, o1, d1), P(L, o1, d1), P(L, o1, d0), [vx, 0, vz]);
+      };
+      part(-hw, hw, -1.25, -0.07);               // deck
+      part(-hw - 0.35, -hw, -1.25, 0.95);        // parapets
+      part(hw, hw + 0.35, -1.25, 0.95);
+    };
+    for (const r of map.roads) {
+      if (r[5] !== 0) continue;
+      const [ax, az, bx, bz, w] = r, L = Math.hypot(bx - ax, bz - az);
+      if (L < 4) continue;
+      const ux = (bx - ax) / L, uz = (bz - az) / L, S = [];
+      for (let s = 0; s <= L; s += 2) S.push(s);
+      if (S[S.length - 1] < L) S.push(L);
+      const up = S.map((s) => walk(ax + ux * s, az + uz * s) - gnd(ax + ux * s, az + uz * s) > 0.6);
+      const wet = S.map((s) => !!wetAt(ax + ux * s, az + uz * s));
+      if (!wet.some(Boolean)) continue;
+      for (let k = 0; k < S.length;) {
+        if (!up[k]) { k++; continue; }
+        let e = k; while (e + 1 < S.length && up[e + 1]) e++;
+        let anyWet = false; for (let q = k; q <= e; q++) anyWet ||= wet[q];
+        if (anyWet) {
+          const s0 = Math.max(0, S[k] - 2), s1 = Math.min(L, S[e] + 2); // reach into the bank a little
+          for (let s = s0; s < s1; s += 6) {
+            const t = Math.min(s + 6.1, s1), xa = ax + ux * s, za = az + uz * s, xb = ax + ux * t, zb = az + uz * t;
+            slab(xa, za, xb, zb, walk(xa, za), walk(xb, zb), w + 0.6); nd++;
+          }
+        }
+        k = e + 1;
+      }
+    }
+    if (deckPos.length) {
+      const g = new T.BufferGeometry();
+      g.setAttribute("position", new T.Float32BufferAttribute(deckPos, 3));
+      g.setAttribute("normal", new T.Float32BufferAttribute(deckNrm, 3));
+      const dm = new T.Mesh(g, new T.MeshStandardMaterial({ color: 0x8d877c, roughness: 0.9 }));
+      dm.name = "Bridge_Decks"; dm.castShadow = dm.receiveShadow = true;
+      scene.add(dm);
+      console.info(`terrain: ${nd} deck pieces bank to bank`);
+    }
     for (const r of map.roads) {
       if (r[5] !== 0) continue;
       const [ax, az, bx, bz, w] = r, L = Math.hypot(bx - ax, bz - az);
