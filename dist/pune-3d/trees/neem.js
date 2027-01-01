@@ -3,7 +3,8 @@
 // -> slender twigs -> alpha-cut serrated pinnate leaf cluster cards + edge sprigs.
 // Stores per-vertex wind pivot, hierarchy level, stiffness, and random phase.
 
-import { patchTreeMaterial } from "./wind.js?v=45.12";
+import { patchTreeMaterial } from "./wind.js?v=47.0";
+import { addCrownFill } from "./crown.js?v=47.0";
 
 function mulberry32(seed) {
   let a = seed >>> 0;
@@ -399,10 +400,10 @@ function makeBuilder() {
 
         // Rounded canopy normal (soft dome shading so leaf cards never look flat)
         const cn = new THREE.Vector3(px - canopyCenter.x, (py - canopyCenter.y) * 1.15 + 1.2, pz - canopyCenter.z).normalize();
-        cn.lerp(norm, 0.22).normalize();
+        cn.lerp(norm, 0.14).normalize();
 
         // Brighter lush inner AO so canopies read full & vibrant in golden hour light
-        const ao = 0.58 + 0.42 * Math.min(1, 0.35 + edgeWeight * 0.65 + v * 0.24);
+        const ao = 0.66 + 0.34 * Math.min(1, 0.35 + edgeWeight * 0.65 + v * 0.24);
         row.push(pushVert(
           px, py, pz, cn.x, cn.y, cn.z, u, v,
           tint.r * ao, tint.g * ao, tint.b * ao,
@@ -444,6 +445,7 @@ export function buildNeemTree(THREE, wind, variant = 0, lod = "high") {
   const wood = makeBuilder();
   const leaves = makeBuilder();
   const leafSpots = []; // twig tip world anchors for falling leaves
+  const crownSpots = [];
 
   const height = 10.2 + variant * 1.15 + (rng() - 0.5) * 1.2;
   const forkY = height * (0.34 + rng() * 0.06);
@@ -573,9 +575,16 @@ export function buildNeemTree(THREE, wind, variant = 0, lod = "high") {
           });
         }
         leafSpots.push(tEnd.clone());
+        crownSpots.push({ p: tEnd.clone(), p1, ph: sPh + tw * 0.7 });
       }
     }
   }
+
+  addCrownFill(THREE, leaves, crownSpots, rng, {
+    count: isMid ? 20 : 40,
+    cardSize: isMid ? 3.4 : 2.4,
+    tintFn: (t, r) => t.setRGB(0.95 + (r() - 0.5) * 0.08, 1.02 + (r() - 0.5) * 0.08, 0.88 + (r() - 0.5) * 0.08),
+  });
 
   const barkTex = getNeemBarkTextures(THREE);
   const leafTex = getNeemLeafTextures(THREE);

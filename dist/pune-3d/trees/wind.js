@@ -113,13 +113,41 @@ vec3 wRotPivot(vec3 p, vec3 pivot, vec3 axis, float angle) {
   return pivot + v * c + cross(axis, v) * s + axis * dot(axis, v) * (1.0 - c);
 }
 
-// Travelling gust with damped overshoot (branches swing back past centre and settle).
-float wGustWave(float t, float worldProj, float phase) {
-  float wave = sin(t * 0.52 - worldProj * 0.024 + phase * 0.25);
-  float sharp = pow(0.5 + 0.5 * wave, 2.4);
-  // Delayed rebound wave creates natural overshoot past rest after peak gust
-  float rebound = sin((t * 0.52 - worldProj * 0.024 + phase * 0.25) * 2.0 - 1.15) * (0.28 * sharp + 0.14);
-  return sharp + rebound;
+// ---- v2 elastic wind: every part of the tree is a damped spring ----
+// Each level (trunk, limb, small branch, twig) has its own natural frequency and damping.
+// Gusts are pushes that travel downwind across the map; a spring's exact step response
+// gives the bend, the overshoot when the gust lets go, and the ring-down back to rest.
+const float W_TAU = 6.2831853;
+float wHash1(float n) { return fract(sin(n * 127.1 + 19.19) * 43758.5453); }
+float wStep(float t, float w, float z) {
+  if (t <= 0.0) return 0.0;
+  float q = sqrt(1.0 - z * z);
+  float wd = w * q;
+  return 1.0 - exp(-z * w * t) * (cos(wd * t) + (z / q) * sin(wd * t));
+}
+// Gust train seen by a spring at world position proj (metres along the wind).
+float wGustResp(float t, float proj, float phase, float w, float z) {
+  float P = 7.0 / max(uWindFreq, 0.3);
+  float D = P * 0.42;
+  float tt = t - proj * 0.05 + phase * 0.3;
+  float k = floor(tt / P);
+  float tau = tt - k * P;
+  float r = 0.0;
+  for (int i = 0; i < 2; i++) {
+    float kk = k - float(i);
+    float a = 0.45 + 1.0 * wHash1(kk * 3.17 + floor(proj * 0.004) * 7.3);
+    float tp = tau + float(i) * P;
+    r += a * (wStep(tp, w, z) - wStep(tp - D, w, z));
+  }
+  return r;
+}
+// Steady turbulence passed through the same spring (amplitude gain + phase lag).
+float wTurb(float t, float f, float ph, float w, float z) {
+  float om = W_TAU * f;
+  float rr = om / w;
+  float a = 1.0 - rr * rr, b = 2.0 * z * rr;
+  float gain = inversesqrt(a * a + b * b);
+  return min(gain, 3.0) * sin(om * t + ph - atan(b, a));
 }
 
 vec3 applyTreeWind(vec3 pos, vec3 worldOrigin, float treePhase) {
@@ -138,105 +166,128 @@ vec3 applyTreeWind(vec3 pos, vec3 worldOrigin, float treePhase) {
 
   float proj = dot(worldOrigin.xz, wd);
   float t = uWindTime;
-  float wf = uWindFreq;
+  float S = uWindStrength;
+  float G = uWindGust;
+  float dmp = uSpDamp;
 
-  // Gust envelope arrives as a wave across the garden
-  float g0 = wGustWave(t, proj, treePhase);
-  float g1 = wGustWave(t - 0.35, proj, treePhase + ph * 0.15);
-  float g2 = wGustWave(t - 0.62, proj, treePhase + ph * 0.30);
+  // Spring constants per level (rad/s, damping ratio). Heavy trunk: slow and soft.
+  // Thin twigs: quick and springy. Damping is low, so parts overshoot and bounce back.
+  float wT = W_TAU * 0.34, zT = 0.20 * dmp;
+  float wB = W_TAU * 0.72, zB = 0.15 * dmp;
+  float wS = W_TAU * 1.15, zS = 0.13 * dmp;
+  float wW = W_TAU * 1.9,  zW = 0.11 * dmp;
+
+  // Trunk response (shared by the whole tree so the crown stays welded to the trunk)
+  float gT = wGustResp(t, proj, treePhase, wT, zT);
+  float trT = wTurb(t, 0.21 * uWindFreq, treePhase, wT, zT);
+  float trunkA = (S * 0.30 + G * gT * 0.50 + S * trT * 0.10) * uSpTrunk;
+  float trunkSide = S * wTurb(t, 0.17 * uWindFreq, treePhase * 1.7 + 2.0, wT, zT) * 0.08 * uSpTrunk;
 
   vec3 p = pos;
 
-  // ---- Dedicated natural Coconut Palm physics ----
-  // Fronds are heavy arched ribs anchored at the crownshaft (never spin like tiny leaf cards!).
+  // ---- Coconut palm: long heavy fronds whip and settle, crownshaft locked ----
   if (uSpIsPalm > 0.5) {
-    // Progressive gentle trunk curve from roots (0) to crown
-    float tb = sin(t * wf * 0.42 + treePhase);
-    float trAng = (uWindStrength * 0.24 + uWindGust * g0 * 0.46 + tb * 0.16 * uWindStrength) * uSpTrunk * rootLock * clamp(pos.y / 10.5, 0.0, 1.35);
+    float crownK = clamp(pos.y / 10.5, 0.0, 1.35);
     if (lvl > 0.5) {
-      // f = 0 at crownshaft (locked!), 1 at drooping frond tip
       float fr = clamp(aMeta.y, 0.0, 1.0);
-      float frBend = fr * fr; // progressive curved flex along the rib, base never separates
-      float lag = sin(t * wf * 0.85 + ph * 1.9 - 0.85 + treePhase);
-      float sway = (uWindStrength * 0.26 + uWindGust * g1 * 0.52 + lag * (0.28 + 0.22 * g1) * (uWindStrength + 0.08)) * uSpBranch * frBend;
-      float side = cos(t * wf * 0.68 + ph * 2.3 + treePhase) * (0.10 + 0.08 * g1) * uWindStrength * uSpBranch * frBend;
-      // Gentle tip shimmer only at the far feathery end (no wild axial spinning!)
-      float shimmer = sin(t * uWindLeafFreq * 0.55 + ph * 7.3 + fr * 6.0) * (uWindStrength * 0.35 + uWindGust * 0.35 * g2) * uSpLeaf * fr * fr;
+      float frBend = fr * fr;
+      float wF = W_TAU * 0.62, zF = 0.16 * dmp;
+      float gF = wGustResp(t, proj, treePhase + ph * 0.2, wF, zF);
+      float tF = wTurb(t, 0.55 * uWindFreq, ph * 1.9 + treePhase, wF, zF);
+      float sway = (S * 0.26 + G * gF * 0.55 + (S + 0.08) * tF * 0.22) * uSpBranch * frBend;
+      float side = (S + 0.05) * wTurb(t, 0.43 * uWindFreq, ph * 2.3 + treePhase, wF, zF) * 0.12 * uSpBranch * frBend;
+      float shimmer = sin(t * uWindLeafFreq * 0.55 + ph * 7.3 + fr * 6.0) * (S * 0.35 + G * 0.3 * gF) * uSpLeaf * fr * fr;
       p = wRotPivot(p, aPivot2, windAxis, sway + shimmer);
       p = wRotPivot(p, aPivot2, sideAxis, side);
-      // Apply the exact crown-level trunk bend so fronds stay locked to the top of the curved trunk
-      float crownAng = (uWindStrength * 0.24 + uWindGust * g0 * 0.46 + tb * 0.16 * uWindStrength) * uSpTrunk * clamp(aPivot2.y / 10.5, 0.0, 1.35);
-      p = wRotPivot(p, vec3(0.0, 0.0, 0.0), windAxis, crownAng);
-      return p;
+      float cK = clamp(aPivot2.y / 10.5, 0.0, 1.35);
+      p = wRotPivot(p, vec3(0.0), sideAxis, trunkSide * cK);
+      return wRotPivot(p, vec3(0.0), windAxis, trunkA * cK * 0.8);
     }
-    return wRotPivot(p, vec3(0.0, 0.0, 0.0), windAxis, trAng);
+    p = wRotPivot(p, vec3(0.0), sideAxis, trunkSide * rootLock * crownK);
+    return wRotPivot(p, vec3(0.0), windAxis, trunkA * 0.8 * rootLock * crownK);
   }
 
-  // Level 4: fast leaf flutter & twist around outer twig tip (strongest at canopy edge)
+  // Limb (main branch) spring — each limb has its own phase, so the crown ripples
+  float gB = wGustResp(t, proj, treePhase + ph * 0.12, wB, zB);
+  float tB = wTurb(t, 0.45 * uWindFreq, ph * 3.8 + treePhase, wB, zB);
+  // Small branch & twig springs ride on top of the limb
+  float gS = wGustResp(t, proj, treePhase + ph * 0.22, wS, zS);
+  float tS = wTurb(t, 0.8 * uWindFreq, ph * 6.4 + treePhase, wS, zS);
+  float tS2 = wTurb(t, 0.62 * uWindFreq, ph * 4.1 + 1.3, wS, zS);
+
+  // Level 4: leaf flutter & twist around its twig (strongest at the crown edge and in gusts)
   if (lvl > 3.5) {
     float edge = clamp(lph, 0.25, 1.0);
     float lf = uWindLeafFreq;
     float f1 = sin(t * lf + ph * 11.7 + lph * 17.3);
     float f2 = cos(t * lf * 1.43 + ph * 7.1 + pos.x * 3.1 + pos.z * 2.7);
-    float mag = (uWindStrength * 0.55 + uWindGust * (0.35 + 0.65 * g2)) * uSpLeaf * edge;
-    p = wRotPivot(p, aPivot2, windAxis, (f1 * 0.65 + g2 * 0.35) * mag);
-    p = wRotPivot(p, aPivot2, sideAxis, f2 * mag * 0.58);
-    // Tiny axial flutter twist
-    p = wRotPivot(p, aPivot2, vec3(0.0, 1.0, 0.0), f1 * f2 * mag * 0.32);
+    float gW = wGustResp(t, proj, treePhase + ph * 0.3, wW, zW);
+    float mag = (S * 0.5 + G * (0.25 + 0.55 * gW)) * uSpLeaf * edge;
+    p = wRotPivot(p, aPivot2, windAxis, (f1 * 0.6 + gW * 0.4) * mag);
+    p = wRotPivot(p, aPivot2, sideAxis, f2 * mag * 0.55);
+    p = wRotPivot(p, aPivot2, vec3(0.0, 1.0, 0.0), f1 * f2 * mag * 0.3);
   }
 
-  // Level 3: quick springy twig bounce around small-branch pivot
+  // Level 3: twig spring (fast, bouncy)
   if (lvl > 2.5) {
-    float tw1 = sin(t * wf * 2.9 + ph * 9.3 + treePhase);
-    float tw2 = cos(t * wf * 2.1 + ph * 5.7);
-    float tAng = (uWindStrength * 0.25 + uWindGust * g2 * 0.72 + tw1 * (0.34 + 0.38 * g2) * uWindStrength) * uSpTwig * flex;
-    p = wRotPivot(p, aPivot2, windAxis, tAng * uSpDamp);
-    p = wRotPivot(p, aPivot2, sideAxis, tw2 * uWindStrength * 0.18 * uSpTwig * flex);
+    float gW = wGustResp(t, proj, treePhase + ph * 0.3, wW, zW);
+    float tW = wTurb(t, 1.3 * uWindFreq, ph * 9.3 + treePhase, wW, zW);
+    float tAng = (S * 0.22 + G * gW * 0.62 + S * tW * 0.30) * uSpTwig * flex;
+    p = wRotPivot(p, aPivot2, windAxis, tAng);
+    p = wRotPivot(p, aPivot2, sideAxis, S * wTurb(t, 1.05 * uWindFreq, ph * 5.7, wW, zW) * 0.16 * uSpTwig * flex);
   }
 
-  // Level 2: small branch bends from its OWN join pivot (aPivot2) with ZERO angle at its collar
-  // (aMeta.y ramps smoothly 0 -> 1 along each tube so joints stay welded in every wind level!).
-  if (lvl > 1.5 && lvl < 2.5) {
-    float sb1 = sin(t * wf * 1.45 + ph * 6.4 - 0.5 + treePhase);
-    float sb2 = sin(t * wf * 0.92 + ph * 4.1);
-    float bendK = smoothstep(0.0, 0.35, flex) * flex;
-    float sAng = (uWindStrength * 0.28 + uWindGust * g1 * 0.62 + sb1 * (0.26 + 0.22 * g1) * (uWindStrength + 0.1)) * uSpBranch * bendK;
-    p = wRotPivot(p, aPivot2, windAxis, sAng * uSpDamp);
-    p = wRotPivot(p, aPivot2, sideAxis, sb2 * uWindStrength * 0.14 * uSpBranch * bendK);
+  // Level 2+: small branch bends as a curve from its own collar (angle grows along the branch,
+  // so it arcs like a flexible rod instead of turning stiffly at the joint)
+  if (lvl > 1.5) {
+    float k = lvl < 2.5 ? smoothstep(0.0, 0.35, flex) * flex : 0.85 * smoothstep(0.0, 0.30, flex);
+    float sAng = (S * 0.26 + G * gS * 0.58 + (S + 0.1) * tS * 0.22) * uSpBranch * k;
+    p = wRotPivot(p, aPivot2, windAxis, sAng);
+    p = wRotPivot(p, aPivot2, sideAxis, S * tS2 * 0.13 * uSpBranch * k);
   }
 
-  // Level 3+: twigs & leaves also bend smoothly with parent small-branch wave around aPivot2
-  if (lvl > 2.5) {
-    float twBend = smoothstep(0.0, 0.30, flex);
-    float sb1 = sin(t * wf * 1.45 + ph * 6.4 - 0.5 + treePhase);
-    float sb2 = sin(t * wf * 0.92 + ph * 4.1);
-    float sAng = (uWindStrength * 0.28 + uWindGust * g1 * 0.62 + sb1 * (0.26 + 0.22 * g1) * (uWindStrength + 0.1)) * uSpBranch * 0.85 * twBend;
-    p = wRotPivot(p, aPivot2, windAxis, sAng * uSpDamp);
-    p = wRotPivot(p, aPivot2, sideAxis, sb2 * uWindStrength * 0.14 * uSpBranch * 0.85 * twBend);
-  }
-
-  // Level 1+: main branch (and ALL children welded to it) rotates around aPivot1.
-  // On level 1 itself, flex ramps smoothly from 0 at the trunk collar so the joint never separates.
+  // Level 1+: limb spring around its trunk joint, children welded to it
   if (lvl > 0.5) {
     float mbW = lvl < 1.5 ? smoothstep(0.0, 0.42, flex) : 1.0;
-    float mb1 = sin(t * wf * 0.85 + ph * 3.8 + treePhase);
-    float mAng = (uWindStrength * 0.26 + uWindGust * g0 * 0.48 + mb1 * (0.20 + 0.16 * g0) * uWindStrength) * uSpBranch * 0.68 * mbW;
-    p = wRotPivot(p, aPivot1, windAxis, mAng * uSpDamp);
+    float mAng = (S * 0.24 + G * gB * 0.46 + S * tB * 0.18) * uSpBranch * 0.68 * mbW;
+    p = wRotPivot(p, aPivot1, windAxis, mAng);
+    p = wRotPivot(p, aPivot1, sideAxis, S * wTurb(t, 0.37 * uWindFreq, ph * 2.9, wB, zB) * 0.07 * uSpBranch * mbW);
   }
 
-  // Level 0+: trunk slow slight bend from base (0,0,0), roots pinned
-  float tb1 = sin(t * wf * 0.42 + treePhase);
-  float trunkBend = (uWindStrength * 0.24 + uWindGust * g0 * 0.56 + tb1 * 0.14 * uWindStrength) * uSpTrunk * rootLock * clamp(pos.y / 8.5, 0.0, 1.35);
-  p = wRotPivot(p, vec3(0.0, 0.0, 0.0), windAxis, trunkBend);
-
+  // Level 0+: trunk bends as a soft curve from the roots
+  float hk = rootLock * clamp(pos.y / 8.5, 0.0, 1.35);
+  p = wRotPivot(p, vec3(0.0), sideAxis, trunkSide * hk);
+  p = wRotPivot(p, vec3(0.0), windAxis, trunkA * hk);
   return p;
+}
+`;
+
+// v2 light for trees: sky/ground bounce fill (so shaded sides of a crown are green, not black),
+// sunlight passing through leaves from behind (translucency), and a soft glow when looking
+// toward the sun through the crown. All of it fades out at night.
+export const TREE_LIGHT_GLSL = /* glsl */ `
+vec3 treeExtraLight(vec3 albedo, vec3 nView, vec3 wPos, float ao, float isLeaf) {
+  vec3 L = normalize(uSunDir);
+  float day = smoothstep(-0.06, 0.28, L.y);
+  vec3 nW = normalize(inverseTransformDirection(nView, viewMatrix));
+  float up = nW.y * 0.5 + 0.5;
+  vec3 sky = mix(vec3(0.20, 0.17, 0.11), vec3(0.34, 0.40, 0.46), up);
+  float occ = mix(0.55, 1.0, clamp(ao, 0.0, 1.0));
+  vec3 fill = albedo * sky * occ * (0.06 + 0.5 * day) * mix(0.6, 1.0, isLeaf);
+  if (isLeaf < 0.5) return fill;
+  vec3 Lv = normalize((viewMatrix * vec4(L, 0.0)).xyz);
+  float through = clamp(-dot(nView, Lv), 0.0, 1.0);
+  vec3 V = normalize(cameraPosition - wPos);
+  float toward = pow(clamp(dot(V, -L), 0.0, 1.0), 3.0);
+  vec3 trans = uSunColor * albedo * vec3(1.05, 1.3, 0.55) * (through * 0.4 + toward * 0.6) * occ * day;
+  return fill + trans;
 }
 `;
 
 export function patchTreeMaterial(THREE, mat, wind, speciesKey = "neem", options = {}) {
   const sp = SPECIES_WIND[speciesKey] || SPECIES_WIND.neem;
   const isLeaf = !!options.isLeaf;
-  const key = `wada-tree-${speciesKey}-${isLeaf ? "leaf" : "bark"}-${options.depth ? "d" : "c"}`;
+  const key = `wada-tree2-${speciesKey}-${isLeaf ? "leaf" : "bark"}-${options.depth ? "d" : "c"}`;
 
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, wind.uniforms, {
@@ -268,7 +319,7 @@ export function patchTreeMaterial(THREE, mat, wind, speciesKey = "neem", options
   vTreeAO = aMeta.y;`,
       );
 
-    if (isLeaf && !options.depth) {
+    if (!options.depth) {
       shader.fragmentShader = shader.fragmentShader
         .replace(
           "#include <common>",
@@ -276,23 +327,20 @@ export function patchTreeMaterial(THREE, mat, wind, speciesKey = "neem", options
 uniform vec3 uSunDir;
 uniform vec3 uSunColor;
 varying float vTreeAO;
-varying vec3 vTreeWorldPos;`,
+varying vec3 vTreeWorldPos;
+${TREE_LIGHT_GLSL}`,
         )
         .replace(
           "#include <color_fragment>",
-          `#include <color_fragment>
-// Front vs back leaf shade variation (underside cooler & slightly lighter)
-if (!gl_FrontFacing) {
-  diffuseColor.rgb *= vec3(0.86, 0.96, 0.80);
-}`,
+          isLeaf
+            ? `#include <color_fragment>
+// Leaf undersides are paler and cooler than the waxy tops
+if (!gl_FrontFacing) diffuseColor.rgb *= vec3(0.90, 0.98, 0.82);`
+            : "#include <color_fragment>",
         )
         .replace(
           "#include <dithering_fragment>",
-          `// Backlit subsurface glow when looking toward the sun through the canopy
-vec3 _viewDir = normalize(cameraPosition - vTreeWorldPos);
-float _backlit = pow(clamp(dot(_viewDir, -normalize(uSunDir)), 0.0, 1.0), 2.4);
-float _rim = 0.35 + 0.65 * clamp(vTreeAO, 0.0, 1.0);
-gl_FragColor.rgb += uSunColor * vec3(0.62, 0.82, 0.22) * _backlit * _rim * 0.42;
+          `gl_FragColor.rgb += treeExtraLight(diffuseColor.rgb, normal, vTreeWorldPos, vTreeAO, ${isLeaf ? "1.0" : "0.0"});
 #include <dithering_fragment>`,
         );
     }

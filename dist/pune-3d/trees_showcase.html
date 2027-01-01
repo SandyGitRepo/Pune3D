@@ -84,9 +84,9 @@ addEventListener("unhandledrejection", (ev) => { const el = document.getElementB
 <script type="module">
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { createWindController } from "./trees/wind.js?v=45.12";
-import { SPECIES_LIST, buildTreeBySpecies } from "./trees/species.js?v=45.12";
-import { createFallingLeaves } from "./trees/falling_leaves.js?v=45.12";
+import { createWindController } from "./trees/wind.js?v=47.0";
+import { SPECIES_LIST, buildTreeBySpecies } from "./trees/species.js?v=47.0";
+import { createFallingLeaves } from "./trees/falling_leaves.js?v=47.0";
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -183,7 +183,14 @@ addEventListener("keydown", (e) => {
 });
 addEventListener("resize", () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); renderer.setSize(innerWidth, innerHeight); });
 
+// Test hook: freeze the clock and render any wind time (used for frame-exact wind recordings)
+window.__trees = {
+  wind, camera, controls, applyCam, applySun, freeze: false,
+  renderAt(t) { wind.uniforms.uWindTime.value = t; controls.update(); renderer.render(scene, camera); },
+};
+
 function loop(now) {
+  if (window.__trees.freeze) { requestAnimationFrame(loop); return; }
   const dt = Math.min(0.05, (now - prev) / 1000); prev = now; frames++;
   if (now - lastT >= 500) {
     fps = (frames * 1000) / (now - lastT); frames = 0; lastT = now;

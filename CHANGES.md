@@ -1,3 +1,15 @@
+# v47: trees v2 (elastic wind, fuller crowns, proper light) on every map
+
+Changed files in `dist/pune-3d/` (deploy = copy these over the live folder):
+- `index.html` (cache-bust `viewer.js?v=47.0`), `viewer.js` (cache-bust `city_hook.js?v=47.0` only)
+- `trees/wind.js`: every part of a tree is now a damped spring. Trunk, limbs, small branches and twigs each have their own natural frequency and damping. Gusts travel downwind across the map as pushes; the exact spring step response gives the bend, the overshoot when the gust lets go, and the bounce back to rest. Steady turbulence goes through the same springs (gain + phase lag), with a small sideways sway, so crowns move in soft figure-eights instead of a metronome. Branches still rotate round their real joints (no stretching), and shadows use the same shader.
+- `trees/wind.js` (light): sky/ground bounce fill so the shaded side of a crown is green, not black; sunlight through the leaves from behind; a softer glow looking toward the sun. Fades out at night. Bark gets the fill too.
+- `trees/crown.js` (new) + `species.js` / `neem.js`: 40-44 extra leaf clusters per tree (20-22 on the mid LOD) spread over a dome round the branch tips, each wired to its nearest limb, so crowns read as one round volume. Leaf normals follow the crown shape more; less dark inside.
+- `trees/forest.js`: far-tree impostors are now baked at load time from the real mid-detail tree (every leaf quad drawn with its own texture and crown light) into a side-view + top-view atlas. Three cards per far tree (two upright, one flat through the crown), sized from the real tree instead of fixed 10-13 m boxes.
+- `trees_showcase.html`: test hook `window.__trees.renderAt(t)` for frame-exact wind recordings.
+
+All 6 species (neem, peepal, banyan, rain tree, gulmohar, coconut palm) and every `Prop_Tree_*` / `Grounds_Trees*` placement on all 14 maps go through this code, so no map keeps old trees.
+
 # v46: hyper-detailed Shaniwar Wada and Dagdusheth Mandir (procedural, CSP-safe)
 
 Changed files in `dist/pune-3d/` (deploy = copy these over the live folder):

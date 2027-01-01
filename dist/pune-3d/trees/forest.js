@@ -4,98 +4,189 @@
 //   > 150 m   : Cross-billboard impostor silhouette (ultra-cheap gentle sway)
 // Reuses viewer.js's bundled Three.js r160 when embedded — zero extra download!
 
-import { createWindController } from "./wind.js?v=45.12";
-import { buildTreeBySpecies } from "./species.js?v=45.12";
-import { createFallingLeaves } from "./falling_leaves.js?v=45.12";
+import { createWindController, TREE_LIGHT_GLSL } from "./wind.js?v=47.0";
+import { buildTreeBySpecies } from "./species.js?v=47.0";
+import { createFallingLeaves } from "./falling_leaves.js?v=47.0";
 
-// Soft cross-billboard impostor silhouette texture per species
-const _impTex = new Map();
-function getImpostorTexture(THREE, speciesKey) {
-  if (_impTex.has(speciesKey)) return _impTex.get(speciesKey);
-  const cv = document.createElement("canvas"); cv.width = 128; cv.height = 128;
-  const ctx = cv.getContext("2d"); ctx.clearRect(0, 0, 128, 128);
-  const col = {
-    neem:     ["#3a6125", "#5a8632"],
-    peepal:   ["#3e6c28", "#6f9f35"],
-    banyan:   ["#294d20", "#427029"],
-    raintree: ["#2e5624", "#4f7c2d"],
-    gulmohar: ["#3b6826", "#e64a22"],
-    palm:     ["#416826", "#5d8432"],
-  }[speciesKey] || ["#365c24", "#558230"];
-
-  // Trunk
-  ctx.fillStyle = speciesKey === "peepal" ? "#776e60" : "#55473a";
-  ctx.fillRect(speciesKey === "banyan" ? 54 : 60, speciesKey === "palm" ? 34 : 64, speciesKey === "banyan" ? 20 : 8, speciesKey === "palm" ? 94 : 64);
-
-  if (speciesKey === "palm") {
-    ctx.strokeStyle = col[0]; ctx.lineWidth = 5; ctx.lineCap = "round";
-    for (let i = 0; i < 9; i++) {
-      const a = -Math.PI + (i / 8) * Math.PI;
-      ctx.beginPath(); ctx.moveTo(64, 34); ctx.quadraticCurveTo(64 + Math.cos(a) * 34, 14, 64 + Math.cos(a) * 52, 46 + (i % 2) * 14); ctx.stroke();
+// v2 far-tree impostors, baked from the real tree: every leaf quad of the mid-detail tree is
+// drawn into a canvas with its own leaf texture and lit by its crown normal. The atlas holds a
+// side view (left half) and a top view (right half), so far trees match the near trees from
+// the street and from the air. No renderer or download needed.
+const IMP_W = 256;
+function makeShadedVariants(img, levels) {
+  const w = img.width, h = img.height;
+  const src = document.createElement("canvas"); src.width = w; src.height = h;
+  const sctx = src.getContext("2d"); sctx.drawImage(img, 0, 0);
+  const base = sctx.getImageData(0, 0, w, h);
+  return levels.map((lv) => {
+    const cv = document.createElement("canvas"); cv.width = w; cv.height = h;
+    const ctx = cv.getContext("2d");
+    const d = new ImageData(new Uint8ClampedArray(base.data), w, h);
+    for (let i = 0; i < d.data.length; i += 4) {
+      d.data[i] = Math.min(255, d.data[i] * lv);
+      d.data[i + 1] = Math.min(255, d.data[i + 1] * lv * 1.02);
+      d.data[i + 2] = Math.min(255, d.data[i + 2] * lv * 0.96);
     }
-  } else {
-    const blobs = speciesKey === "banyan" || speciesKey === "raintree"
-      ? [[64, 52, 34], [38, 60, 24], [90, 60, 24], [48, 38, 22], [80, 38, 22]]
-      : [[64, 48, 28], [44, 56, 21], [84, 56, 21], [64, 30, 20]];
-    for (const [bx, by, r] of blobs) {
-      const g = ctx.createRadialGradient(bx - 5, by - 6, 4, bx, by, r);
-      g.addColorStop(0, col[1]); g.addColorStop(1, col[0]);
-      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(bx, by, r, 0, Math.PI * 2); ctx.fill();
-    }
-    if (speciesKey === "gulmohar") {
-      ctx.fillStyle = "#ec4820";
-      for (const [fx, fy, fr] of [[48, 42, 8], [76, 38, 9], [64, 28, 7], [88, 52, 6]]) {
-        ctx.beginPath(); ctx.arc(fx, fy, fr, 0, Math.PI * 2); ctx.fill();
-      }
-    }
-  }
-  const tx = new THREE.CanvasTexture(cv); tx.colorSpace = THREE.SRGBColorSpace;
-  _impTex.set(speciesKey, tx); return tx;
+    ctx.putImageData(d, 0, 0);
+    return cv;
+  });
 }
 
-function makeImpostorGeometry(THREE, height = 11, width = 9.5) {
-  const g1 = new THREE.PlaneGeometry(width, height).translate(0, height / 2, 0);
-  const g2 = new THREE.PlaneGeometry(width, height).rotateY(Math.PI / 2).translate(0, height / 2, 0);
-  const pos = new Float32Array(g1.attributes.position.array.length + g2.attributes.position.array.length);
-  pos.set(g1.attributes.position.array, 0); pos.set(g2.attributes.position.array, g1.attributes.position.array.length);
-  const uv = new Float32Array(g1.attributes.uv.array.length + g2.attributes.uv.array.length);
-  uv.set(g1.attributes.uv.array, 0); uv.set(g2.attributes.uv.array, g1.attributes.uv.array.length);
-  const nrm = new Float32Array(pos.length);
-  for (let i = 0; i < nrm.length; i += 3) { nrm[i] = 0; nrm[i + 1] = 0.85; nrm[i + 2] = 0.5; }
-  const idx1 = Array.from(g1.index.array);
-  const off = g1.attributes.position.count;
-  const idx2 = Array.from(g2.index.array, (v) => v + off);
+function bakeImpostor(THREE, proto) {
+  const woodGeo = proto.group.children[0].geometry;
+  const leafGeo = proto.group.children[1].geometry;
+  const leafImg = proto.group.children[1].material.map?.image;
+  const barkImg = proto.group.children[0].material.map?.image;
+  let hw = 1, h = 1;
+  for (const g of [woodGeo, leafGeo]) {
+    const p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      hw = Math.max(hw, Math.abs(p.getX(i)), Math.abs(p.getZ(i)));
+      h = Math.max(h, p.getY(i));
+    }
+  }
+  hw *= 1.04; h *= 1.03;
+  const cv = document.createElement("canvas"); cv.width = IMP_W * 2; cv.height = IMP_W;
+  const ctx = cv.getContext("2d");
+  ctx.clearRect(0, 0, cv.width, cv.height);
+  const L = new THREE.Vector3(0.42, 0.82, 0.38).normalize();
+  const LEVELS = [0.42, 0.56, 0.7, 0.84, 1.0, 1.15];
+  const variants = leafImg ? makeShadedVariants(leafImg, LEVELS) : null;
+  const barkCol = barkImg ? (() => {
+    const c = document.createElement("canvas"); c.width = c.height = 1;
+    const x = c.getContext("2d"); x.drawImage(barkImg, 0, 0, 1, 1);
+    const d = x.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2]];
+  })() : [92, 78, 64];
+
+  // view 0 = side (x right, y up, looking down -z), view 1 = top (x right, -z up, looking down -y)
+  const proj = (view, x, y, z) => view === 0
+    ? [((x + hw) / (2 * hw)) * IMP_W, (1 - y / h) * IMP_W]
+    : [IMP_W + ((x + hw) / (2 * hw)) * IMP_W, ((z + hw) / (2 * hw)) * IMP_W];
+  const depth = (view, x, y, z) => (view === 0 ? z : y);
+
+  for (let view = 0; view < 2; view++) {
+    ctx.save();
+    ctx.beginPath(); ctx.rect(view * IMP_W, 0, IMP_W, IMP_W); ctx.clip();
+    const items = [];
+    // Wood triangles, flat-shaded
+    {
+      const p = woodGeo.attributes.position, n = woodGeo.attributes.normal, ix = woodGeo.index.array;
+      for (let t = 0; t < ix.length; t += 3) {
+        const a = ix[t], b = ix[t + 1], c = ix[t + 2];
+        const dz = (depth(view, p.getX(a), p.getY(a), p.getZ(a)) + depth(view, p.getX(b), p.getY(b), p.getZ(b)) + depth(view, p.getX(c), p.getY(c), p.getZ(c))) / 3;
+        const lit = 0.45 + 0.55 * Math.max(0, n.getX(a) * L.x + n.getY(a) * L.y + n.getZ(a) * L.z);
+        items.push({ dz, wood: true, a, b, c, lit });
+      }
+    }
+    // Leaf quads (two triangles a,b,c / b,d,c)
+    if (variants) {
+      const p = leafGeo.attributes.position, n = leafGeo.attributes.normal, uv = leafGeo.attributes.uv, col = leafGeo.attributes.color;
+      const ix = leafGeo.index.array;
+      for (let t = 0; t + 5 < ix.length; t += 6) {
+        const vs = [ix[t], ix[t + 1], ix[t + 2], ix[t + 4]];
+        let dz = 0, nl = 0, ao = 0;
+        for (const v of vs) {
+          dz += depth(view, p.getX(v), p.getY(v), p.getZ(v));
+          nl += n.getX(v) * L.x + n.getY(v) * L.y + n.getZ(v) * L.z;
+          ao += col ? (col.getX(v) + col.getY(v) + col.getZ(v)) / 3 : 1;
+        }
+        dz /= 4; nl /= 4; ao /= 4;
+        const lit = (0.5 + 0.5 * Math.max(-0.2, nl)) * (0.55 + 0.45 * ao) * 1.35;
+        items.push({ dz, wood: false, vs, lit });
+      }
+    }
+    items.sort((q, r) => q.dz - r.dz);
+    const p = woodGeo.attributes.position;
+    const lp = leafGeo.attributes.position, luv = leafGeo.attributes.uv;
+    for (const it of items) {
+      if (it.wood) {
+        const A = proj(view, p.getX(it.a), p.getY(it.a), p.getZ(it.a));
+        const B = proj(view, p.getX(it.b), p.getY(it.b), p.getZ(it.b));
+        const C = proj(view, p.getX(it.c), p.getY(it.c), p.getZ(it.c));
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.fillStyle = `rgb(${Math.round(barkCol[0] * it.lit)},${Math.round(barkCol[1] * it.lit)},${Math.round(barkCol[2] * it.lit)})`;
+        ctx.beginPath(); ctx.moveTo(A[0], A[1]); ctx.lineTo(B[0], B[1]); ctx.lineTo(C[0], C[1]); ctx.closePath(); ctx.fill();
+        continue;
+      }
+      // Corners by uv: TL = (umin, vmax), TR = (umax, vmax), BL = (umin, vmin)
+      let umin = 9, umax = -9, vmin = 9, vmax = -9;
+      for (const v of it.vs) { const u = luv.getX(v), w = luv.getY(v); umin = Math.min(umin, u); umax = Math.max(umax, u); vmin = Math.min(vmin, w); vmax = Math.max(vmax, w); }
+      const find = (u, w) => it.vs.reduce((best, v) => {
+        const d = Math.abs(luv.getX(v) - u) + Math.abs(luv.getY(v) - w);
+        return d < best[0] ? [d, v] : best;
+      }, [9, it.vs[0]])[1];
+      const tl = find(umin, vmax), tr = find(umax, vmax), bl = find(umin, vmin);
+      const TL = proj(view, lp.getX(tl), lp.getY(tl), lp.getZ(tl));
+      const TR = proj(view, lp.getX(tr), lp.getY(tr), lp.getZ(tr));
+      const BL = proj(view, lp.getX(bl), lp.getY(bl), lp.getZ(bl));
+      const img = variants[Math.max(0, Math.min(LEVELS.length - 1, Math.round((it.lit - 0.42) / 0.146)))];
+      const sx = umin * img.width, sy = (1 - vmax) * img.height;
+      const sw = Math.max(1, (umax - umin) * img.width), sh = Math.max(1, (vmax - vmin) * img.height);
+      ctx.setTransform(TR[0] - TL[0], TR[1] - TL[1], BL[0] - TL[0], BL[1] - TL[1], TL[0], TL[1]);
+      ctx.drawImage(img, sx, sy, sw, sh, 0, 0, 1, 1);
+    }
+    ctx.restore();
+  }
+  const tex = new THREE.CanvasTexture(cv);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  tex.anisotropy = 4;
+  return { tex, hw, h };
+}
+
+function makeImpostorGeometry(THREE, hw, h) {
+  // Two crossed upright cards (side view) + one flat card through the crown (top view)
+  const P = [], N = [], U = [], I = [];
+  const quad = (pts, uvs) => {
+    const o = P.length / 3;
+    for (let i = 0; i < 4; i++) { P.push(...pts[i]); N.push(0, 1, 0); U.push(...uvs[i]); }
+    I.push(o, o + 1, o + 2, o, o + 2, o + 3);
+  };
+  const sideUV = [[0, 0], [0.5, 0], [0.5, 1], [0, 1]];
+  quad([[-hw, 0, 0], [hw, 0, 0], [hw, h, 0], [-hw, h, 0]], sideUV);
+  quad([[0, 0, hw], [0, 0, -hw], [0, h, -hw], [0, h, hw]], sideUV);
+  const yT = h * 0.66;
+  quad([[-hw, yT, hw], [hw, yT, hw], [hw, yT, -hw], [-hw, yT, -hw]], [[0.5, 0], [1, 0], [1, 1], [0.5, 1]]);
   const g = new THREE.BufferGeometry();
-  g.setAttribute("position", new THREE.BufferAttribute(pos, 3));
-  g.setAttribute("uv", new THREE.BufferAttribute(uv, 2));
-  g.setAttribute("normal", new THREE.BufferAttribute(nrm, 3));
-  g.setIndex([...idx1, ...idx2]);
+  g.setAttribute("position", new THREE.Float32BufferAttribute(P, 3));
+  g.setAttribute("normal", new THREE.Float32BufferAttribute(N, 3));
+  g.setAttribute("uv", new THREE.Float32BufferAttribute(U, 2));
+  g.setIndex(I);
+  g.computeBoundingSphere();
   return g;
 }
 
-function makeImpostorMaterial(THREE, wind, speciesKey) {
+function makeImpostorMaterial(THREE, wind, speciesKey, tex, h) {
   const mat = new THREE.MeshStandardMaterial({
-    map: getImpostorTexture(THREE, speciesKey),
-    alphaTest: 0.35,
+    map: tex,
+    alphaTest: 0.42,
     side: THREE.DoubleSide,
-    roughness: 0.88,
+    roughness: 0.9,
   });
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, wind.uniforms);
     shader.vertexShader = shader.vertexShader
-      .replace("#include <common>", `#include <common>\nuniform float uWindTime;\nuniform vec2 uWindDir;\nuniform float uWindStrength;`)
+      .replace("#include <common>", `#include <common>\nuniform float uWindTime;\nuniform vec2 uWindDir;\nuniform float uWindStrength;\nuniform float uWindGust;\nvarying vec3 vTreeWorldPos;`)
       .replace("#include <begin_vertex>", `#include <begin_vertex>
 #ifdef USE_INSTANCING
   vec3 _wo = (modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
 #else
   vec3 _wo = (modelMatrix * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
 #endif
-  float _h = clamp(transformed.y / 11.0, 0.0, 1.0);
-  float _sw = sin(uWindTime * 0.7 + _wo.x * 0.25 + _wo.z * 0.19) * 0.18 * uWindStrength * _h * _h;
+  float _h = clamp(transformed.y / ${h.toFixed(2)}, 0.0, 1.0);
+  float _ph = uWindTime * 0.55 - dot(_wo.xz, uWindDir) * 0.05;
+  float _sw = (uWindStrength * 0.25 + (0.6 * uWindGust + 0.15) * sin(_ph + _wo.x * 0.21) * uWindStrength) * 0.55 * _h * _h;
   transformed.x += uWindDir.x * _sw;
-  transformed.z += uWindDir.y * _sw;`);
+  transformed.z += uWindDir.y * _sw;
+#ifdef USE_INSTANCING
+  vTreeWorldPos = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz;
+#else
+  vTreeWorldPos = (modelMatrix * vec4(transformed, 1.0)).xyz;
+#endif`);
+    shader.fragmentShader = shader.fragmentShader
+      .replace("#include <common>", `#include <common>\nuniform vec3 uSunDir;\nuniform vec3 uSunColor;\nvarying vec3 vTreeWorldPos;\n${TREE_LIGHT_GLSL}`)
+      .replace("#include <dithering_fragment>", `gl_FragColor.rgb += treeExtraLight(diffuseColor.rgb, normal, vTreeWorldPos, 0.85, 0.0) * 1.4;\n#include <dithering_fragment>`);
   };
-  mat.customProgramCacheKey = () => `wada-imp-${speciesKey}`;
+  mat.customProgramCacheKey = () => `wada-imp2-${speciesKey}`;
   return mat;
 }
 
@@ -131,8 +222,9 @@ export function createCityForest(THREE, scene, placements, options = {}) {
 
     const midWoodGeo = midProto.group.children[0].geometry;
     const midLeafGeo = midProto.group.children[1].geometry;
-    const impGeo = makeImpostorGeometry(THREE, sp === "palm" ? 13 : 11.5, sp === "banyan" || sp === "raintree" ? 13.5 : 10.0);
-    const impMat = makeImpostorMaterial(THREE, wind, sp);
+    const imp = bakeImpostor(THREE, midProto);
+    const impGeo = makeImpostorGeometry(THREE, imp.hw, imp.h);
+    const impMat = makeImpostorMaterial(THREE, wind, sp, imp.tex, imp.h);
 
     const maxN = items.length;
     const mkInst = (geo, mat, depth, cast) => {

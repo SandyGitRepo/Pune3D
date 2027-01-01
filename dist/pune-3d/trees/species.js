@@ -1,7 +1,8 @@
 // All 6 Pune tree species — 100% procedural bark, alpha-cut leaves, flowers & fronds.
 // Zero external downloads. Reuses shared hierarchical Rodrigues wind shader (wind.js).
-import { patchTreeMaterial } from "./wind.js?v=45.12";
-import { buildNeemTree } from "./neem.js?v=45.12";
+import { patchTreeMaterial } from "./wind.js?v=47.0";
+import { buildNeemTree } from "./neem.js?v=47.0";
+import { addCrownFill } from "./crown.js?v=47.0";
 
 function mulberry32(seed) {
   let a = seed >>> 0;
@@ -316,8 +317,8 @@ function makeBuilder() {
         const py = hub.y + dir.y * az + side.y * ax + norm.y * dr;
         const pz = hub.z + dir.z * az + side.z * ax + norm.z * dr;
         const cn = new THREE.Vector3(px - canopyCenter.x, (py - canopyCenter.y) * 1.15 + 1.2, pz - canopyCenter.z).normalize();
-        cn.lerp(norm, 0.22).normalize();
-        const ao = 0.58 + 0.42 * Math.min(1, 0.35 + edgeWeight * 0.65 + v * 0.24);
+        cn.lerp(norm, 0.14).normalize();
+        const ao = 0.66 + 0.34 * Math.min(1, 0.35 + edgeWeight * 0.65 + v * 0.24);
         row.push(pushV(px, py, pz, cn.x, cn.y, cn.z, u, v,
           tint.r * ao, tint.g * ao, tint.b * ao, p1, p2, 4, 0.6 + 0.4 * v, ph, 0.25 + 0.75 * Math.max(edgeWeight, v * 0.8)));
       }
@@ -407,6 +408,7 @@ function buildBroadleaf(THREE, wind, speciesKey, variant = 0, lod = "high") {
   const ZERO = new THREE.Vector3(0, 0, 0);
   const wood = makeBuilder(), leaves = makeBuilder();
   const leafSpots = [];
+  const crownSpots = [];
 
   const isMid = lod === "mid";
   const height = c.height + (variant - 1) * 0.9 + (rng() - 0.5) * 0.9;
@@ -512,9 +514,18 @@ function buildBroadleaf(THREE, wind, speciesKey, variant = 0, lod = "high") {
           });
         }
         leafSpots.push(tEnd.clone());
+        crownSpots.push({ p: tEnd.clone(), p1, ph: ph + tw * 0.7 });
       }
     }
   }
+
+  addCrownFill(THREE, leaves, crownSpots, rng, {
+    count: isMid ? 22 : 44,
+    cardSize: c.cardSize * (isMid ? 1.45 : 1.0),
+    domeBias: speciesKey === "raintree" || speciesKey === "banyan" ? 0.15 : 0.35,
+    shell: speciesKey === "raintree" ? 0.82 : 0.72,
+    tintFn: (t, r) => t.setRGB(0.94 + r() * 0.12, 0.98 + r() * 0.10, 0.88 + r() * 0.10),
+  });
 
   const woodGeo = wood.finish(THREE), leafGeo = leaves.finish(THREE);
   const barkTex = getBarkTextures(THREE, speciesKey), leafTex = getLeafTexture(THREE, speciesKey);
