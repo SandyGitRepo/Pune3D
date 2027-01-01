@@ -152,6 +152,10 @@ GREEN = lambda t: t.get("leisure") in ("park", "garden", "pitch", "golf_course",
     t.get("natural") in ("wood", "scrub", "grassland", "heath")
 green_polys = [(p.difference(water_union), t) for p, t in clipped(polys_where(GREEN))]
 green_polys = [(g, t) for p, t in green_polys for g in (p.geoms if hasattr(p, "geoms") else [p]) if isinstance(g, Polygon) and g.area > 30]
+LAWN_OPEN = []
+for wid in P.get("lawn_from_ways", []):  # e.g. a race-course infield: the closed track way, shrunk, as open lawn
+    xy = way_xy(WY[int(wid)][0]) if int(wid) in WY else []
+    if len(xy) > 3: green_polys.append((Polygon(xy).buffer(-12), {"leisure": "pitch"})); LAWN_OPEN.append(Polygon(xy).buffer(-12))
 
 bld_polys = [(p, t) for p, t in polys_where(lambda t: "building" in t and t.get("building") not in ("no", "roof", "construction"))
              if AREA.contains(p.centroid) and 8 < p.area < 60000]
@@ -215,6 +219,8 @@ def gh(x, z):
     return (H[j, i] * (1 - a) + H[j, i + 1] * a) * (1 - b) + (H[j + 1, i] * (1 - a) + H[j + 1, i + 1] * a) * b
 if P.get("pond_level") is not None and P.get("extra_water"):  # hand-drawn ponds come last in water_levels
     meta["water_levels"][-len(P["extra_water"]):] = [P["pond_level"]] * len(P["extra_water"]); json.dump(meta, open(tp + ".json", "w"))
+if P.get("valley_water") is not None:  # terrain_ground.js paints the river-valley soil up to 16 m above meta.water
+    meta["water"] = P["valley_water"]; json.dump(meta, open(tp + ".json", "w"))
 WLEV = meta.get("water_levels") or []
 mapj["terrain"] = {"x0": X0, "z0": Z0, "cell": CELL, "nx": NX, "nz": NZ, "h": [round(float(v), 2) for v in H.ravel()]}
 
@@ -313,6 +319,22 @@ for nds, w, ty, fp, t in road_ways:
         else:
             ribbon(roads_mesh, mat, pts, w, None, asph)
 
+# sports tracks (leisure=track ways): race-course turf, dirt and running tracks as ribbons on the ground
+track_mesh = Mesh()
+for wid, (nds, t) in WY.items():
+    if t.get("leisure") != "track" or t.get("area") == "yes": continue
+    xy = way_xy(nds)
+    if len(xy) < 2: continue
+    ls = LineString(xy).intersection(AREA)
+    for part in (ls.geoms if hasattr(ls, "geoms") else [ls]):
+        if not isinstance(part, LineString) or part.length < 2: continue
+        pts = np.array(part.segmentize(6.0).coords)
+        surf = t.get("surface", "grass" if t.get("sport") == "horse_racing" else "tartan")
+        w = float(t["width"]) if t.get("width", "").replace(".", "").isdigit() else (18 if t.get("sport") == "horse_racing" else 7)
+        if surf == "grass": ribbon(track_mesh, "City_Grass", pts, w, None, [118 / 255, 150 / 255, 80 / 255, 110 / 255])
+        elif surf in ("dirt", "sand", "ground", "earth"): ribbon(track_mesh, "City_Paving", pts, w, None, [150 / 255, 112 / 255, 78 / 255, 160 / 255])
+        else: ribbon(track_mesh, "City_Paving", pts, w, None, [168 / 255, 74 / 255, 56 / 255, 170 / 255])
+
 green_mesh = Mesh()
 LAWN = lambda t: t.get("leisure") in ("park", "garden", "pitch", "golf_course", "recreation_ground") or t.get("landuse") in ("grass", "village_green", "recreation_ground", "cemetery")
 for p, t in green_polys:
@@ -385,10 +407,10 @@ for pts, ys, w in bridge_segments:
         g = float(gh(x, z)) - 3
         if y - g > 2: boxm(deck_mesh, "City_BridgeDeck", x, (y + g) / 2, z, 1.6, y - g, w * 0.8, lin(0x77716a) + [1], math.atan2(pts[k][1] - pts[k - 1][1], pts[k][0] - pts[k - 1][0]))
 for k in list(roads_mesh.parts): pass
-gnodes = cams + [{"name": "City_Green", "mesh": green_mesh}, {"name": "City_Roads", "mesh": roads_mesh},
+gnodes = cams + [{"name": "City_Green", "mesh": green_mesh}, {"name": "City_Tracks", "mesh": track_mesh}, {"name": "City_Roads", "mesh": roads_mesh},
                  {"name": "City_StreetLights", "mesh": lights}, {"name": "City_Water", "mesh": water_mesh}, {"name": "Ground", "mesh": ground}]
 # the bridge decks join City_Roads' node family for the road material treatment
-gnodes.insert(len(cams) + 2, {"name": "City_Roads_Bridges", "mesh": deck_mesh})
+gnodes.insert(len(cams) + 3, {"name": "City_Roads_Bridges", "mesh": deck_mesh})
 write_glb(f"{dist}/{place}/wada_ground.glb.txt", gnodes, MATS)
 
 # ---------------------------------------------------------------- buildings
@@ -493,6 +515,7 @@ bld_union = unary_union([p.buffer(1.5) for p, _ in bld_records]) if bld_records 
 road_buf = unary_union([LineString([(r[0], r[1]), (r[2], r[3])]).buffer(r[4] / 2 + 1.2) for r in roads]) if roads else Polygon()
 blocked = unary_union([bld_union, road_buf, water_union.buffer(1.5)])
 for (cx, cz, r) in P.get("clear", []) + P.get("no_trees", []): blocked = blocked.union(Point(cx, cz).buffer(r))
+for lp in LAWN_OPEN: blocked = blocked.union(lp)
 from shapely.prepared import prep
 blocked_p = prep(blocked)
 trees = []

@@ -3,6 +3,23 @@ cams: eye/target [x, height above ground, z] (rel=True). clear: [x, z, r] circle
 dropped because an HD landmark is built there in the browser."""
 
 PLACES = {
+    "empress": {
+        "lat": 18.5125, "lon": 73.8963, "half": 900,
+        "en": "Empress Garden and the Race Course", "old": "EmpressGarden",
+        "landmarks": [{"name": "Empress Garden", "x": 162.0, "z": -111.0}, {"name": "Pune Race Course", "x": -344.0, "z": 91.0}],
+        "clear": [[-657, -43, 40]],
+        "no_trees": [],
+        "cams": [
+            {"name": "Cam_Aerial", "eye": [700, 450, -700], "target": [-250, 0, 150]},
+            {"name": "Cam_Empress", "eye": [120, 1.7, -60], "target": [190, 4, -140]},
+            {"name": "Cam_RaceCourse", "eye": [-575, 4, -150], "target": [-615, 1, 250]},
+            {"name": "Cam_Grandstand", "eye": [-560, 6, -20], "target": [-657, 6, -43]},
+        ],
+        "palette": [0xe9dfc6, 0xf1ece0, 0xdcc9a3, 0xcfd6d8, 0xe6c9a8, 0xf3e6bd, 0xd4cbbb],
+        "avenue": 0.8, "open_trees": 500, "palms": 0.04, "people": 220, "leash": 420, "max_trees": 3200,
+        "tree_density": {"park": 85, "garden": 110}, "lawn_from_ways": [1118219639], "valley_water": -22,
+        "boards": [], "mr": "एम्प्रेस गार्डन व रेसकोर्स", "blurb": "", "start": "empress", "views": [], "stops": [],
+    },
     "khadakwasla": {
         "lat": 18.44196, "lon": 73.76765, "half": 900,
         "en": "Khadakwasla Dam", "old": "KhadakwaslaDam",
