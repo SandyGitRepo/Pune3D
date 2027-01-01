@@ -11,6 +11,20 @@ import { buildSarasbaugTemple } from "./sarasbaug_temple.js?v=48.2";
 import { buildPuneStation } from "./pune_station.js?v=49.0";
 import { buildSassoon, buildLalDeool, councilHallBuilder, buildCOEP, buildFergusson, buildStMarys } from "./colonial_buildings.js?v=49.0";
 
+import { buildWarMemorial, buildOmkareshwar, buildPataleshwar, buildUniversity } from "./more_landmarks.js?v=49.0";
+
+// a landmark built in its own local frame and placed at (x, z, rot); clips the old model inside a hw x hd rect
+function placedEntry(name, fn, old, x, z, rot, hw, hd, foot = null) {
+  let gy = null;
+  const c = Math.cos(rot), s = Math.sin(rot);
+  return {
+    name, old, build: fn,
+    clip: (wx, wz, wy) => { const dx = wx - x, dz = wz - z, lx = dx * c - dz * s, lz = dx * s + dz * c; return Math.abs(lx) < hw && Math.abs(lz) < hd && wy > (gy ?? -1e9) + 0.3; },
+    footprint: () => { const p = [], fw = foot ? foot[0] : hw, fd = foot ? foot[1] : hd; for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) { const lx = (i * fw) / 2, lz = (j * fd) / 2; p.push([x + lx * c + lz * s, z - lx * s + lz * c]); } return p; },
+    place: (g, y) => { gy = y; g.position.set(x, y, z); g.rotation.y = rot; },
+  };
+}
+
 // a kit-built building: clips the old model only inside the new parts' footprints (+ margin), above the ground
 function kitEntry(name, fn, old, margin = 1.2) {
   let foot = [], gy = null;
@@ -32,6 +46,7 @@ function kitEntry(name, fn, old, margin = 1.2) {
     place: (g, y) => { gy = y; g.position.y = y; },
   };
 }
+import { NEW_PLACES } from "./new_places.js?v=50.0";
 
 // region(x, z) -> true where old triangles are replaced. Centroid test, in world coordinates of the place.
 const rect = (x0, z0, x1, z1) => (x, z) => x > x0 && x < x1 && z > z0 && z < z1;
@@ -63,9 +78,18 @@ const PLACES = {
   camp: [
     kitEntry("St Mary's Church", buildStMarys, /^Old_StMarys/),
     kitEntry("Council Hall", councilHallBuilder(-1182, -948), /^Old_CouncilHall/, 12),
+    placedEntry("National War Memorial", buildWarMemorial, /^Old_WarMemorial/, 470.5, -832, 0, 23, 27, [16, 16]),
   ],
-  coep: [kitEntry("COEP main building", buildCOEP, /^Old_COEP/, 14)],
-  deccan: [kitEntry("Fergusson College", buildFergusson, /^Old_Fergusson/, 5)],
+  coep: [
+    kitEntry("COEP main building", buildCOEP, /^Old_COEP/, 14),
+    placedEntry("Pataleshwar caves", buildPataleshwar, /^Old_Pataleshwar/, -574.5, 318.5, 0, 24, 19, [14, 10]),
+  ],
+  deccan: [
+    kitEntry("Fergusson College", buildFergusson, /^Old_Fergusson/, 5),
+    placedEntry("Omkareshwar temple", buildOmkareshwar, /^Old_Omkareshwar/, 295.5, 6, 0, 37, 16, [8, 8]),
+    placedEntry("Pataleshwar caves", buildPataleshwar, /^Old_Pataleshwar/, 404, -787.5, 0, 24, 19, [14, 10]),
+  ],
+  university: [kitEntry("University main building", buildUniversity, /^Old_University/, 4)],
   agakhan: [{
     name: "Aga Khan Palace",
     build: buildAgaKhanPalace,
@@ -120,6 +144,8 @@ const PLACES = {
     place: () => {},
   }],
 };
+
+Object.assign(PLACES, NEW_PLACES);
 
 export function initPlaceLandmarks(T, { scene, camera, controls, renderer, getNight, place }) {
   const list = PLACES[place];

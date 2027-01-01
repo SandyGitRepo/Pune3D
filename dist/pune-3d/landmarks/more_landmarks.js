@@ -1,0 +1,242 @@
+// More Pune landmarks (v49), from the Street View / photo notes of 2025-26:
+//  - National War Memorial, Camp: red granite shaft ~20 m splitting at the top into two blades, stepped square
+//    plinth, black plaque, bronze flame bowl, a row of flag masts, a grey granite plaza ringed by battlemented red
+//    sandstone walls with small chhatri turrets on the piers, potted palms.
+//  - Omkareshwar temple, Deccan (1740s): a paved court ringed by a one-storey cloister (grey-white walls, red doors,
+//    red and orange frieze with white scalloped trim); a small dark basalt sanctum with a red upper band and a bulbous
+//    ribbed golden dome with kalash and red parapet; a tall grey multi-tier shikhara with a red top; fire altar.
+//  - Pataleshwar caves (8th c.): a court cut 4-5 m into basalt with rock steps; the round Nandi mandapa, a disc-shaped
+//    rock canopy ~8 m across on 16 square pillars with bracket capitals on a round stepped plinth; a cave verandah of
+//    square pillars behind; chisel-marked walls, banyans on the rim. (The court is built up as a rock rim because the
+//    map ground cannot be dug.)
+//  - Savitribai Phule Pune University main building (1864-71): Italian Gothic, warm grey-brown ashlar with buff
+//    dressings, central square tower with an octagonal top stage, pyramidal cap and spire, hipped red-tile corner
+//    pavilions, ground-floor arcade of round arches on paired columns, round-headed upper windows.
+import { Builder, Geo, M4, createMaterials, pointedArch } from "./heritage_kit.js?v=46.0";
+import { shikhara, balustrade, hipRoofGeo, chhatriKiosk } from "./temple_kit.js?v=47.0";
+import { createGothic } from "./gothic_kit.js?v=49.0";
+
+const { T: Tr, RY, RX, RZ, S } = M4;
+const PI = Math.PI;
+const tint = (mats, base, col, key) => { const m = mats.get(base).clone(); m.color.setHex(col); mats.register(key, m); return key; };
+const flagTex = (T, draw) => { const c = document.createElement("canvas"); c.width = 192; c.height = 128; draw(c.getContext("2d"), 192, 128); const t = new T.CanvasTexture(c); t.colorSpace = T.SRGBColorSpace; return t; };
+function indiaFlag(ctx, w, h) {
+  ctx.fillStyle = "#ff9933"; ctx.fillRect(0, 0, w, h / 3); ctx.fillStyle = "#ffffff"; ctx.fillRect(0, h / 3, w, h / 3); ctx.fillStyle = "#138808"; ctx.fillRect(0, (2 * h) / 3, w, h / 3);
+  ctx.strokeStyle = "#000080"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(w / 2, h / 2, h / 7, 0, 2 * PI); ctx.stroke();
+  for (let k = 0; k < 24; k++) { const a = (k / 24) * 2 * PI; ctx.beginPath(); ctx.moveTo(w / 2, h / 2); ctx.lineTo(w / 2 + Math.cos(a) * h / 7, h / 2 + Math.sin(a) * h / 7); ctx.stroke(); }
+}
+const SERVICE = [["#e8232a", "#0b2a6f", "#63b8e8"], ["#0b2a6f", "#ffffff", "#0b2a6f"], ["#63b8e8", "#0b2a6f", "#63b8e8"]];
+function serviceFlag(i) { return (ctx, w, h) => { const c = SERVICE[i % 3]; for (let k = 0; k < 3; k++) { ctx.fillStyle = c[k]; ctx.fillRect(0, (k * h) / 3, w, h / 3); } ctx.fillStyle = "#f2c21b"; ctx.beginPath(); ctx.arc(w * 0.3, h / 2, h * 0.16, 0, 2 * PI); ctx.fill(); }; }
+// a cloth flag: a slightly waved quad strip
+function flagGeo(w, h) {
+  const g = { p: [], n: [], u: [], i: [] }, n = 8;
+  for (let k = 0; k <= n; k++) { const x = (k / n) * w, z = Math.sin(k * 0.9) * 0.12 * (k / n); g.p.push(x, 0, z, x, h, z); g.n.push(0, 0, 1, 0, 0, 1); g.u.push(k / n, 0, k / n, 1); }
+  for (let k = 0; k < n; k++) { const a = k * 2; g.i.push(a, a + 2, a + 3, a, a + 3, a + 1); }
+  return g;
+}
+
+// ===================================================================== National War Memorial (camp)
+export function buildWarMemorial(T, { quality = 1 } = {}) {
+  const mats = createMaterials(T, { quality }), hi = quality >= 1, b = new Builder();
+  const granite = new T.MeshStandardMaterial({ color: 0x8e3a33, roughness: 0.32, metalness: 0.05 }); mats.register("wmGranite", granite);
+  const grey = tint(mats, "paleStone", 0xb8b4ae, "wmGrey"), sand = tint(mats, "paleStone", 0xd08a62, "wmSand");
+  mats.register("wmPlaque", new T.MeshStandardMaterial({ color: 0x101012, roughness: 0.15, metalness: 0.3 }));
+  const flags = [indiaFlag, serviceFlag(0), serviceFlag(1), serviceFlag(2)].map((d, i) => { const t = flagTex(T, d); return mats.register("wmFlag" + i, new T.MeshStandardMaterial({ map: t, roughness: 0.8, side: T.DoubleSide })); });
+  const R = 19;
+  // plaza: a round grey granite floor with a darker radial pattern
+  b.add(grey, Geo.lathe([[0.001, 0], [R, 0], [R, 0.25], [0.001, 0.25]], hi ? 64 : 32));
+  for (let k = 0; k < 16; k++) b.box("basalt", 0.25, 0.02, R - 4, Tr(0, 0.25, 0), RY((k / 16) * 2 * PI), Tr(0, 0, (R - 4) / 2 + 3));
+  b.add("basalt", Geo.lathe([[R - 2.2, 0.25], [R - 1.8, 0.25], [R - 1.8, 0.27], [R - 2.2, 0.27]], hi ? 64 : 32));
+  // ring wall: red sandstone, battlemented, with chhatri turrets on the piers and a gate opening to the south (+z)
+  const segs = 24;
+  for (let k = 0; k < segs; k++) {
+    const a0 = (k / segs) * 2 * PI, a1 = ((k + 1) / segs) * 2 * PI;
+    const am = (a0 + a1) / 2, len = 2 * R * Math.sin(PI / segs);
+    const gate = Math.abs(Math.sin(am)) < 0.2 && Math.cos(am) > 0;
+    b.with([RY(am), Tr(0, 0, R)], () => {
+      if (!gate) {
+        b.box(sand, len, 1.5, 0.6, Tr(0, 0.25, 0));
+        for (let m = 0; m < 3; m++) b.box(sand, len / 6, 0.45, 0.6, Tr(-len / 2 + (m * 2 + 0.5) * (len / 6), 1.75, 0));
+        b.box(sand, len + 0.1, 0.12, 0.75, Tr(0, 1.75, 0));
+      }
+    });
+    b.with([RY(a0), Tr(0, 0, R)], () => {
+      b.box(sand, 1.1, 2.4, 1.1, Tr(0, 0.25, 0));
+      if (hi || k % 2 === 0) chhatriKiosk(b, { key: sand, domeKey: sand, goldKey: "gold", y: 2.65, size: 1.0, h: 1.0, hi });
+    });
+  }
+  // the memorial: stepped plinth, black plaque, tapering granite shaft splitting into two blades
+  b.with([Tr(0, 0.25, -3)], () => {
+    for (const [s, h] of [[9, 0.4], [7.6, 0.4], [6.2, 0.4], [4.8, 0.9]]) { b.box(grey, s, h, s); b.push(Tr(0, h, 0)); }
+    for (let k = 0; k < 4; k++) b.pop();
+    const y0 = 2.1;
+    b.add("wmPlaque", Geo.panel(2.4, 1.1), Tr(0, 0.9, 2.42));
+    // shaft: a tapered square prism in two halves with a slot opening in the top third
+    const H = 20;
+    for (const s of [-1, 1]) {
+      const rings = [];
+      const prof = [[0, 1.2, 1.2], [H * 0.62, 0.78, 0.9], [H, 0.02, 0.42]];
+      for (const [y, hw, hd] of prof) {
+        const x0 = s > 0 ? (y > H * 0.6 ? 0.18 : 0) : -hw, x1 = s > 0 ? hw : (y > H * 0.6 ? -0.18 : 0);
+        rings.push([[x0, y, hd], [x1, y, hd], [x1, y, -hd], [x0, y, -hd]]);
+      }
+      // blades: outer edge leans in to a point, the inner edge stays vertical
+      rings[2] = s > 0 ? [[0.18, H, 0.4], [0.5, H, 0.4], [0.5, H, -0.4], [0.18, H, -0.4]] : [[-0.5, H, 0.4], [-0.18, H, 0.4], [-0.18, H, -0.4], [-0.5, H, -0.4]];
+      b.add("wmGranite", Geo.loft(rings, { smooth: false, capStart: false, capEnd: true }), Tr(0, y0, 0));
+      b.add("wmGranite", Geo.lathe([[0.001, 0], [0.42, 0], [0.001, 1.6]], 4, { phase: PI / 4 }), Tr(s * 0.34, y0 + H, 0), S(0.5, 1, 1));
+    }
+    // emblem: a gilt ring and crossed swords on the front face
+    b.add("gold", Geo.lathe([[0.42, -0.04], [0.52, 0], [0.52, 0.06], [0.42, 0.1]], 24), Tr(0, y0 + 5, 1.05), RX(PI / 2));
+    for (const s of [-1, 1]) b.box("gold", 0.06, 1.3, 0.05, Tr(0, y0 + 4.4, 1.1), RZ(s * 0.6));
+  });
+  // bronze flame bowl on a pedestal in front
+  b.with([Tr(0, 0.25, 5)], () => {
+    b.box(grey, 1.2, 0.9, 1.2);
+    b.add("bronze", Geo.lathe([[0.001, 0], [0.3, 0.05], [0.75, 0.45], [0.8, 0.55], [0.001, 0.5]], 20), Tr(0, 0.9, 0));
+    const flame = new T.MeshStandardMaterial({ color: 0xffa030, emissive: 0xff7a10, emissiveIntensity: 1.6, transparent: true, opacity: 0.9 }); mats.register("wmFlame", flame);
+    b.add("wmFlame", Geo.lathe([[0.45, 0], [0.32, 0.4], [0.12, 0.9], [0.001, 1.3]], 10), Tr(0, 1.35, 0));
+  });
+  // row of flag masts behind the memorial
+  for (let k = 0; k < 7; k++) {
+    const x = (k - 3) * 2.6, h = k === 3 ? 14 : 10;
+    b.add("spike", Geo.lathe([[0.09, 0], [0.05, h], [0.001, h + 0.2]], 8), Tr(x, 0.25, -11));
+    b.add("wmFlag" + (k === 3 ? 0 : 1 + (k % 3)), flagGeo(k === 3 ? 3 : 2, k === 3 ? 2 : 1.35), Tr(x + 0.08, 0.25 + h - (k === 3 ? 2.1 : 1.45), -11));
+  }
+  // potted palms on the ring
+  for (let k = 0; k < 12; k++) {
+    const a = (k / 12) * 2 * PI + 0.13; if (Math.cos(a) > 0.9) continue;
+    b.with([Tr(Math.sin(a) * (R - 3), 0.25, Math.cos(a) * (R - 3))], () => {
+      b.add("terracotta" in {} ? "brick" : "brick", Geo.lathe([[0.3, 0], [0.45, 0.7], [0.001, 0.7]], 10));
+      b.add("teak", Geo.tube([[0, 0.6, 0], [0.05, 2.2, 0.03]], 0.08, 5));
+      for (let f = 0; f < 8; f++) b.add("leaf", Geo.tube([[0, 2.2, 0], [Math.cos(f) * 0.6, 2.5, Math.sin(f) * 0.6], [Math.cos(f) * 1.1, 2.1, Math.sin(f) * 1.1]], 0.07, 3));
+    });
+  }
+  return { group: b.build(T, (k) => mats.get(k), "HD_WarMemorial"), mats, tris: b.tris, foot: [[0, 0, 0, R + 1, R + 1]] };
+}
+
+// ===================================================================== Omkareshwar temple (deccan)
+export function buildOmkareshwar(T, { quality = 1 } = {}) {
+  const mats = createMaterials(T, { quality }), hi = quality >= 1, b = new Builder();
+  const lime = tint(mats, "plaster", 0xe8e4dc, "omLime"), red = tint(mats, "templeStone", 0xb8402a, "omRed"), grey = tint(mats, "templeStone", 0x9c9890, "omGrey");
+  mats.register("omDoor", new T.MeshStandardMaterial({ color: 0x9c1f16, roughness: 0.6 }));
+  mats.register("omOrange", new T.MeshStandardMaterial({ color: 0xe8772a, roughness: 0.7 }));
+  // court (local: x along the court, door of the sanctum facing +x (east, toward the river ghats))
+  const CX = 34, CZ = 13;
+  b.add("marbleFloor" in {} ? "paleStone" : "paleStone", Geo.box(CX * 2, 0.15, CZ * 2), Tr(0, 0, 0));
+  // cloister: one storey of cells with red doors, frieze of red/orange with white scallops, flat roof with parapet
+  const cloister = (len, d) => {
+    const n = Math.max(2, Math.round(len / 3.2)), bw = len / n;
+    b.box(lime, len, 3.4, d, Tr(len / 2, 0, -d / 2));
+    for (let k = 0; k < n; k++) {
+      const x = (k + 0.5) * bw;
+      b.box("omDoor", 1.1, 2.1, 0.08, Tr(x, 0.2, 0.02));
+      b.box(lime, 1.4, 0.18, 0.15, Tr(x, 2.3, 0.05));
+      if (hi) for (let s = 0; s < 5; s++) b.add(lime, Geo.lathe([[0.001, 0], [0.13, 0], [0.001, 0.001]], 8, { arc: PI }), Tr(x - bw / 2 + (s + 0.5) * (bw / 5), 2.98, 0.13), RX(PI / 2), RZ(PI));
+    }
+    b.box("omRed", len, 0.28, 0.12, Tr(len / 2, 3.0, 0.06));
+    b.box("omOrange", len, 0.18, 0.12, Tr(len / 2, 2.82, 0.06));
+    b.box(lime, len + 0.3, 0.2, d + 0.4, Tr(len / 2, 3.4, -d / 2));
+    b.box("omRed", len, 0.6, 0.25, Tr(len / 2, 3.6, 0.05));
+  };
+  for (const [x, z, r, len] of [[-CX, CZ, 0, CX * 2], [CX, -CZ, PI, CX * 2], [CX, CZ, PI / 2, CZ * 2], [-CX, -CZ, -PI / 2, CZ * 2]])
+    b.with([Tr(x, 0.15, z), RY(r)], () => cloister(len, 3.2));
+  // sanctum with dome, and the shikhara on the hall behind
+  b.with([Tr(0, 0.15, 0)], () => {
+    for (const [s, h] of [[10, 0.5], [9.2, 0.35]]) { b.box("basalt", s, h, s); b.push(Tr(0, h, 0)); }
+    b.pop(); b.pop();
+    const y = 0.85;
+    b.box("basaltRough", 7, 5.2, 7, Tr(0, y, 0));
+    b.box("omRed", 7.3, 0.9, 7.3, Tr(0, y + 5.2, 0));
+    for (let f = 0; f < 4; f++) b.with([RY((f * PI) / 2)], () => {
+      b.box("basalt", 1.8, 3, 0.2, Tr(0, y + 0.5, 3.55));
+      b.box("dark", 1.2, 2.5, 0.05, Tr(0, y + 0.6, 3.66));
+      // red parapet with little merlons
+      for (let m = -3; m <= 3; m++) b.box("omRed", 0.55, 0.55, 0.3, Tr(m, y + 6.1, 3.5));
+    });
+    // bulbous ribbed golden dome with kalash
+    const rib = [], n = hi ? 48 : 24;
+    const prof = [[2.4, 0], [2.9, 0.9], [2.9, 1.8], [2.3, 2.9], [1.2, 3.7], [0.35, 4.1], [0.001, 4.2]];
+    b.add("goldSmooth", Geo.lathe(prof, n), Tr(0, y + 6.1, 0));
+    if (hi) for (let k = 0; k < 16; k++) { const a = (k / 16) * 2 * PI; b.add("gold", Geo.tube(prof.slice(0, 6).map(([r, h]) => [Math.cos(a) * (r + 0.04), h, Math.sin(a) * (r + 0.04)]), 0.06, 4), Tr(0, y + 6.1, 0)); }
+    b.add("goldSmooth", Geo.lathe([[0.001, 0], [0.35, 0.1], [0.5, 0.5], [0.2, 0.9], [0.3, 1.1], [0.001, 1.6]], 14), Tr(0, y + 10.3, 0));
+    void rib;
+    // the grey multi-tier shikhara behind (west), red top
+    b.with([Tr(-8.5, y, 0)], () => {
+      b.box(grey, 8, 6, 8);
+      b.with([Tr(0, 6, 0)], () => shikhara(b, { key: "omGrey", gold: "goldSmooth", a: 3.6, H: 14, levels: 9, hi, kalashScale: 2.2 }));
+      b.box("omRed", 3.2, 2.6, 3.2, Tr(0, 6 + 12.2, 0));
+    });
+    // fire altar in front
+    b.with([Tr(7, 0, 0)], () => { b.box("basalt", 1.4, 0.6, 1.4); b.add("dark", Geo.box(0.9, 0.1, 0.9), Tr(0, 0.6, 0)); });
+    // deepmala (lamp tower) in front of the sanctum
+    b.with([Tr(11, 0, 4)], () => { b.add("basalt", Geo.lathe([[0.9, 0], [0.5, 7], [0.2, 7.6], [0.001, 7.8]], 12)); for (let r = 0; r < 9; r++) for (let k = 0; k < 8; k++) b.box("basalt", 0.15, 0.1, 0.35, Tr(0, 0.6 + r * 0.75, 0), RY((k / 8) * 2 * PI + r * 0.3), Tr(0, 0, 0.85 - r * 0.045)); });
+  });
+  return { group: b.build(T, (k) => mats.get(k), "HD_Omkareshwar"), mats, tris: b.tris };
+}
+
+// ===================================================================== Pataleshwar caves (deccan and coep maps)
+export function buildPataleshwar(T, { quality = 1 } = {}) {
+  const mats = createMaterials(T, { quality }), hi = quality >= 1, b = new Builder();
+  const rock = tint(mats, "basaltRough", 0x8a7f74, "ptRock");
+  const RW = 17, RD = 13, H = 4.6;   // court half-size and the rim height
+  // court floor (dressed rock) and the rim: chisel-marked walls, thicker on the cave (west, -x) side
+  b.box("basalt", RW * 2, 0.15, RD * 2);
+  for (const [x, z, w, d] of [[0, -RD - 2, RW * 2 + 8, 4], [0, RD + 2, RW * 2 + 8, 4], [RW + 2, 0, 4, RD * 2], [-RW - 5, 0, 10, RD * 2]]) {
+    b.box("ptRock", w, H, d, Tr(x, 0, z));
+    if (hi) for (let y = 0.4; y < H; y += 0.55) b.box("basaltRough", w + 0.02, 0.05, d + 0.02, Tr(x, y, z)); // chisel bands
+  }
+  // rock steps down into the court on the east side
+  for (let k = 0; k < 9; k++) b.box("ptRock", 4, H - k * (H / 9), 0.5, Tr(RW + 2, 0, -RD + 2 + k * 0 ), Tr(0, 0, 0));
+  for (let k = 0; k < 9; k++) b.box("basalt", 3.6, H - k * (H / 9), 0.45, Tr(RW + 0.2 - k * 0.45, 0, 0), RY(0));
+  // cave verandah: square pillars with bracket capitals cut into the west wall, dark cells behind
+  b.with([Tr(-RW, 0, 0)], () => {
+    b.box("dark", 0.2, H - 1.2, RD * 1.5, Tr(-2.6, 0, 0));
+    for (let k = -3; k <= 3; k++) {
+      const z = k * 2.9;
+      b.box("ptRock", 0.9, H - 1.3, 0.9, Tr(0, 0.15, z));
+      b.box("ptRock", 1.3, 0.35, 1.3, Tr(0, H - 1.5, z));
+      b.box("ptRock", 0.6, 0.6, 1.9, Tr(0, H - 1.15, z));
+    }
+    b.box("ptRock", 1.6, 1.0, RD * 1.6, Tr(0, H - 0.6, 0));
+    b.box("window", 0.05, 1.8, 1.0, Tr(-2.45, 0.5, 0)); // the Shiva shrine lamp glow
+  });
+  // the round Nandi mandapa: stepped round plinth, 16 square pillars, a thick rock disc canopy
+  b.with([Tr(3, 0.15, 0)], () => {
+    for (const [r, h] of [[5.2, 0.35], [4.8, 0.35], [4.4, 0.3]]) { b.add("ptRock", Geo.lathe([[r, 0], [r, h], [0.001, h]], hi ? 40 : 20)); b.push(Tr(0, h, 0)); }
+    for (let k = 0; k < 3; k++) b.pop();
+    const y = 1.0, ph = 2.5;
+    for (let k = 0; k < 16; k++) {
+      const a = (k / 16) * 2 * PI, r = k % 2 ? 3.6 : 3.75;
+      b.with([Tr(Math.cos(a) * r, y, Math.sin(a) * r), RY(-a)], () => {
+        b.box("ptRock", 0.42, ph, 0.42);
+        b.box("ptRock", 0.55, 0.22, 0.55, Tr(0, ph - 0.3, 0));
+        b.box("ptRock", 0.95, 0.2, 0.35, Tr(0, ph - 0.08, 0)); // bracket capital
+      });
+    }
+    b.add("ptRock", Geo.lathe([[0.001, 0], [4.0, 0], [4.3, 0.35], [4.25, 1.0], [0.001, 1.0]], hi ? 48 : 24), Tr(0, y + ph + 0.1, 0));
+    // Nandi, seated, facing the cave
+    b.with([Tr(0, y, 0), RY(PI)], () => {
+      b.add("basalt", Geo.box(1.0, 0.7, 1.9));
+      b.add("basalt", Geo.lathe([[0.001, 0], [0.5, 0.05], [0.55, 0.45], [0.001, 0.75]], 10), Tr(0, 0.55, 0), S(1, 0.8, 1.6));
+      b.add("basalt", Geo.box(0.5, 0.55, 0.7), Tr(0, 0.95, 0.9));
+      for (const s of [-1, 1]) b.add("basalt", Geo.tube([[s * 0.15, 1.45, 0.8], [s * 0.3, 1.7, 0.75]], 0.05, 4));
+    });
+  });
+  return { group: b.build(T, (k) => mats.get(k), "HD_Pataleshwar"), mats, tris: b.tris };
+}
+
+// ===================================================================== University main building
+export function buildUniversity(T, { quality = 1 } = {}) {
+  const k = createGothic(T, { quality, palette: "basalt", prefix: "un" });
+  const st = [{ h: 5.6, type: "arcade" }, { h: 5.2, type: "twin" }, { h: 4.2, type: "win" }];
+  // the long west front (the lawn side) and a parallel back range, joined by end blocks
+  k.range({ x: -284.5, z: -752, rot: PI / 2, L: 78, Dp: 15, storeys: st, roof: 4, top: "balustrade", bw: 4.4, rose: false });
+  k.range({ x: -263, z: -752, rot: PI / 2, L: 70, Dp: 13, storeys: st.slice(0, 2), roof: 3.5, top: "balustrade", bw: 4.4, rose: false, backRich: false });
+  for (const z of [-794, -709]) k.range({ x: -274, z, L: 38, Dp: 12, storeys: st.slice(0, 2), roof: 3.5, top: "balustrade", bw: 4.4, rose: false });
+  // corner pavilions with hipped tile roofs (as towers with pyramid caps)
+  for (const z of [-789, -715]) k.tower({ x: -292.5, z, w: 9, stages: [5.6, 5.2, 4.2, 2.5], top: "pyramid", quoins: true });
+  // the central tower: square shaft, clock, octagonal top stage, cap and spire
+  k.tower({ x: -293, z: -752, w: 9.5, stages: [5.6, 5.2, 4.2, 5, 5], clock: 3, belfry: 4, top: "oct", spireH: 11, quoins: true });
+  k.porch({ x: -297.8, z: -752, rot: -PI / 2, w: 6, d: 4.5, h: 5, style: "tuscan" });
+  return k.build("HD_University");
+}
