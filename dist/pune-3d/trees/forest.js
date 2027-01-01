@@ -6,7 +6,7 @@
 
 import { createWindController, TREE_LIGHT_GLSL } from "./wind.js?v=47.2";
 import { buildTreeBySpecies } from "./species.js?v=47.2";
-import { loadTreeGenSpecies } from "./treegen.js?v=47.2";
+import { loadTreeGenSpecies } from "./treegen.js?v=48.2";
 import { createFallingLeaves } from "./falling_leaves.js?v=47.2";
 
 // v2 far-tree impostors, baked from the real tree: every leaf quad of the mid-detail tree is

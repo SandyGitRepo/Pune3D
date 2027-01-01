@@ -74,6 +74,11 @@ What is in it:
 
 Open `v45/` (use `?layers=0`..`6` to compare layers, `?monsoon=1` to start in monsoon).
 
+## v48.2 (unreleased): Shaniwar Wada banyan
+- **Hero tree** (`trees/tg/wadabanyan`, `HERO_TREES` in `trees/city_hook.js`): the old fig/banyan on Shivaji Road outside Shaniwar Wada's east wall, recreated from Sandeep's Street View photo (Dec 2025). TreeGen Studio Sacred Fig base (18 m, thick trunk) plus `tools/treegen/hero.mjs`: curtain of about 500 hanging aerial roots, 26 root strands wrapped round the trunk, lime-wash white band on the lower trunk. Stands on the pavement against the fort railing at x 86, z -54.7 (replaces Prop_Tree_broad_9). About 80k triangles, 2.3 MB, one instance. Re-bake: `node export.mjs <tg dir> wadabanyan`.
+- **Street trees** from the same spot looking south (`STREET_TREES`): a big neem and a slim amaltas on the shop side, rain tree, neem and peepal canopy along the fort side.
+- `trees_showcase.html?hero=wadabanyan` shows the hero tree on its own.
+
 ## v46.2 — ground surfaces and basalt rocks
 
 - `terrain/terrain_ground.js`: ground colour per vertex from slope, height above the river and layered noise (no straight edges): dusty city ground with soft patches; in the river valley dry grass, olive scrub and dark soil on the gentle banks, layered basalt where it is steep, mud and wet earth at the waterline; the same rules give grass, soil and rock on hills in any place. Valley tiles use a 4 m mesh (8 m on low quality) with small bumps on the steep banks only.
