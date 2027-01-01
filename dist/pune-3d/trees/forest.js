@@ -4,9 +4,10 @@
 //   > 150 m   : Cross-billboard impostor silhouette (ultra-cheap gentle sway)
 // Reuses viewer.js's bundled Three.js r160 when embedded — zero extra download!
 
-import { createWindController, TREE_LIGHT_GLSL } from "./wind.js?v=47.0";
-import { buildTreeBySpecies } from "./species.js?v=47.0";
-import { createFallingLeaves } from "./falling_leaves.js?v=47.0";
+import { createWindController, TREE_LIGHT_GLSL } from "./wind.js?v=47.2";
+import { buildTreeBySpecies } from "./species.js?v=47.2";
+import { loadTreeGenSpecies } from "./treegen.js?v=47.2";
+import { createFallingLeaves } from "./falling_leaves.js?v=47.2";
 
 // v2 far-tree impostors, baked from the real tree: every leaf quad of the mid-detail tree is
 // drawn into a canvas with its own leaf texture and lit by its crown normal. The atlas holds a
@@ -83,7 +84,8 @@ function bakeImpostor(THREE, proto) {
       const p = leafGeo.attributes.position, n = leafGeo.attributes.normal, uv = leafGeo.attributes.uv, col = leafGeo.attributes.color;
       const ix = leafGeo.index.array;
       for (let t = 0; t + 5 < ix.length; t += 6) {
-        const vs = [ix[t], ix[t + 1], ix[t + 2], ix[t + 4]];
+        const vs = [...new Set([ix[t], ix[t + 1], ix[t + 2], ix[t + 3], ix[t + 4], ix[t + 5]])];
+        if (vs.length !== 4) continue;
         let dz = 0, nl = 0, ao = 0;
         for (const v of vs) {
           dz += depth(view, p.getX(v), p.getY(v), p.getZ(v));
@@ -91,7 +93,7 @@ function bakeImpostor(THREE, proto) {
           ao += col ? (col.getX(v) + col.getY(v) + col.getZ(v)) / 3 : 1;
         }
         dz /= 4; nl /= 4; ao /= 4;
-        const lit = (0.5 + 0.5 * Math.max(-0.2, nl)) * (0.55 + 0.45 * ao) * 1.35;
+        const lit = (0.5 + 0.5 * Math.max(-0.2, nl)) * (0.55 + 0.45 * ao) * 1.6;
         items.push({ dz, wood: false, vs, lit });
       }
     }
@@ -254,6 +256,29 @@ export function createCityForest(THREE, scene, placements, options = {}) {
       leafSources.push(new THREE.Vector3(it.x, (it.y || 0) + 6.5 * (it.scale || 1), it.z));
     }
     buckets.set(sp, bucket);
+  }
+
+  // Swap in the TreeGen Studio meshes as they arrive (our procedural trees stay as the fallback).
+  // ?tg=0 keeps the procedural trees.
+  const useTG = typeof location === "undefined" || new URLSearchParams(location.search).get("tg") !== "0";
+  let tgLoaded = 0;
+  if (useTG) {
+    for (const [sp, b] of buckets) {
+      loadTreeGenSpecies(THREE, wind, sp).then((r) => {
+        b.hiW.geometry = r.near.wood; b.hiW.material = r.mats.barkMat; b.hiW.customDepthMaterial = r.mats.barkDepth;
+        b.hiL.geometry = r.near.leaf; b.hiL.material = r.mats.leafMat; b.hiL.customDepthMaterial = r.mats.leafDepth;
+        b.mdW.geometry = r.mid.wood; b.mdW.material = r.mats.barkMat;
+        b.mdL.geometry = r.mid.leaf; b.mdL.material = r.mats.leafMat;
+        try {
+          const fake = { group: { children: [{ geometry: r.mid.wood, material: r.mats.barkMat }, { geometry: r.mid.leaf, material: r.mats.leafMat }] } };
+          const imp = bakeImpostor(THREE, fake);
+          b.im.geometry = makeImpostorGeometry(THREE, imp.hw, imp.h);
+          b.im.material = makeImpostorMaterial(THREE, wind, sp + "-tg", imp.tex, imp.h);
+        } catch (e) { console.warn("treegen impostor", sp, e); }
+        tgLoaded++;
+        if (tgLoaded === buckets.size) console.info(`trees: TreeGen Studio meshes for ${tgLoaded} species`);
+      }).catch((e) => console.warn("treegen fallback to procedural:", sp, e?.message || e));
+    }
   }
 
   const falling = leafSources.length && neemSingleTex

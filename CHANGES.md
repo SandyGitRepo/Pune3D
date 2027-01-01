@@ -10,6 +10,9 @@ Changed files in `dist/pune-3d/` (deploy = copy these over the live folder):
 
 - 5 new species from the 11-tree list (path-a-all-11-trees.html): **mango** (dense dome, long leaves, coppery new flush), **tamarind** (wide crown, fine feathery leaves), **palash** (crooked trunk, orange-red flowers), **amaltas** (yellow hanging flower bunches), **ashoka** (tall narrow column of drooping leaves). All procedural, same wind and light, no downloads. Added to the street/garden mix in `city_hook.js` and to `trees_showcase.html` (back row).
 
+- **TreeGen Studio meshes** (`trees/treegen.js`, `trees/tg/`): all 11 species are now real TreeGen Studio trees (threejs-tree-gen v2.33.1, MIT), baked offline with the "mobile" LOD profile (about 2.5k-10k triangles near, 1k-4k mid; 4.6 MB for all 11), packed as 16-bit meshes + JPG/PNG textures (no blob: URLs, works with the site CSP). At load each card/frond gets our wind pivots so they use the same elastic wind and light; far impostors are re-baked from them. The procedural trees stay as the instant fallback; `?tg=0` forces them. Rain tree and ashoka are not in the TreeGen catalogue: Flat-crown Albizia and a narrow Mango-based stand-in. Re-bake: `tools/treegen/`.
+- **Species per map and spot** (`city_hook.js`): ashoka is no longer planted. Each of the 14 maps has its own mix (old city neem/peepal/tamarind, cantonment rain-tree and gulmohar avenues, riverside banyan and rain trees, palash/tamarind/mango on the Vetal, Pashan and Parvati hills, palms in Kalyani Nagar and Aga Khan lawns), weighted again by spot: within 30 m of water, within 9 m of a road, or 14 m above the map's low ground. Heights vary more: species factors plus saplings to grand old trees (about 0.4x to 1.8x).
+
 All 11 species and every `Prop_Tree_*` / `Grounds_Trees*` placement on all 14 maps go through this code, so no map keeps old trees.
 
 # v46: hyper-detailed Shaniwar Wada and Dagdusheth Mandir (procedural, CSP-safe)

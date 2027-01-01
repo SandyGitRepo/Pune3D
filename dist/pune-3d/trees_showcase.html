@@ -84,9 +84,12 @@ addEventListener("unhandledrejection", (ev) => { const el = document.getElementB
 <script type="module">
 import * as THREE from "three";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
-import { createWindController } from "./trees/wind.js?v=47.0";
-import { SPECIES_LIST, buildTreeBySpecies } from "./trees/species.js?v=47.0";
-import { createFallingLeaves } from "./trees/falling_leaves.js?v=47.0";
+import { createWindController } from "./trees/wind.js?v=47.2";
+import { SPECIES_LIST, buildTreeBySpecies } from "./trees/species.js?v=47.2";
+import { loadTreeGenSpecies } from "./trees/treegen.js?v=47.2";
+const USE_TG = new URLSearchParams(location.search).get("tg") !== "0";
+window.__tgReady = 0;
+import { createFallingLeaves } from "./trees/falling_leaves.js?v=47.2";
 
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
@@ -162,6 +165,12 @@ function loadAll(v) {
   SPECIES_LIST.forEach((sp, i) => {
     const t = buildTreeBySpecies(THREE, wind, sp.key, v, "high");
     t.group.position.set(XPOS[i], 0, ZPOS[i]);
+    if (USE_TG) loadTreeGenSpecies(THREE, wind, sp.key).then((r) => {
+      const [wm, lm] = t.group.children;
+      wm.geometry = r.near.wood; wm.material = r.mats.barkMat; wm.customDepthMaterial = r.mats.barkDepth;
+      lm.geometry = r.near.leaf; lm.material = r.mats.leafMat; lm.customDepthMaterial = r.mats.leafDepth;
+      window.__tgReady++;
+    }).catch((e) => { console.warn("treegen", sp.key, e); window.__tgReady++; });
     scene.add(t.group); built.push(t);
     totalTris += t.stats.woodTris + t.stats.leafTris;
     if (sp.key === "neem") singleTex = t.singleLeafTex;
