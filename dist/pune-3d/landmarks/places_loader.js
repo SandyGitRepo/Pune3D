@@ -6,7 +6,32 @@
 import { buildAgaKhanPalace } from "./agakhan_palace.js?v=47.0";
 import { buildShindeChhatri } from "./shinde_chhatri.js?v=47.0";
 import { buildParvatiTemples } from "./parvati_temples.js?v=47.0";
+import { buildCerebrumCampus, CAMPUS_CLIP, CYBAGE_CLIP } from "./kalyani_cerebrum.js?v=49.1";
 import { buildSarasbaugTemple } from "./sarasbaug_temple.js?v=48.2";
+import { buildPuneStation } from "./pune_station.js?v=49.0";
+import { buildSassoon, buildLalDeool, councilHallBuilder, buildCOEP, buildFergusson, buildStMarys } from "./colonial_buildings.js?v=49.0";
+
+// a kit-built building: clips the old model only inside the new parts' footprints (+ margin), above the ground
+function kitEntry(name, fn, old, margin = 1.2) {
+  let foot = [], gy = null;
+  const inside = (x, z) => foot.some(([cx, cz, r, hl, hd]) => {
+    const dx = x - cx, dz = z - cz, c = Math.cos(r), s = Math.sin(r);
+    const lx = dx * c - dz * s, lz = dx * s + dz * c;
+    return Math.abs(lx) < hl + margin && Math.abs(lz) < hd + margin;
+  });
+  return {
+    name, old,
+    build: (T, o) => { const r = fn(T, o); foot = r.foot || []; return r; },
+    clip: (x, z, y) => inside(x, z) && y > (gy ?? -1e9) + 0.3,
+    footprint: () => {
+      const p = [];
+      for (const [cx, cz, r, hl, hd] of foot) { const c = Math.cos(r), s = Math.sin(r);
+        for (const [a, d] of [[-hl, -hd], [hl, -hd], [hl, hd], [-hl, hd], [0, 0]]) p.push([cx + a * c + d * s, cz - a * s + d * c]); }
+      return p;
+    },
+    place: (g, y) => { gy = y; g.position.y = y; },
+  };
+}
 
 // region(x, z) -> true where old triangles are replaced. Centroid test, in world coordinates of the place.
 const rect = (x0, z0, x1, z1) => (x, z) => x > x0 && x < x1 && z > z0 && z < z1;
@@ -18,7 +43,29 @@ const akLocal = (x, z) => { // world -> palace frame (local +z runs south along 
   return [dx * c - dz * s, dx * s + dz * c];
 };
 
+const PS = { x: 40, z: -532 };
+let psGround = null;
+
 const PLACES = {
+  east: [{
+    name: "Pune Junction station",
+    build: buildPuneStation,
+    old: /^Old_PuneStation/,
+    // the whole old station block above the forecourt paving (the platforms are separate meshes and stay)
+    clip: (x, z, y) => x > -38 && x < 118 && z > -557 && z < -512 && y > (psGround ?? -4) + 0.35,
+    footprint: () => { const p = []; for (let x = -76; x <= 76; x += 8) for (const z of [0, 2, 6, 12]) p.push([PS.x + x, PS.z + z]); return p; },
+    place: (g, gy) => { psGround = gy; g.position.set(PS.x, gy, PS.z); },
+  },
+  kitEntry("Sassoon Hospital", buildSassoon, /^Old_Sassoon/),
+  kitEntry("Ohel David Synagogue", buildLalDeool, /^Old_LalDeool/, 7),
+  kitEntry("Council Hall", councilHallBuilder(0, 0), /^Old_CouncilHall/, 12),
+  ],
+  camp: [
+    kitEntry("St Mary's Church", buildStMarys, /^Old_StMarys/),
+    kitEntry("Council Hall", councilHallBuilder(-1182, -948), /^Old_CouncilHall/, 12),
+  ],
+  coep: [kitEntry("COEP main building", buildCOEP, /^Old_COEP/, 14)],
+  deccan: [kitEntry("Fergusson College", buildFergusson, /^Old_Fergusson/, 5)],
   agakhan: [{
     name: "Aga Khan Palace",
     build: buildAgaKhanPalace,
@@ -63,6 +110,14 @@ const PLACES = {
     clip: (x, z, y) => (x > 98.8 && x < 107 && z > -194.7 && z < -186.5 && y > -1.9) || (x > 80 && x < 125 && z > -213 && z < -168 && y > 2.2),
     footprint: () => { const p = []; for (let dx = -8; dx <= 8; dx += 4) for (let dz = -8; dz <= 8; dz += 4) p.push([102.9 + dx, -190.6 + dz]); return p; },
     place: (g, gy) => { g.position.set(102.9, gy, -190.6); g.rotation.y = Math.PI / 2; },
+  }],
+  kalyani: [{
+    name: "Cerebrum IT Park, Cybage and the societies of Kalyani Nagar",
+    build: (T, o) => buildCerebrumCampus(T, { ...o, groundH: window.__groundH }),
+    old: /^Old_(Cerebrum|DMart|Cybage)/,
+    clip: (x, z) => CAMPUS_CLIP(x, z) || CYBAGE_CLIP(x, z), // the old towers, their lamps, signs and forecourt pieces all go
+    footprint: null, // built in place coordinates, reads the ground itself
+    place: () => {},
   }],
 };
 
