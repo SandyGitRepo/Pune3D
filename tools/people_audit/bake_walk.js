@@ -12,7 +12,9 @@ const { chromium } = require('playwright'); const fs = require('fs'), path = req
   if (hasT) await p.waitForFunction(() => { let n = 0; window.__wadaScene.traverse((o) => { if (o.name === 'Ground_Terrain_Tile') n++; }); return n > 0; }, null, { timeout: 300000 });
   // HD landmarks (temples, Cerebrum, station...) build after the ground: their steps and plinths are walkable too
   await p.waitForFunction(() => { const d = window.__wadaDagdusheth; return !d || d.loaded === true || (d.loaded && d.loaded.then === undefined); }, null, { timeout: 120000 }).catch(() => {});
-  await p.waitForTimeout(15000);
+  // some landmarks (Kalyani streets) build later from their own JSON: wait until the scene's mesh count stops changing
+  { let last = -1, same = 0; for (let i = 0; i < 60 && same < 3; i++) { const n = await p.evaluate(() => { let n = 0; window.__wadaScene.traverse((o) => { if (o.isMesh) n++; }); return n; }); same = n === last ? same + 1 : 0; last = n; await p.waitForTimeout(5000); } }
+  await p.waitForTimeout(10000);
   for (const f of ['surface_grid.js', 'bake_inject.js']) await p.addScriptTag({ content: fs.readFileSync(path.join(__dirname, f), 'utf8') });
   const r = await p.evaluate(() => window.__bakeWalk());
   const dir = path.join(__dirname, '../../dist/pune-3d', place === 'oldcity' ? '' : place);
