@@ -11,7 +11,7 @@ import { buildSarasbaugTemple } from "./sarasbaug_temple.js?v=48.2";
 import { buildPuneStation } from "./pune_station.js?v=49.0";
 import { buildSassoon, buildLalDeool, councilHallBuilder, buildCOEP, buildFergusson, buildStMarys } from "./colonial_buildings.js?v=49.0";
 
-import { buildWarMemorial, buildOmkareshwar, buildPataleshwar, buildUniversity } from "./more_landmarks.js?v=49.0";
+import { buildWarMemorial, buildOmkareshwar, buildPataleshwar, buildUniversity, buildKesariWada, buildPhuleWada } from "./more_landmarks.js?v=49.0";
 
 // a landmark built in its own local frame and placed at (x, z, rot); clips the old model inside a hw x hd rect
 function placedEntry(name, fn, old, x, z, rot, hw, hd, foot = null) {
@@ -88,7 +88,9 @@ const PLACES = {
     kitEntry("Fergusson College", buildFergusson, /^Old_Fergusson/, 5),
     placedEntry("Omkareshwar temple", buildOmkareshwar, /^Old_Omkareshwar/, 295.5, 6, 0, 37, 16, [8, 8]),
     placedEntry("Pataleshwar caves", buildPataleshwar, /^Old_Pataleshwar/, 404, -787.5, 0, 24, 19, [14, 10]),
+    placedEntry("Kesari Wada", buildKesariWada, /^Old_KesariWada/, 254.5, 454.5, 0, 27, 28, [24, 26]),
   ],
+  phule: [placedEntry("Mahatma Phule Wada", buildPhuleWada, /^Old_PhuleWada/, 41, -4, 0, 7, 14, [6, 13])],
   university: [kitEntry("University main building", buildUniversity, /^Old_University/, 4)],
   agakhan: [{
     name: "Aga Khan Palace",

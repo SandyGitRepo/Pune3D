@@ -240,3 +240,103 @@ export function buildUniversity(T, { quality = 1 } = {}) {
   k.porch({ x: -297.8, z: -752, rot: -PI / 2, w: 6, d: 4.5, h: 5, style: "tuscan" });
   return k.build("HD_University");
 }
+
+// ===================================================================== Maratha wadas: Kesari Wada, Mahatma Phule Wada
+// A wada range: basalt plinth, lime-plastered walls, a ground-floor verandah on teak posts with cusped brackets,
+// upper floors with teak jharokha balconies and shuttered windows, a deep tiled roof. Faces +z.
+function wadaRange(b, { len, d, storeys = 2, h = 3.4, hi = true, gate = false, plasterKey = "plaster" }) {
+  const P = 0.9; // plinth
+  b.box("basalt", len + 0.4, P, d + 0.4, Tr(0, 0, 0));
+  b.box("basaltRough", len + 0.6, 0.12, d + 0.6, Tr(0, P - 0.12, 0));
+  const nb = Math.max(2, Math.round(len / 2.6)), bw = len / nb;
+  let y = P;
+  for (let s = 0; s < storeys; s++) {
+    const wallZ = s === 0 ? d / 2 - 2.2 : d / 2 - 0.2;
+    b.box(plasterKey, len, h, d - (d / 2 - wallZ) - 0.2, Tr(0, y, -(d / 2 - wallZ) / 2 - 0.1));
+    for (let k = 0; k < nb; k++) {
+      const x = -len / 2 + (k + 0.5) * bw;
+      const mid = gate && s === 0 && k === Math.floor(nb / 2);
+      if (mid) continue;
+      // carved teak door / windows with shutters on the wall line
+      b.box("teak", bw * 0.42, h * (s === 0 ? 0.7 : 0.55), 0.08, Tr(x, y + (s === 0 ? 0 : h * 0.25), wallZ + 0.02));
+      b.box("window", bw * 0.3, h * (s === 0 ? 0.55 : 0.42), 0.02, Tr(x, y + (s === 0 ? 0.3 : h * 0.3), wallZ + 0.07));
+      if (hi) for (let r = 1; r < 5; r++) b.box("teak", bw * 0.3, 0.03, 0.04, Tr(x, y + (s === 0 ? 0.3 : h * 0.3) + r * h * 0.1, wallZ + 0.09));
+      if (s > 0 && k % 2 === 1) { // jharokha balcony
+        b.box("carvedTeak", bw * 0.8, 0.18, 0.9, Tr(x, y + 0.2, wallZ + 0.45));
+        b.box("carvedTeak", bw * 0.8, 0.7, 0.06, Tr(x, y + 0.38, wallZ + 0.88));
+        for (const sx of [-1, 1]) b.box("teak", 0.1, h * 0.6, 0.1, Tr(x + sx * bw * 0.38, y + 0.38, wallZ + 0.85));
+        b.box("roof", bw * 0.9, 0.08, 1.1, Tr(x, y + h * 0.85, wallZ + 0.5), RX(0.35));
+      }
+    }
+    if (s === 0) { // verandah: teak posts on basalt bases, brackets, beam
+      for (let k = 0; k <= nb; k++) {
+        const x = -len / 2 + k * bw;
+        b.box("basalt", 0.42, 0.3, 0.42, Tr(x, y, d / 2 - 0.3));
+        b.add("teak", Geo.lathe([[0.13, 0], [0.11, 0.3], [0.1, h - 0.6], [0.16, h - 0.45], [0.14, h - 0.25]], hi ? 8 : 6), Tr(x, y + 0.3, d / 2 - 0.3));
+        if (hi) for (const sx of [-1, 1]) b.add("carvedTeak", Geo.slab([[0, 0], [0.55, 0], [0.55, 0.12], [0.1, 0.45], [0, 0.45]], 0.12), Tr(x, y + h - 0.6, d / 2 - 0.24), RY(sx > 0 ? 0 : PI), Tr(0, 0, 0));
+      }
+      b.box("carvedTeak", len, 0.3, 0.3, Tr(0, y + h - 0.3, d / 2 - 0.3));
+      b.box("paleStone", len, 0.06, 2.2, Tr(0, y, d / 2 - 1.1));
+    }
+    b.box("teak", len + 0.2, 0.22, d + 0.2, Tr(0, y + h, 0)); // floor beam band
+    y += h + 0.22;
+  }
+  // roof: a tiled hip roof with deep eaves
+  b.add("roof", hipRoofGeo(len + 1.6, d + 1.6, Math.min(3.2, d * 0.28)), Tr(0, y, 0));
+  b.add("roof", Geo.tube([[-(len - d) / 2, 0, 0], [(len - d) / 2, 0, 0]], 0.1, 6), Tr(0, y + Math.min(3.2, d * 0.28), 0));
+  if (gate) { // the wada's great gate: basalt jambs, a cusped arch, iron-studded teak doors with a wicket
+    b.with([Tr(0, P, d / 2 + 0.2)], () => {
+      for (const sx of [-1, 1]) b.box("basalt", 1.2, h + 0.8, 1.6, Tr(sx * 2.1, 0, -0.6));
+      b.box("basalt", 5.4, 0.8, 1.6, Tr(0, h, -0.6));
+      b.box("carvedTeak", 3.0, h - 0.2, 0.2, Tr(0, 0, -0.8));
+      if (hi) for (let r = 0; r < 6; r++) for (let c = 0; c < 6; c++) b.box("spike", 0.08, 0.08, 0.08, Tr(-1.25 + c * 0.5, 0.35 + r * 0.5, -0.66));
+      b.box("dark", 0.9, 1.6, 0.05, Tr(0.55, 0.05, -0.68));
+    });
+  }
+  return y;
+}
+// a standing bronze figure in a dhoti and coat with a pheta/pagadi, on a pedestal
+function statue(b, { h = 2.2, key = "bronze", ped = 2.2 }) {
+  b.box("paleStone", 1.6, ped * 0.2, 1.6);
+  b.box("basalt", 1.2, ped * 0.8, 1.2, Tr(0, ped * 0.2, 0));
+  b.box("paleStone", 1.4, 0.15, 1.4, Tr(0, ped, 0));
+  b.with([Tr(0, ped + 0.15, 0), S(h / 1.8, h / 1.8, h / 1.8)], () => {
+    for (const sx of [-1, 1]) b.add(key, Geo.lathe([[0.09, 0], [0.11, 0.8]], 8), Tr(sx * 0.11, 0, 0));
+    b.add(key, Geo.lathe([[0.22, 0], [0.24, 0.45], [0.2, 0.62], [0.001, 0.66]], 10), Tr(0, 0.75, 0), S(1, 1, 0.7));
+    for (const sx of [-1, 1]) b.add(key, Geo.tube([[sx * 0.24, 1.3, 0], [sx * 0.3, 1.0, 0.05], [sx * 0.28, 0.8, 0.12]], 0.055, 6));
+    b.add(key, Geo.lathe([[0.001, 0], [0.1, 0.02], [0.12, 0.14], [0.08, 0.24], [0.001, 0.26]], 10), Tr(0, 1.38, 0));
+    b.add(key, Geo.lathe([[0.13, 0], [0.15, 0.08], [0.11, 0.16], [0.001, 0.18]], 12), Tr(0, 1.58, 0), S(1, 1, 1.15)); // pagadi
+  });
+}
+
+export function buildKesariWada(T, { quality = 1 } = {}) {
+  const mats = createMaterials(T, { quality }), hi = quality >= 1, b = new Builder();
+  const pl = mats.get("plaster").clone(); pl.color.setHex(0xf2e6cc); mats.register("kwPlaster", pl);
+  // the 3-storey front range on the street (north, -z) with the great gate; the local frame faces +z, so turn it
+  b.with([Tr(0, 0, -25.5), RY(PI)], () => wadaRange(b, { len: 50, d: 14, storeys: 3, h: 3.4, hi, gate: true, plasterKey: "kwPlaster" }));
+  // the back range (the Kesari press and the Tilak museum), facing the court
+  b.with([Tr(7.5, 0, 9.5), RY(PI)], () => wadaRange(b, { len: 26, d: 14, storeys: 2, h: 3.5, hi, plasterKey: "kwPlaster" }));
+  // the court: stone paving, a lawn square, the Lokmanya Tilak statue
+  b.box("paleStone", 46, 0.12, 20, Tr(0, 0, -7.5));
+  b.box("lawn", 12, 0.16, 8, Tr(0, 0, -7.5));
+  b.with([Tr(0, 0.16, -7.5)], () => statue(b, { h: 2.4 }));
+  // a compound wall along the open sides of the court
+  for (const [x, z, l, r] of [[-24, -7.5, 20, PI / 2], [24, -7.5, 20, PI / 2]]) b.with([Tr(x, 0, z), RY(r)], () => { b.box("kwPlaster", l, 2.4, 0.45); b.box("roof", l + 0.4, 0.12, 0.8, Tr(0, 2.4, 0)); });
+  return { group: b.build(T, (k) => mats.get(k), "HD_KesariWada"), mats, tris: b.tris };
+}
+
+export function buildPhuleWada(T, { quality = 1 } = {}) {
+  const mats = createMaterials(T, { quality }), hi = quality >= 1, b = new Builder();
+  const pl = mats.get("plaster").clone(); pl.color.setHex(0xd8ae78); mats.register("pwPlaster", pl);
+  // the single-storey house: verandah on teak posts toward the garden (north, -z), tiled roof
+  b.with([Tr(0, 0, 5), RY(PI)], () => wadaRange(b, { len: 10, d: 14, storeys: 1, h: 3.2, hi, plasterKey: "pwPlaster" }));
+  // the front garden: lawn, paths, the memorial statue of Jyotirao and Savitribai Phule on a plinth
+  b.box("lawn", 10, 0.12, 9, Tr(0, 0, -8));
+  b.box("paleStone", 1.6, 0.14, 9, Tr(0, 0, -8));
+  b.with([Tr(-2.6, 0.12, -8)], () => statue(b, { h: 1.9, ped: 1.6 }));
+  b.with([Tr(2.6, 0.12, -8)], () => statue(b, { h: 1.75, ped: 1.6 }));
+  // compound wall with a gate to the lane
+  for (const [x, z, l, r] of [[-5.3, -3, 24, PI / 2], [5.3, -3, 24, PI / 2], [-3.2, -14.8, 4, 0], [3.2, -14.8, 4, 0]]) b.with([Tr(x, 0, z), RY(r)], () => { b.box("pwPlaster", l, 1.8, 0.35); b.box("roof", l + 0.2, 0.1, 0.6, Tr(0, 1.8, 0)); });
+  for (const sx of [-1, 1]) b.box("basalt", 0.6, 2.4, 0.6, Tr(sx * 1.2, 0, -14.8));
+  return { group: b.build(T, (k) => mats.get(k), "HD_PhuleWada"), mats, tris: b.tris };
+}
