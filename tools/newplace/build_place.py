@@ -164,6 +164,14 @@ for (cx, cz, r) in P.get("clear", []):
     c = Point(cx, cz).buffer(r)
     bld_polys = [(p, t) for p, t in bld_polys if not p.intersects(c)]
 bld_polys = [(p, t) for p, t in bld_polys if not water_union.contains(p.centroid)]
+# named buildings the browser rebuilds in HD (office_kit.js): keep them in wada_map (obstacles), skip them in the city mesh
+HD_SPEC = P.get("hd_buildings", [])
+HD_IDX = {}
+for k, spec in enumerate(HD_SPEC):
+    pt = Point(*spec["at"])
+    hit = [i for i, (p, t) in enumerate(bld_polys) if p.contains(pt) or p.distance(pt) < 1.0]
+    if not hit: print("hd_buildings: nothing at", spec["at"], spec.get("name"), file=sys.stderr); continue
+    HD_IDX[hit[0]] = k
 
 def flat(p, n=1):
     xy = list(p.exterior.coords)[:-1]
@@ -433,6 +441,7 @@ ROOF_TILE = [0x8f4a35, 0x9c5a3c, 0x7d4030, 0x6f5a4c]
 road_lines = [LineString([(r[0], r[1]), (r[2], r[3])]).buffer(r[4] / 2 + 14) for r in roads if r[5] == 0 and r[4] >= 9]
 shop_zone = unary_union(road_lines) if road_lines else Polygon()
 zone1, zone2 = Mesh(), Mesh()
+bld_records_hd = []
 props = {k: [] for k in ("Prop_Tank", "Prop_Mumty", "Prop_Solar", "Prop_Dish", "Prop_AC")}
 bld_records = []
 def bheight(t, area):
@@ -457,7 +466,25 @@ def bheight(t, area):
         lv = P.get("default_levels", lambda a, r: (r.choice([1, 2, 2, 3]) if a < 120 else r.choice([2, 3, 4]) if a < 500 else r.choice([3, 4, 6])))(area, rng)
     return lv * 3.2 + 0.6, int(lv)
 
+hd_out = []
 for bi, (p, t) in enumerate(bld_polys):
+    if bi in HD_IDX:  # written to hd_buildings.json instead; entrance = the edge nearest a road
+        spec = HD_SPEC[HD_IDX[bi]]; q = p.simplify(0.4)
+        ext = np.array(q.exterior.coords)[:-1]
+        if not Polygon(ext).exterior.is_ccw: ext = ext[::-1]
+        gy = gh(ext[:, 0], ext[:, 1])
+        best = None
+        for j in range(len(ext)):
+            a_, c_ = ext[j], ext[(j + 1) % len(ext)]; L = float(np.linalg.norm(c_ - a_))
+            if L < 6: continue
+            m_ = (a_ + c_) / 2
+            dr = min((LineString([(r[0], r[1]), (r[2], r[3])]).distance(Point(*m_)) for r in roads if r[5] == 0 and abs(r[0] - m_[0]) < 150 and abs(r[1] - m_[1]) < 150), default=999)
+            if spec.get("face"): dr = -float(np.dot((m_ - ext.mean(0)) / max(np.linalg.norm(m_ - ext.mean(0)), 1e-6), spec["face"]))
+            if best is None or dr < best[0]: best = (dr, j)
+        hd_out.append({**spec, "ring": [[round(float(x), 2), round(float(z), 2)] for x, z in ext], "g0": round(float(gy.min()), 2), "g1": round(float(gy.max()), 2),
+                       "door": best[1] if best else 0})
+        bld_records_hd.append(p)
+        continue
     p = p.simplify(0.3)
     if not isinstance(p, Polygon) or p.area < 8: continue
     ext = np.array(p.exterior.coords)[:-1]
@@ -534,7 +561,8 @@ write_glb(f"{dist}/{place}/wada_city.glb.txt", [{"name": "City_Buildings_Zone1",
                                                {"name": "City_Plinths"}, {"name": "City_StreetDetails"}], MATS)
 
 # ---------------------------------------------------------------- trees (Prop_Tree_* positions; the TreeGen system picks species)
-bld_union = unary_union([p.buffer(1.5) for p, _ in bld_records]) if bld_records else Polygon()
+json.dump(hd_out, open(f"{dist}/{place}/hd_buildings.json", "w"))
+bld_union = unary_union([p.buffer(1.5) for p, _ in bld_records] + [p.buffer(4) for p in bld_records_hd]) if bld_records else Polygon()
 road_buf = unary_union([LineString([(r[0], r[1]), (r[2], r[3])]).buffer(r[4] / 2 + 1.2) for r in roads]) if roads else Polygon()
 blocked = unary_union([bld_union, road_buf, water_union.buffer(1.5)])
 for (cx, cz, r) in P.get("clear", []) + P.get("no_trees", []): blocked = blocked.union(Point(cx, cz).buffer(r))

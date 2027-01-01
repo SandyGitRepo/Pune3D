@@ -46,7 +46,7 @@ function kitEntry(name, fn, old, margin = 1.2) {
     place: (g, y) => { gy = y; g.position.y = y; },
   };
 }
-import { NEW_PLACES } from "./new_places.js?v=50.0";
+import { NEW_PLACES } from "./new_places.js?v=51.5";
 
 // region(x, z) -> true where old triangles are replaced. Centroid test, in world coordinates of the place.
 const PI = Math.PI;
