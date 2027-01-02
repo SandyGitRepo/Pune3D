@@ -14,11 +14,12 @@ const PI = Math.PI;
 
 // wall: base colour, glass colour, spandrel colour, mullion colour, bay width (m), floor height (m), glass share of the floor
 export const STYLES = {
-  skyblue:   { glass: "#5b8cc4", glass2: "#44709f", band: "#3f6a98", mull: "#cfd8e0", bay: 1.5, floor: 3.8, share: 0.9, cap: 0xd8dde2, rough: 0.3, metal: 0.4, signCol: "#0e3a6b" }, // Magarpatta: sky-blue reflective glass
+  skyblue:   { glass: "#4f89c8", glass2: "#3c73b0", band: "#3a6aa2", mull: "#d8dee4", bay: 1.5, floor: 3.8, share: 0.95, cap: 0xe9e7e1, rough: 0.12, metal: 0.55, signCol: "#0e3a6b" }, // Magarpatta: sky-blue reflective glass
   infosys:   { glass: "#5d96a3", glass2: "#4b8190", band: "#e6e0d2", mull: "#a9a79f", bay: 1.8, floor: 3.9, share: 0.72, cap: 0xd9ccb2, rough: 0.5, metal: 0.15, signCol: "#0f5aa6" },
   infosysB1: { glass: "#2d4a72", glass2: "#253f63", band: "#e3d6bb", mull: "#cbbd9f", bay: 3.0, floor: 3.9, share: 0.58, cap: 0xe3d6bb, rough: 0.5, metal: 0.2, signCol: "#0f5aa6" },
   teal:      { glass: "#3f8d92", glass2: "#347b80", band: "#f1f3f2", mull: "#dfe6e6", bay: 1.6, floor: 3.9, share: 0.86, cap: 0xf1f3f2, rough: 0.18, metal: 0.45, signCol: "#0b3b6f" },
   stonebrown:{ glass: "#24385a", glass2: "#1d2f4d", band: "#b59a7a", mull: "#8c7458", bay: 2.2, floor: 3.6, share: 0.42, cap: 0xb59a7a, rough: 0.7, metal: 0.1, signCol: "#f7941d" },
+  podium:    { glass: "#2b3d52", glass2: "#243446", band: "#e9e7e1", mull: "#c9c6bd", bay: 3.0, floor: 3.6, share: 0.36, cap: 0xeeece6, rough: 0.6, metal: 0.1, signCol: "#1a1a1a" },
   whiteglass:{ glass: "#2f4a5c", glass2: "#28404f", band: "#eeeeea", mull: "#d4d6d4", bay: 2.4, floor: 3.9, share: 0.6, cap: 0xf0f0ec, rough: 0.35, metal: 0.25, signCol: "#1a3a6e" },
   blueglass: { glass: "#2e5c8a", glass2: "#26507a", band: "#27486b", mull: "#a9b4bf", bay: 1.5, floor: 3.9, share: 0.85, cap: 0xb8c0c8, rough: 0.18, metal: 0.5, signCol: "#ffffff" },
   greyglass: { glass: "#35444f", glass2: "#2c3a44", band: "#b8bcc0", mull: "#9ca3a8", bay: 2.0, floor: 3.9, share: 0.62, cap: 0xc2c5c8, rough: 0.3, metal: 0.3, signCol: "#f07f1e" },
@@ -109,7 +110,7 @@ export function buildOffices(T, b, mats, place, { quality = 1 } = {}) {
   reg("eggGlass", { color: 0x6a9ad4, roughness: 0.15, metalness: 0.5 });
   reg("finConcrete", { color: 0xd9d8d2, roughness: 0.75 });
   reg("domeGlass", { color: 0x8fb4c8, roughness: 0.08, metalness: 0.6, transparent: true, opacity: 0.75 });
-  for (const [k, st] of Object.entries(STYLES)) if (recs.some((r) => (r.style || "beige") === k)) {
+  for (const [k, st] of Object.entries(STYLES)) if (recs.some((r) => (r.style || "beige") === k || (k === "podium" && r.portal))) {
     std("fac_" + k, { map: facadeTex(T, st, small), roughness: st.rough, metalness: st.metal });
     std("cap_" + k, { color: st.cap, roughness: 0.7 });
   }
@@ -162,8 +163,23 @@ export function buildOffices(T, b, mats, place, { quality = 1 } = {}) {
     // the entrance edge
     const a = ring[r.door % ring.length], c = ring[(r.door + 1) % ring.length], ex = c[0] - a[0], ez = c[1] - a[1], L = Math.hypot(ex, ez) || 1;
     const nx = sgn * ez / L, nz = -sgn * ex / L, mx = (a[0] + c[0]) / 2, mz = (a[1] + c[1]) / 2, rot = Math.atan2(nx, nz);
-    const gE = gh(mx + nx * 6, mz + nz * 6);
-    b.with([Tr(mx, 0, mz), RY(rot)], () => { // local +z = out of the building, x along the front
+    const d0 = r.portal ? 9 : 0;
+    if (r.portal) b.with([Tr(mx, 0, mz), RY(rot)], () => { // Cybercity front: white stone podium wings and the tall entrance portal
+      const ph = r.portal * 3.6, wl = Math.min(16, Math.max(9, L / 2 - 5.5));
+      if (wl > 3) for (const s of [-1, 1]) {
+        b.box("fac_podium", wl, ph + floor - (r.g0 - 0.4), d0, Tr(s * (5.5 + wl / 2), r.g0 - 0.4, d0 / 2)); // podium wing (UVs in metres)
+        b.box("cap_podium", wl + 0.4, 0.5, d0 + 0.4, Tr(s * (5.5 + wl / 2), ph + floor, d0 / 2));
+      }
+      for (const s of [-1, 1]) b.box("cap_podium", 2.4, top - floor + par + 1.5, 3.2, Tr(s * 3.6, floor, d0 - 1.6)); // twin full-height piers
+      b.box("lobbyGlass", 4.8, top - floor, 0.3, Tr(0, floor, d0 - 2.8)); // the recessed glass slot
+      const y0 = top + par - 2.5, fw = 10.5, fh = 7.5, fd = 6.5, t = 1.1; // the hollow square box over the roofline
+      b.with([Tr(0, y0, d0 - fd / 2 - 0.5)], () => {
+        b.box("cap_podium", fw, t, fd, Tr(0, 0, 0)); b.box("cap_podium", fw, t, fd, Tr(0, fh - t, 0));
+        for (const s of [-1, 1]) b.box("cap_podium", t, fh - 2 * t, fd, Tr(s * (fw / 2 - t / 2), t, 0));
+      });
+    });
+    const gE = gh(mx + nx * (6 + d0), mz + nz * (6 + d0));
+    b.with([Tr(mx + nx * d0, 0, mz + nz * d0), RY(rot)], () => { // local +z = out of the building, x along the front
       const cw = Math.min(10, L * 0.45);
       b.box("lobbyGlass", cw - 1, 4.0, 0.3, Tr(0, floor, 0.05));
       if (r.canopy) { // a big curved canopy over the lobby
@@ -190,7 +206,7 @@ export function buildOffices(T, b, mats, place, { quality = 1 } = {}) {
     const s = signTex(T, r.sign || r.name, st.signCol, small);
     const sh = Math.min(r.signH || 3.6, (L * 0.9) / s.aspect), sw = sh * s.aspect;
     std("sign_" + i, { map: s.t, transparent: true, alphaTest: 0.2, roughness: 0.5, emissive: 0xffffff, emissiveMap: s.t, emissiveIntensity: 0.25 });
-    b.add("sign_" + i, Geo.panel(sw, sh), Tr(mx + nx * 0.4, top + par + 0.15, mz + nz * 0.4), RY(rot));
+    const so = r.portal ? Math.min(L / 2 + 8, 16) : 0; b.add("sign_" + i, Geo.panel(sw, sh), Tr(mx + nx * 0.4 + (ex / L) * so, top + par + 0.15, mz + nz * 0.4 + (ez / L) * so), RY(rot));
     }
     // a gate sign / totem near the road
     if (r.totem !== false) {
@@ -200,7 +216,7 @@ export function buildOffices(T, b, mats, place, { quality = 1 } = {}) {
       mats.get("board_" + i).emissiveMap = mats.get("board_" + i).map;
       b.with([Tr(off[0], gy, off[1]), RY(rot)], () => {
         if (r.totem === "tall") { // Cybercity totem pole
-          b.box("totem", 1.3, 8.5, 0.7, Tr(0, 0, 0));
+          b.box(r.portal ? "cap_podium" : "totem", 1.3, 8.5, 0.7, Tr(0, 0, 0));
           for (const sd of [1, -1]) b.add("board_" + i, Geo.panel(1.1, 2.2), Tr(0, 5.6, sd * 0.36), RY(sd > 0 ? 0 : PI));
           b.box("canopySteel", 1.5, 0.15, 0.9, Tr(0, 8.5, 0));
         } else { // a low monument sign on a granite base
