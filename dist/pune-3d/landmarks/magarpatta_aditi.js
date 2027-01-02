@@ -5,7 +5,8 @@
 //  - white steel pergolas over a brick path, and a small white domed kiosk.
 import { Builder, Geo, M4, createMaterials } from "./heritage_kit.js?v=51.3";
 import { ground as gh, stdMats, lampPost } from "./newplace_kit.js?v=50.0";
-import { buildOffices, buildRoadside } from "./office_kit.js?v=51.8";
+import { buildOffices, buildRoadside } from "./office_kit.js?v=51.9";
+import { buildMagarpattaInfra } from "./magarpatta_infra.js?v=51.7";
 
 const { T: Tr, RY, RX, RZ, S } = M4;
 const PI = Math.PI;
@@ -136,6 +137,7 @@ export function buildMagarpattaAditi(T, { quality = 1 } = {}) {
 
   buildOffices(T, b, mats, "magarpatta", { quality }); // Cybercity towers and other named buildings
   buildRoadside(T, b, mats, "magarpatta", { cx: -7, cz: 12, radius: 520, quality }); // kerbs, footpaths, bus shelters
+  buildMagarpattaInfra(T, b, mats, { cx: -7, cz: 12, quality }); // ring median and blue lamps, garden entrance, main gate
   const group = b.build(T, (k) => mats.get(k), "Magarpatta_Aditi_HD");
   group.userData.tris = b.tris;
   return { group, mats, tris: b.tris };
